@@ -1,0 +1,54 @@
+#!/bin/bash
+# Full hardware build (v++ compile + link + place & route, 6-12 h) -> builds/<BUILD_NAME>/ and a self-contained
+# bundle dist/<BUILD_NAME>.tar.gz to copy to the card server. Usage: PRESET=<p> sbatch slurm/build.sh [hls|hw]
+#SBATCH -J swg_build
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=24:00:00
+#SBATCH --output=logs/%x-%j.out
+set -eo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
+unset XILINX_XRT   # v++ would pick XRT's xclbinutil, which needs a boost missing on compute nodes
+STAGE=${1:-hw}; K=$KERNEL_NAME
+PLAT=$PLATFORM_REPO_PATHS/$U50_PLATFORM/$U50_PLATFORM.xpfm
+OUT=$REPO/builds/$BUILD_NAME; mkdir -p $OUT
+W=$SCRATCH/build_${BUILD_NAME}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; cd $W
+cp -r $REPO/designs/$DESIGN src; D=$W/src
+( cd $REPO; git rev-parse HEAD 2>/dev/null; git status --porcelain designs/$DESIGN 2>/dev/null ) > $OUT/git_rev.txt || true
+DEFS_B="${DEFS//$REPO\/designs\/$DESIGN/$D}"; INCS_B="-I$D/kernels/local_affine -I$D/include"
+echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ DEFS=$DEFS_B" | tee $OUT/build_params.txt
+
+t0=$(date +%s)
+v++ -c -t hw --save-temps --platform $PLAT -k $K --hls.clock ${FREQ}000000:$K $DEFS_B $INCS_B \
+    --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $K.xo $D/src/short_top.cpp 2>&1 | tee vpp_compile.log
+echo "compile_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
+mkdir -p $OUT/hls; cp _x/reports/$K/hls_reports/*.rpt $OUT/hls/ 2>/dev/null || true; cp vpp_compile.log $OUT/
+[ "$STAGE" = hls ] && { echo HLS_DONE; exit 0; }
+
+# Connectivity: CU k -> HBM[3k] seqs, HBM[3k+1] lengths/penalties, HBM[3k+2] traceback out.
+# CUs alternate SLR0/SLR1 so both dies fill evenly (HBM sits on SLR0; SLR1 CUs cross one SLL boundary).
+{ echo "[connectivity]"; echo "nk=$K:$NK"
+  for k in $(seq 0 $((NK-1))); do c=${K}_$((k+1)); b=$((3*k))
+    echo "sp=$c.querys:HBM[$b]"; echo "sp=$c.references:HBM[$b]"
+    echo "sp=$c.query_lengths:HBM[$((b+1))]"; echo "sp=$c.reference_lengths:HBM[$((b+1))]"; echo "sp=$c.penalties:HBM[$((b+1))]"
+    echo "sp=$c.tb_is:HBM[$((b+2))]"; echo "sp=$c.tb_js:HBM[$((b+2))]"; echo "sp=$c.tb_streams:HBM[$((b+2))]"
+    echo "slr=$c:SLR$((k % 2))"
+  done; } > link.cfg
+cp link.cfg $OUT/
+export PRESCALE_OUT=$OUT/impl; mkdir -p $PRESCALE_OUT
+v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
+    --vivado.prop run.impl_1.STEPS.ROUTE_DESIGN.TCL.POST=$REPO/tcl/post_route_short3.tcl \
+    ${PLACE:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=$PLACE} \
+    --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $BUILD_NAME.xclbin $K.xo 2>&1 | tee vpp_link.log
+echo "link_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
+cp $BUILD_NAME.xclbin vpp_link.log $OUT/; cp *.xclbin.info $OUT/ 2>/dev/null || true
+rsync -a _x/reports/ $OUT/reports/ || true
+grep -iE "kernel.*freq|Achieved" vpp_link.log | tail -3 | tee $OUT/freq.txt
+
+# Bundle for the card server: xclbin + host source + headers + oracle + run script. No shared FS needed.
+B=$REPO/dist/$BUILD_NAME; rm -rf $B; mkdir -p $B/include $B/tools
+cp $OUT/$BUILD_NAME.xclbin $B/; cp $REPO/host/host_la_evloop_short.cpp $B/; cp -r $REPO/designs/$DESIGN/include/. $B/include/
+cp $REPO/designs/$DESIGN/kernels/local_affine/*.h $B/include/; cp $REPO/tools/*.py $B/tools/; cp $REPO/run/run_perf.sh $B/
+echo "DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L" > $B/bundle.env
+tar -C $REPO/dist -czf $REPO/dist/$BUILD_NAME.tar.gz $BUILD_NAME
+cd /; rm -rf $W; echo "BUILD_DONE bundle=$REPO/dist/$BUILD_NAME.tar.gz"

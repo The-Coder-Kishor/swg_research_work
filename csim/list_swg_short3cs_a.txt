@@ -1,0 +1,49 @@
+cs_base X=1 d 256 1 256 1000 3 full 64
+cs_base X=1 d 256 2 256 2000 5 mix 64
+cs_base X=1 d 256 1 256 1000 5 sw 32
+cs_base X=1 d 256 1 256 500 7 pbsim 32
+cs_base X=1 d 256 1 256 1000 7 adv 32
+cs_base X=1 d 256 1 256 500 4 affedge 16
+cs_base X=1 d 256 1 256 0 32 edge 3
+cs_base X=1 e 256 1 256 1000 3 full 64
+cs_base X=1 e 256 2 256 1000 5 mix 32
+cs_base X=1 e 256 1 256 1000 7 adv 32
+cs_base X=1 p 256 1 256 1000 5 mix 32
+cs_base X=1 p 256 1 256 1000 7 adv 32
+cs_base X=1 p 256 1 256 500 3 full 32
+cs_base X=1 q 256 1 256 1000 5 mix 32
+cs_base X=1 q 256 1 256 500 7 adv 32
+cs_base X=1 u 256 2 256 500 5 mix 16
+cs_jit SHORT_JITTER=1 d 256 1 256 1000 7 mix 16
+cs_jit SHORT_JITTER=1 d 256 4 256 400 9 adv 5
+cs_slow SHORT_JITTER=1,SHORT_SLOWWALK=1 d 256 1 256 500 7 mix 16
+cs_slow SHORT_SLOWWALK=1 d 256 1 256 300 4 full 64
+cs_bub SHORT_BUBBLE=1 d 256 1 256 1000 3 full 32
+cs_bub SHORT_BUBBLE=1,SHORT_JITTER=1 d 256 2 256 1000 5 mix 16
+cs_bub SHORT_BUBBLE=1,SHORT_SLOWWALK=1 e 256 1 256 500 7 adv 16
+cs_multi X=1 d 256 1 256 4000 2 mix 64
+cs_multi X=1 d 256 2 256 400 21 mix 2
+cs_multi X=1 d 256 1 256 1000 3 full 13
+cs_pe128 SHORT_JITTER=1 d 128 2 128 500 13 mix 7
+cs_mut SHORT_JITTER=1 d 256 1 256 1000 7 mix 16 -DMUT=1
+cs_mut X=1 d 256 1 256 1000 7 adv 32 -DMUT=2
+cs_mut X=1 d 256 1 256 1000 7 adv 32 -DMUT=3
+cs_mut SHORT_JITTER=1,SHORT_SLOWWALK=1 d 256 1 256 1000 7 mix 16 -DMUT=4
+cs_mut SHORT_JITTER=1 d 256 1 256 1000 7 mix 16 -DMUT=5
+cs_mut SHORT_JITTER=1 d 256 1 256 1000 7 mix 16 -DMUT=6
+cs_mut X=1 d 256 1 256 4000 2 mix 64 -DMUT=7
+cs_mut SHORT_BUBBLE=1 d 256 1 256 1000 3 full 32 -DMUT=8
+cs_mut SHORT_JITTER=1 d 256 1 256 1000 7 mix 16 -DMUT=9
+cs_mut X=1 d 256 1 256 1000 3 full 64 -DMUT=10
+cs_mut SHORT_JITTER=1 d 256 1 256 1000 7 mix 16 -DMUT=11
+cs_multi X=1 d 256 2 256 333 23 mix 3
+cs_multi X=1 e 256 1 256 301 9 adv 4
+cs_bub SHORT_BUBBLE=1 d 256 2 256 501 11 adv 3
+cs_flag SHORT_SLOWWALK=1 d 256 1 256 200 7 adv 16 -DMUT=12
+cs_mut X=1 d 256 1 256 1000 7 adv 32 -DMUT=13
+cs_mut SHORT_JITTER=1 e 256 1 256 1000 3 full 32 -DMUT=13
+cs_mut X=1 d 256 1 256 1000 7 adv 32 -DMUT=14
+cs_mut X=1 d 256 1 256 1000 5 mix 32 -DMUT=15
+cs_mut SHORT_BUBBLE=1 d 256 1 256 1000 3 full 32 -DMUT=16
+cs_bub SHORT_BUBBLE=1,SHORT_SLOWWALK=1 d 256 2 256 601 13 adv 5
+cs_multi X=1 d 256 1 256 999 17 full 7

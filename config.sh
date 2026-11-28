@@ -1,0 +1,39 @@
+# config.sh: one place for cluster settings and design presets. Sourced by slurm/*.sh and run/*.sh.
+# Edit the CLUSTER block for your servers; pick a design with PRESET=<name> (default: tcups).
+
+# ---------------- CLUSTER ----------------
+: "${SLURM_PARTITION:=debug}"
+: "${SLURM_EXCLUDE:=node01,node04,node05,node07,node08}"   # keep build jobs off the card node
+: "${SCRATCH:=/scratch/$USER/swg}"                          # node-local build dir
+: "${XHLS_INC:=/home/Xilinx/2025.1/Vitis/include}"          # ap_int.h / hls_stream.h for csim
+: "${XRT_ROOT:=/opt/xilinx/xrt}"
+: "${CARD_BDF:=0000:02:00.1}"                               # U50 user function on the run server
+: "${U50_PLATFORM:=xilinx_u50_gen3x16_xdma_5_202210_1}"
+# Toolchain activation (Vitis + XRT). Default: the cluster's `u50` bash function.
+toolchain() { source ~/.bashrc >/dev/null 2>&1 || true; u50 >/dev/null 2>&1 || echo "[cfg] warning: 'u50' not found; Vitis/XRT must already be on PATH"; }
+
+# ---------------- DESIGN PRESETS ----------------
+# PE = PEs per engine (= max read length L), NB = engines per CU, NK = CUs, engines = NB*NK.
+# Peak GCUPS ~= engines * 256 * f_MHz * 0.963 / 1000 (0.963 = measured fill efficiency at L=256).
+PRESET=${PRESET:-tcups}
+case $PRESET in
+  proven)    # measured 523.0 GCUPS @ 264 MHz, exact on 17/17 card runs (2026-11-20)
+    DESIGN=swg_short3cs_a; NB=2; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  v2_12)     # lean v2 cell, 12 engines: est. 740-781 GCUPS @ 250-264 MHz
+    DESIGN=swg_v2; NB=4; NK=3; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  v2_16)     # 16 engines across both SLRs: est. ~1.0 TCUPS @ 264 MHz (needs <= ~27k LUT/engine)
+    DESIGN=swg_v2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  tcups)     # 1.5 TCUPS target: 24 engines x 256 PE @ >= 255 MHz (needs <= ~18k LUT/engine; see README)
+    DESIGN=swg_v2; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups)"; return 2 2>/dev/null || exit 2 ;;
+esac
+PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}
+KERNEL_NAME=seq_align_multiple_static
+BUILD_NAME=${BUILD_NAME:-${DESIGN}_pe${PE}_nb${NB}_nk${NK}_L${L}}
+
+REPO=${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}
+PY=${PY:-$(command -v python3)}
+export REPO PY XHLS_INC PRESET DESIGN NB NK PE L FREQ PLACE BUILD_NAME KERNEL_NAME
+# Flags shared by csim, csynth, OOC and the chip build (must match the host build).
+DEFS="-DMAX_QUERY_LENGTH=$L -DMAX_REFERENCE_LENGTH=$L -DPE_NUM=$PE -DN_BLOCKS=$NB -DVPP_CLI -DFAST_IO -DFAST_KB -DFAST_KB_MAX=64 -DFAST_TBOUT=3"
+INCS="-I$REPO/designs/$DESIGN/kernels/local_affine -I$REPO/designs/$DESIGN/include"
