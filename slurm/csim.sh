@@ -14,7 +14,7 @@ one() {  # <subdir> <env,env> <sc> <PE> <NB> <L> <N> <seed> <kind> <kbmax> [extr
   local sub=$1 envs=$2 sc=$3 pe=$4 nb=$5 l=$6 n=$7 seed=$8 kind=$9 kbm=${10}; shift 10; local x="$*"
   case $sc in d) S="2 -3 -2 -1";; e) S="2 -3 -2 -2";; p) S="3 -1 -1 -1";; q) S="1 -4 -2 -2";; u) S="1 -1 -1 -1";; esac
   read SM SX SO SE <<< "$S"
-  local tag=${sub}_pe${pe}_nb${nb}_${kind}_n${n}_s${seed}_kb${kbm}_${sc}$(echo "$x" | tr -c 'A-Za-z0-9=' '_')
+  local tag=${sub}_pe${pe}_nb${nb}_${kind}_n${n}_s${seed}_kb${kbm}_${sc}$(echo "$x" | tr -c 'A-Za-z0-9' '_')
   local w=$OUT/$tag; mkdir -p $w
   local ds=$DATA/${kind}_n${n}_L${l}_s${seed}_pe${pe}_$(echo $S | tr ' -' '_m')
   local d=$REPO/designs/$DESIGN
@@ -33,7 +33,7 @@ one() {  # <subdir> <env,env> <sc> <PE> <NB> <L> <N> <seed> <kind> <kbmax> [extr
   rm -f $w/tb
 }
 export -f one; export OUT DATA DESIGN REPO PY XHLS_INC
-grep -v '^#' $LIST | grep . | xargs -P ${SLURM_CPUS_PER_TASK:-8} -L 1 bash -c 'one "$0" "$@"'
+grep -v '^#' $LIST | grep . | xargs -P ${SLURM_CPUS_PER_TASK:-8} -L 1 bash -c 'one "$0" "$@"' || true  # the verdict below decides
 
 # verdict: base runs must be exact with no flags; *mut* runs must be caught (mismatches > 0 or drop flag)
 fail=0
