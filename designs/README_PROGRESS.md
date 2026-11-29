@@ -62,3 +62,4 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-30: v4_fo OOC NB4: 33.1k LUT/engine, 381 MHz -> ~794 GCUPS (+6.4 % over v4_nh) -> kept, new best. Next: v4_ecfo = v4_ec + the v4_fo store.
 - 2026-11-30: v4_ecfo (v4_ec + v4_fo registered store) csim PASS (46), cosim PASS; OOC NB4 143980 queued.
 - 2026-11-30: v4_dsph OOC NB1: fill 18.6k LUT (-24 % vs v4_ec), 128 DSP/engine, 394 MHz -> ~820 GCUPS on the NB1 basis -> kept. Est. NB4 ~26.5k LUT/engine (~16.6 engines); with v4_fo clock ~1.0 TCUPS. Next: v4_dsph NB4 OOC + v4_dsfo.
+- 2026-11-30: relaxed-clock check done (v4_nh NB4 at 4.0 ns, 143882): 33.0k LUT/engine vs 33.1k at 2.6 ns (-0.3 %), Fmax 263 MHz. A slower clock buys no area -> "lower clock, more CUs" confirmed not worth it; stay at the 2.6 ns target.
