@@ -12,6 +12,7 @@
 | v4_fix / v4_nb8 | swg_v4_fix (v3_cs + compile-time scoring; NB4xNK4 / NB8xNK2) | 44.4k (NB4) | 372 | ~9 | ~536 | csim PASS (46, mutsc caught), cosim PASS; OOC NB4: FillTask 36.6k (-17 % vs v3_cs routed, HLS said -4 %); NB8 OOC running |
 | v4_narrow | swg_v4_narrow (lever 1: unsigned-offset fields at compile-time widths) | — | — | — | — | csim PASS (range asserts clean), cosim PASS; HLS -3.4 % vs v4_fix; OOC deferred |
 | v4_nh | swg_v4_nh (v4_narrow + v3_hacc port) | 33.1k | 358 | ~13 | ~746 | csim/cosim PASS; OOC: FillTask 25.0-25.5k (~98 LUT/PE), walkers 2.8k/engine, shared glue ~5k/engine; worst path BRAM->words FIFO (-0.19 ns) (kept) |
+| v4_sp | swg_v4_sp (v4_nh + s'' fold in precompute) | (NB1 fill 25.08k vs 25.24k) | 390 (NB1) | — | — | csim/cosim PASS; routed -0.6 %: neutral, not kept |
 
 ## Log
 - 2026-11-28: tcups (swg_v2) csim, csynth, OOC submitted; `slurm/cosim.sh` written (PE=64 / SL=128 smallest legal case).
@@ -27,3 +28,4 @@
 - 2026-11-29: probes so far (routed, fill 25.2k base): column-carry max ~4.6k (18/PE), s' path ~3.9k (15/PE); notb pending. Lever: v4_sp = v4_nh + s'' folded into the precompute (sT + max removed); csim 143816, cosim 143817, OOC NB1 143818 (compare to probe base), hlsdiag 143819.
 - 2026-11-29: probe notb: pointers ~2.7k. Fill 25.2k = carry 4.6k + s' 3.9k + pointers 2.7k + core cell ~14k. v4_sp cosim PASS.
 - 2026-11-29: v4_fix OOC NB4 (143735): 44.4k LUT/engine, 372 MHz, ~536 GCUPS; FillTask 36.6k routed (-17 % vs v3_cs). Compile-time scoring alone is worth -17 % fill after routing.
+- 2026-11-29: v4_sp (s'' fold) csim/cosim PASS but routed fill only -0.6 % (Vivado already folded the constant max). Not kept. The s' cost lives in stage 1's 3-way max against s'.
