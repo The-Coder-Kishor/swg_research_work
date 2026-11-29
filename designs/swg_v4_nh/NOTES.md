@@ -177,3 +177,4 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
 - csim (143747): **CSIM_PASS, 46 runs** (SWG_RANGE only in MUT1). hlsdiag PE 64 (143748): FillTask LUT 32.5k -> **30.3k (-6.7 % vs v4_narrow; -13.4 % vs v3_cs 35.0k)** (expression 23.3k, mux 6.9k), FF 26.0k, est 196 MHz.
 - cosim (143749): **COSIM_PASS** (50/50). OOC (NB4) 143750 running.
 - v3_hacc OOC confirmed the hacc saving after routing: FillTask 40.1k vs 44.0k LUT (-8.8 %), 368 MHz. Port kept.
+- OOC NB4 (143750): CU 132.4k, 33.1k LUT/engine, 358 MHz, ~13 engines, ~746 GCUPS. FillTask 25.0-25.5k routed, WalkTask 1.4k x2, AxiW 1.8k, Gather 1.6k, LoaderR 1.1k. Worst path -0.19 ns: fill BRAM -> words FIFO (LUTRAM). Kept.
