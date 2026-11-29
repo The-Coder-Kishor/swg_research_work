@@ -9,7 +9,7 @@
 | v3_cs | swg_v3_cs (it.3: 2-way C-slow fill) | 51.1k | 356 MHz | 8 | **456** | csim/cosim PASS; kept. Fill 43.2k (168 LUT/PE) = 85 % of engine; timing flat (staging ctl -0.21) |
 | v3_hacc | swg_v3_hacc (track: H accumulated in carry) | 47.7k | 368 | ~9 | ~531 | branch; csim/cosim PASS; OOC: FillTask 40.1k LUT (38.7k logic, ~151/PE) vs v3_cs 44.0k (-8.8 %); savings confirmed -> ported in v4_nh |
 | v3_dsp | swg_v3_dsp (track: stage-2 subs on 1 DSP/PE) | 45.7k | 323 | ~9 | ~466 | branch; OOC: FillTask 38.2k (-13 % vs v3_cs) but Fmax -9 % (fabric path z -> yU, -0.50 ns); not merged into v4_nh (its lanes are already 3-5 b, so the DSP saving shrinks while the clock cost stays); kept as lever-8 reference |
-| v4_fix / v4_nb8 | swg_v4_fix (v3_cs + compile-time scoring; NB4xNK4 / NB8xNK2) | pending | pending | 16 target | pending | csim PASS (46, mutsc caught), cosim PASS; HLS FillTask -4 %; OOC x2 running |
+| v4_fix / v4_nb8 | swg_v4_fix (v3_cs + compile-time scoring; NB4xNK4 / NB8xNK2) | 44.4k (NB4) | 372 | ~9 | ~536 | csim PASS (46, mutsc caught), cosim PASS; OOC NB4: FillTask 36.6k (-17 % vs v3_cs routed, HLS said -4 %); NB8 OOC running |
 | v4_narrow | swg_v4_narrow (lever 1: unsigned-offset fields at compile-time widths) | — | — | — | — | csim PASS (range asserts clean), cosim PASS; HLS -3.4 % vs v4_fix; OOC deferred |
 | v4_nh | swg_v4_nh (v4_narrow + v3_hacc port) | 33.1k | 358 | ~13 | ~746 | csim/cosim PASS; OOC: FillTask 25.0-25.5k (~98 LUT/PE), walkers 2.8k/engine, shared glue ~5k/engine; worst path BRAM->words FIFO (-0.19 ns) (kept) |
 
@@ -26,3 +26,4 @@
 - 2026-11-29: v3_dsp OOC (143702): 45.7k LUT/engine, 323 MHz -> ~466 GCUPS. Fill -13 % but clock -9 % (net ~+2 % vs v3_cs, below v3_hacc's +16 %). Not merged into the v4 line: v4_nh's stage-2 subtracts are already narrow (3-5 b), so the DSP packing gains little there. Step 3 decision: hacc merged (v4_nh), dsp not.
 - 2026-11-29: probes so far (routed, fill 25.2k base): column-carry max ~4.6k (18/PE), s' path ~3.9k (15/PE); notb pending. Lever: v4_sp = v4_nh + s'' folded into the precompute (sT + max removed); csim 143816, cosim 143817, OOC NB1 143818 (compare to probe base), hlsdiag 143819.
 - 2026-11-29: probe notb: pointers ~2.7k. Fill 25.2k = carry 4.6k + s' 3.9k + pointers 2.7k + core cell ~14k. v4_sp cosim PASS.
+- 2026-11-29: v4_fix OOC NB4 (143735): 44.4k LUT/engine, 372 MHz, ~536 GCUPS; FillTask 36.6k routed (-17 % vs v3_cs). Compile-time scoring alone is worth -17 % fill after routing.
