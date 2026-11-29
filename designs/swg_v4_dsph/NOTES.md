@@ -22,3 +22,7 @@ csim list = v4_nh's (copy).
 - hlsdiag 143942 (PE 64 / NB 1): FillLoop II 1, depth 3, est 196 MHz; FillTask **32 DSP** (= PE / 2), LUT est 25.2k
   (v4_nh 30.3k), FF 28.0k. DspTake stays a 0-latency sub-module (flattened by Vivado).
 - OOC NB1: 143948.
+- OOC NB1 143948 (run from the agent worktree): CU **32,222 LUT** (v4_ec 37,989, -15 %), FillTask **18,556 LUT** (v4_ec 24,450,
+  **-24 %**), 128 DSP / engine, WNS +0.060 -> **394 MHz**; ~13 engines, chip ~256 MHz, **projected 820 GCUPS** (NB1 basis;
+  v4_ec 703). Worst paths: fill store BRAM -> words FIFO LUTRAM (the path v4_fo registers), then ap_enable -> sp1.
+  Verdict: **KEEP**. Next: NB4 OOC, and v4_dsfo = v4_dsph + the v4_fo store.
