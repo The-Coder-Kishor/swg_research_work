@@ -29,7 +29,9 @@ case $PRESET in
     DESIGN=swg_v3_flat; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
   v3_cell)   # v3_flat + ADiffPES cell (x/y offsets, clamp folded into s'); iteration 2
     DESIGN=swg_v3_cell; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell)"; return 2 2>/dev/null || exit 2 ;;
+  v3_cs)     # v3_cell + 2-way C-slow fill (2 pair streams, 2-stage cell, column carry kept); iteration 3
+    DESIGN=swg_v3_cs; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}
 KERNEL_NAME=seq_align_multiple_static

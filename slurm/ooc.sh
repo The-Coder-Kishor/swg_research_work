@@ -30,12 +30,13 @@ if [ -n "$DCP" ]; then
 cat > rep.tcl <<T
 open_checkpoint $DCP
 report_timing_summary -max_paths 20 -file $OUT/timing_summary.rpt
-report_utilization -hierarchical -hierarchical_depth 4 -file $OUT/util_hier.rpt
+report_utilization -hierarchical -hierarchical_depth 7 -file $OUT/util_hier.rpt
 foreach p {FillTask WalkTask Gather AxiW LoaderQ LoaderR} {
   catch { report_timing -max_paths 5 -nworst 1 -to [get_cells -hier -filter "NAME =~ *\${p}* && IS_SEQUENTIAL"] -file $OUT/proc_worst_\${p}.rpt }
 }
 T
 vivado -mode batch -source rep.tcl -nojournal -log $OUT/vivado.log > /dev/null 2>&1
+cp $DCP $OUT/routed.dcp   # kept for later re-reports (slurm/oocrep.sh)
 fi
 # summary: LUT per engine, OOC Fmax, engines that fit, projected chip GCUPS (chip clk ~0.65 x OOC Fmax, capped 300)
 # routed CU total LUTs = top row of the hierarchical report (the HLS impl flow writes no flat *utilization*.rpt)
