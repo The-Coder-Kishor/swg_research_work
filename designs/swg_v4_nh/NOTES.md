@@ -178,3 +178,4 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
 - cosim (143749): **COSIM_PASS** (50/50). OOC (NB4) 143750 running.
 - v3_hacc OOC confirmed the hacc saving after routing: FillTask 40.1k vs 44.0k LUT (-8.8 %), 368 MHz. Port kept.
 - OOC NB4 (143750): CU 132.4k, 33.1k LUT/engine, 358 MHz, ~13 engines, ~746 GCUPS. FillTask 25.0-25.5k routed, WalkTask 1.4k x2, AxiW 1.8k, Gather 1.6k, LoaderR 1.1k. Worst path -0.19 ns: fill BRAM -> words FIFO (LUTRAM). Kept.
+- OOC NB8 (NB_OVERRIDE=8 NK_OVERRIDE=2) submitted as 143813 to measure glue amortisation on v4_nh directly.
