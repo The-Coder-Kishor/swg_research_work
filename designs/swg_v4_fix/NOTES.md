@@ -150,3 +150,4 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
 - csim (143730): **CSIM_PASS, 46 runs**: every base run exact at its compiled scoring, every mutant caught;
   v4_mutsc (built 2/-3/-2/-1, checked against 2/-3/-2/-2) fails with 346 mismatches, so the constants are used.
 - Submitted: cosim 143734, OOC v4_fix (NB4) 143735, OOC v4_nb8 (NB8) 143736, hlsdiag 143737.
+- cosim (143734): **COSIM_PASS** (50/50, compiled 2/-3/-2/-1). hlsdiag PE 64 (143737): FillTask LUT 35.0k -> **33.6k (-4 %)** (expression 26.3k -> 24.9k, mux 8.7k unchanged), FF 28.2k, est 196 MHz, depth 3.

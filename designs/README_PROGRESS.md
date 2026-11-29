@@ -9,7 +9,9 @@
 | v3_cs | swg_v3_cs (it.3: 2-way C-slow fill) | 51.1k | 356 MHz | 8 | **456** | csim/cosim PASS; kept. Fill 43.2k (168 LUT/PE) = 85 % of engine; timing flat (staging ctl -0.21) |
 | v3_hacc | swg_v3_hacc (track: H accumulated in carry) | pending | pending | pending | pending | branch; csim/cosim PASS; HLS FillTask LUT -6.3 %; OOC running |
 | v3_dsp | swg_v3_dsp (track: stage-2 subs on 1 DSP/PE) | pending | pending | pending | pending | branch; csim/cosim PASS; HLS FillTask LUT -10.6 %; OOC running |
-| v4_fix / v4_nb8 | swg_v4_fix (v3_cs + compile-time scoring; NB4xNK4 / NB8xNK2) | pending | pending | 16 target | pending | csim PASS (46, mutsc caught); cosim, OOC x2, hlsdiag running |
+| v4_fix / v4_nb8 | swg_v4_fix (v3_cs + compile-time scoring; NB4xNK4 / NB8xNK2) | pending | pending | 16 target | pending | csim PASS (46, mutsc caught), cosim PASS; HLS FillTask -4 %; OOC x2 running |
+| v4_narrow | swg_v4_narrow (lever 1: unsigned-offset fields at compile-time widths) | — | — | — | — | csim PASS (range asserts clean), cosim PASS; HLS -3.4 % vs v4_fix; OOC deferred |
+| v4_nh | swg_v4_nh (v4_narrow + v3_hacc port) | — | — | — | — | csim / hlsdiag running |
 
 ## Log
 - 2026-11-28: tcups (swg_v2) csim, csynth, OOC submitted; `slurm/cosim.sh` written (PE=64 / SL=128 smallest legal case).
@@ -17,3 +19,4 @@
 - 2026-11-29: it.2 v3_cell OOC 53.9k LUT/engine, 305 MHz -> 391 GCUPS (2.7x v2). it.3 v3_cs (C-slow) csim/cosim pass, OOC running.
 - 2026-11-29: it.3 v3_cs OOC 51.1k LUT/engine, 356 MHz -> 456 GCUPS. Two parallel area tracks (v3_hacc, v3_dsp) on branches, OOC running. 1 TCUPS at ~231 MHz chip needs ~18 engines = ~25k LUT/engine (fill ~78 LUT/PE).
 - 2026-11-29: v4_fix (user-written, lever 2/3) compiles as-is; csim PASS 46 runs incl. v4_mutsc caught. hlsdiag.sh now passes EXTRA_DEFS. cosim + OOC (NB4, NB8) submitted.
+- 2026-11-29: v4_fix cosim PASS, HLS -4 %. Lever 1 (v4_narrow) csim/cosim PASS but HLS only -3.4 %: the 11-bit H path is ~1/4 of the fill operator LUT, so v3_hacc is merged next (v4_nh).
