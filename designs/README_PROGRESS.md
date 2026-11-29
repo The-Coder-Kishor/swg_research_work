@@ -14,10 +14,10 @@
 | v4_nh | swg_v4_nh (v4_narrow + v3_hacc port) | 33.1k | 358 | ~13 | ~746 | csim/cosim PASS; OOC: FillTask 25.0-25.5k (~98 LUT/PE), walkers 2.8k/engine, shared glue ~5k/engine; worst path BRAM->words FIFO (-0.19 ns) (kept) |
 | v4_sp | swg_v4_sp (v4_nh + s'' fold in precompute) | (NB1 fill 25.08k vs 25.24k) | 390 (NB1) | — | — | csim/cosim PASS; routed -0.6 %: neutral, not kept |
 | v4_fifo | swg_v4_fifo (v4_nh + words FIFOs as SRL) | (NB1 CU 39.4k vs 39.1k) | 352 (NB1) | — | — | csim/cosim PASS; no LUT saving, -10 % clock: not kept |
-| v4_nh NB8 | swg_v4_nh, NB8xNK2 (glue over 8 engines) | (running) | (running) | — | *pred. ~550-760* | OOC 143813 running (5 h+); v4_fix NB8 lost clock (270 MHz), so likely below NB4 without per-SLR pblocks |
+| v4_nh NB8 | swg_v4_nh, NB8xNK2 (glue over 8 engines) | 32.1k | 287 | ~13 | ~597 | OOC 143813: -3 % LUT/engine vs NB4 but 287 MHz (glue/route across 8 engines) -> not kept; NB4 stays |
 | v4_fo | swg_v4_fo (v4_nh + per-bank registered store; clock lever) | (running) | (running) | — | *pred. ~770-790* | csim PASS (46), cosim PASS; OOC NB4 143875 running; target the -0.19 ns BRAM-control fan-out |
-| v4_ec | swg_v4_ec (v4_nh + relative carry e = cm - H) | — | — | — | *pred. ~750-800* | track (worktree agent): design written, csim/cosim/OOC NB1 in progress |
-| v4_dsph | swg_v4_dsph (v4_ec + H path in DSP48E2 SIMD lanes) | — | — | — | *pred. ~750-870* | track (worktree agent): design written, checks pending; upside if the clock holds |
+| v4_ec | swg_v4_ec (v4_nh + relative carry e = cm - H) | NB1 CU 38.0k (fill 24.45k, -3.1 %) | 399 (NB1) | ~11 (NB1 proj.) | ~703 (NB1 proj.; base v4_nh NB1 689) | csim/cosim PASS; **kept** (merged from worktree, e6c9c07); NB4 OOC next |
+| v4_dsph | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | — | — | — | *pred. ~750-870* | csim/cosim PASS, hlsdiag 32 DSP @ PE64 (LUT est 25.2k vs 30.3k); OOC NB1 143948 running |
 
 ## Status report (2026-11-30)
 Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
@@ -55,3 +55,5 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-29: v4_nb8 (v4_fix, NB8) OOC 143736: 43.4k LUT/engine (NB4 44.4k: only -1k/engine) but 270 MHz (route-dominated -1.10 ns: fill qleft -> CU-level qws FIFO CE across 8 engines) -> ~433 GCUPS. NB8 amortisation is small and costs clock without per-SLR floorplanning. In NB8 / v4_nh NB4 util_hier the fill->walker words FIFOs (259 b x 8 LUTRAM) are ~790 LUT each = ~1.6k LUT/engine -> v4_fifo (bind to SRL): csim 143864, cosim 143865, OOC NB1 143863.
 - 2026-11-30: v4_fifo (words FIFO impl=srl) csim/cosim PASS but no LUT saving (860 vs ~830 per FIFO) and 352 vs 391 MHz at NB1. Not kept.
 - 2026-11-30: lever 6 (host): run_perf.sh headline tput now uses KB=3125 pairs per call per engine (was 1250), i.e. 2.5x fewer calls, so per-call start/drain gaps are amortised 2.5x further (plan: efficiency 0.963 -> ~0.98). Host already keeps 8 runs in flight per CU (evloop) and the fill is a free-running hls::task, so launch latency is already hidden; only measurable on the card. Parallel track started: H path on DSP48E2 (e = cm - H relative carry, then SIMD lanes).
+- 2026-11-30: clock-vs-engines check: v4_nh NB4 OOC at a relaxed 4.0 ns (250 MHz) target, to measure how much LUT/engine drops when timing is easy (out/ooc/swg_v4_nh_nb4_v4.0).
+- 2026-11-30: v4_nh NB8 OOC done: 32.1k LUT/engine, 287 MHz -> ~597 GCUPS (NB4 746) -> not kept. v4_ec (DSP-track agent) kept: NB1 fill -3.1 %, 399 MHz; merged to main. v4_dsph OOC NB1 running.
