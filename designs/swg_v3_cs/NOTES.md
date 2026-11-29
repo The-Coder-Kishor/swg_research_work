@@ -123,3 +123,8 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
 - csim: CSIM_PASS (45 runs; every mutant mismatches; no STORE_LATE / overrun in base runs). cosim / csynth / OOC / hlsdiag: 143664-143667.
 - HLS at PE 64 / NB 1 (FillTask): depth 3, est. Fmax 182 -> 196 MHz (swg_short3cs_a's own est. was 197 -> 377 OOC); LUT est 33.0k -> 35.0k (+6 %: mux 6.2k -> 8.7k), FF 13.0k -> 28.6k.
 - csynth (PE 256, NB 4): FillTask est 130.6k LUT (+5 % vs v3_cell 124.2k) / 108.6k FF (2.2x), est 196 MHz, II 1.
+- OOC (NB 4, VCLK 2.6): CU 204,281 LUT -> **51.1k LUT/engine** (v3_cell 53.9k, -5 %); WNS -0.210 -> **Fmax 356 MHz**
+  (v3_cell 305). Per task (routed): FillTask ~43.2k LUT / 48.9k FF / 64 B36 each (~168 LUT/PE, 85 % of the engine),
+  WalkTask 1.4k each (x2), CU shared (AXI/loaders/Gather) ~13k per CU. Worst paths now flat: FillTask query-staging
+  control p_vld -> st_qb (8 levels) -0.210, WalkTask -0.116, AxiW -0.063, Gather -0.032, LoaderR -0.001.
+  Projected ~8 engines x chip 231 MHz = **456 GCUPS** (+17 %). Verdict: **KEEP**. Routed DCP kept (out/ooc/.../routed.dcp).
