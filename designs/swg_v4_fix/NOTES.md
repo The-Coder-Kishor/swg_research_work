@@ -152,3 +152,4 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
 - Submitted: cosim 143734, OOC v4_fix (NB4) 143735, OOC v4_nb8 (NB8) 143736, hlsdiag 143737.
 - cosim (143734): **COSIM_PASS** (50/50, compiled 2/-3/-2/-1). hlsdiag PE 64 (143737): FillTask LUT 35.0k -> **33.6k (-4 %)** (expression 26.3k -> 24.9k, mux 8.7k unchanged), FF 28.2k, est 196 MHz, depth 3.
 - OOC NB4 (143735): CU 177.7k, 44.4k LUT/engine, 372 MHz, ~9 engines, ~536 GCUPS. FillTask 36.6k (35.2k logic + 1.4k SRL) vs v3_cs 44.0k: -17 % routed (HLS -4 %).
+- OOC NB8 (143736): 43.4k LUT/engine, 270 MHz (-1.10 ns, 88 % route: FillTask_2 qleft -> CU qws FIFO CE), ~433 GCUPS.
