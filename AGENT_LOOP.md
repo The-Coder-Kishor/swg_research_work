@@ -29,7 +29,8 @@ baseline is `PRESET=proven` (523 GCUPS, measured).
    violations, estimated Fmax ≥ 300, and the per-engine LUT/FF.
 4. **OOC**: `bash slurm/submit.sh <p> ooc`. `out/ooc/*/summary.txt` gives LUT/engine, Fmax, the number of
    engines that fit, and the projected GCUPS. This is the number to optimize.
-5. **Improve**: pick the biggest lever from the OOC report (worst path in `proc_worst_FillTask.rpt`, LUT
+5. **Improve**: **follow the ranked levers in `designs/PLAN_1TCUPS.md` in order.** It has the target arithmetic
+   (≤ ~105 fill LUT/PE, 16-18 engines) and what the 2 TCUPS NW-short design does differently. The older list follows: pick the biggest lever from the OOC report (worst path in `proc_worst_FillTask.rpt`, LUT
    hierarchy in `util_hier.rpt`). Candidates, in rough order:
    - shrink the cell (narrower differences, drop redundant state);
    - C-slow only if Fmax < ~380 OOC;

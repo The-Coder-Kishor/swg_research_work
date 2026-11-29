@@ -16,7 +16,7 @@ W=$SCRATCH/build_${BUILD_NAME}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; c
 cp -r $REPO/designs/$DESIGN src; D=$W/src
 ( cd $REPO; git rev-parse HEAD 2>/dev/null; git status --porcelain designs/$DESIGN 2>/dev/null ) > $OUT/git_rev.txt || true
 DEFS_B="${DEFS//$REPO\/designs\/$DESIGN/$D}"; INCS_B="-I$D/kernels/local_affine -I$D/include"
-echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ DEFS=$DEFS_B" | tee $OUT/build_params.txt
+echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_SC='${FIXED_SC:-}' DEFS=$DEFS_B" | tee $OUT/build_params.txt
 
 t0=$(date +%s)
 v++ -c -t hw --save-temps --platform $PLAT -k $K --hls.clock ${FREQ}000000:$K $DEFS_B $INCS_B \
@@ -49,6 +49,6 @@ grep -iE "kernel.*freq|Achieved" vpp_link.log | tail -3 | tee $OUT/freq.txt
 B=$REPO/dist/$BUILD_NAME; rm -rf $B; mkdir -p $B/include $B/tools
 cp $OUT/$BUILD_NAME.xclbin $B/; cp $REPO/host/host_la_evloop_short.cpp $B/; cp -r $REPO/designs/$DESIGN/include/. $B/include/
 cp $REPO/designs/$DESIGN/kernels/local_affine/*.h $B/include/; cp $REPO/tools/*.py $B/tools/; cp $REPO/run/run_perf.sh $B/
-echo "DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L" > $B/bundle.env
+echo "DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FIXED_SC=\"${FIXED_SC:-}\"" > $B/bundle.env
 tar -C $REPO/dist -czf $REPO/dist/$BUILD_NAME.tar.gz $BUILD_NAME
 cd /; rm -rf $W; echo "BUILD_DONE bundle=$REPO/dist/$BUILD_NAME.tar.gz"

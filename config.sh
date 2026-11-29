@@ -31,7 +31,11 @@ case $PRESET in
     DESIGN=swg_v3_cell; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
   v3_cs)     # v3_cell + 2-way C-slow fill (2 pair streams, 2-stage cell, column carry kept); iteration 3
     DESIGN=swg_v3_cs; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs)"; return 2 2>/dev/null || exit 2 ;;
+  v4_fix)    # v3_cs + compile-time scoring (FIXED_SC), 16 engines as NB4 x NK4; PLAN_1TCUPS lever 2
+    DESIGN=swg_v4_fix; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_nb8)    # v4_fix with 8 engines per CU (CU glue amortized over 8, as NW-short), NB8 x NK2 = 16; lever 3
+    DESIGN=swg_v4_fix; NB=8; NK=2; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}
 KERNEL_NAME=seq_align_multiple_static
@@ -42,4 +46,8 @@ PY=${PY:-$(command -v python3)}
 export REPO PY XHLS_INC PRESET DESIGN NB NK PE L FREQ PLACE BUILD_NAME KERNEL_NAME
 # Flags shared by csim, csynth, OOC and the chip build (must match the host build).
 DEFS="-DMAX_QUERY_LENGTH=$L -DMAX_REFERENCE_LENGTH=$L -DPE_NUM=$PE -DN_BLOCKS=$NB -DVPP_CLI -DFAST_IO -DFAST_KB -DFAST_KB_MAX=64 -DFAST_TBOUT=3"
+# Compile-time scoring: FIXED_SC="match mismatch open extend" (host sign convention, e.g. "2 -3 -2 -1")
+if [ -n "${FIXED_SC:-}" ]; then read _fm _fx _fo _fe <<< "$FIXED_SC"
+  EXTRA_DEFS="${EXTRA_DEFS:-} -DSWG_FIXED_SC -DSWG_FM=$_fm -DSWG_FX=$_fx -DSWG_FO=$_fo -DSWG_FE=$_fe"; fi
+DEFS="$DEFS ${EXTRA_DEFS:-}"; export FIXED_SC EXTRA_DEFS
 INCS="-I$REPO/designs/$DESIGN/kernels/local_affine -I$REPO/designs/$DESIGN/include"

@@ -14,6 +14,7 @@ set -o pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
 CPE=${CPE:-64}; CL_R=${CL_R:-128}; CN=${CN:-50}; CKIND=${CKIND:-mix}; CSEED=${CSEED:-3}; CSC=${CSC:-d}; CKBM=${CKBM:-4}
 case $CSC in d) S="2 -3 -2 -1";; e) S="2 -3 -2 -2";; p) S="3 -1 -1 -1";; q) S="1 -4 -2 -2";; u) S="1 -1 -1 -1";; esac
+[ -n "${FIXED_SC:-}" ] && S="$FIXED_SC"   # fixed-scoring builds: cosim at the compiled scoring
 read SM SX SO SE <<< "$S"
 TG=${DESIGN}_pe${CPE}_${CKIND}_n${CN}_s${CSEED}_${CSC}
 OUT=$REPO/out/cosim/$TG; rm -rf $OUT; mkdir -p $OUT
@@ -23,7 +24,7 @@ $PY $REPO/tools/swg_ref.py gen --kind $CKIND --n $CN --maxlen $CPE --seed $CSEED
 $PY $REPO/tools/swg_ref.py oracle $OUT/pairs.txt -o $OUT/oracle.txt --pe $CPE --maxlen $CPE --int-bits 12 \
     --match $SM --mismatch $SX --open $SO --extend $SE > $OUT/stats.txt
 CF="-DMAX_QUERY_LENGTH=$CPE -DMAX_REFERENCE_LENGTH=$CL_R -DPE_NUM=$CPE -DN_BLOCKS=1 -DVPP_CLI -DFAST_IO -DFAST_KB \
--DFAST_KB_MAX=$CKBM -DFAST_TBOUT=3 -I$D/kernels/local_affine -I$D/include"
+-DFAST_KB_MAX=$CKBM -DFAST_TBOUT=3 ${EXTRA_DEFS:-} -I$D/kernels/local_affine -I$D/include"
 cat > run.tcl <<T
 open_project -reset prj
 set_top $KERNEL_NAME

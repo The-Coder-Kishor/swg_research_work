@@ -9,6 +9,7 @@
 | v3_cs | swg_v3_cs (it.3: 2-way C-slow fill) | 51.1k | 356 MHz | 8 | **456** | csim/cosim PASS; kept. Fill 43.2k (168 LUT/PE) = 85 % of engine; timing flat (staging ctl -0.21) |
 | v3_hacc | swg_v3_hacc (track: H accumulated in carry) | pending | pending | pending | pending | branch; csim/cosim PASS; HLS FillTask LUT -6.3 %; OOC running |
 | v3_dsp | swg_v3_dsp (track: stage-2 subs on 1 DSP/PE) | pending | pending | pending | pending | branch; csim/cosim PASS; HLS FillTask LUT -10.6 %; OOC running |
+| v4_fix / v4_nb8 | swg_v4_fix (v3_cs + compile-time scoring; NB4xNK4 / NB8xNK2) | pending | pending | 16 target | pending | written off-cluster; csim/cosim/OOC not run |
 
 ## Log
 - 2026-11-28: tcups (swg_v2) csim, csynth, OOC submitted; `slurm/cosim.sh` written (PE=64 / SL=128 smallest legal case).

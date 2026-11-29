@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 if [ -f "$HERE/bundle.env" ]; then
   B=$HERE; . $B/bundle.env; NAME=$(basename $B); XCL=$B/$NAME.xclbin; INC=$B/include; TOOLS=$B/tools; HSRC=$B/host_la_evloop_short.cpp
 else
-  REPO=$(cd "$HERE/.." && pwd); NAME=${1:?usage: run_perf.sh <build_name>}; B=$REPO/builds/$NAME; . <(grep -oE '(DESIGN|NB|NK|PE|L)=[^ ]+' $B/build_params.txt)
+  REPO=$(cd "$HERE/.." && pwd); NAME=${1:?usage: run_perf.sh <build_name>}; B=$REPO/builds/$NAME; . <(grep -oE '(DESIGN|NB|NK|PE|L)=[^ ]+' $B/build_params.txt); BP_FIXED=$(grep -oE "FIXED_SC='[^']*'" $B/build_params.txt | cut -d"'" -f2)
   XCL=$B/$NAME.xclbin; INC="$REPO/designs/$DESIGN/include -I$REPO/designs/$DESIGN/kernels/local_affine"; TOOLS=$REPO/tools; HSRC=$REPO/host/host_la_evloop_short.cpp
 fi
 [ -f "$XCL" ] || { echo "missing xclbin $XCL"; exit 3; }
@@ -24,6 +24,8 @@ HOST=$W/host_nb${NB}_L${L}
 [ -x $HOST ] || g++ -O2 -std=c++17 -DMAX_QUERY_LENGTH=$L -DMAX_REFERENCE_LENGTH=$L -DN_BLOCKS=$NB -DTYPE_FRAC_BITS=4 -DFAST_IO -DFAST_KB \
     -I$INC-I$XILINX_XRT/include $HSRC -o $HOST -L$XILINX_XRT/lib -lxrt_coreutil -pthread -Wl,-rpath,$XILINX_XRT/lib
 
+[ -z "${FIXED_SC:-}" ] && [ -n "${BP_FIXED:-}" ] && FIXED_SC=$BP_FIXED
+if [ -n "${FIXED_SC:-}" ]; then [ -n "${PEN:-}" ] && [ "$PEN" != "$FIXED_SC" ] && echo "note: fixed-scoring bitstream, PEN forced to $FIXED_SC"; PEN=$FIXED_SC; fi
 PEN=${PEN:-"2 -3 -2 -1"}; read PM PX PO PE_ <<< "$PEN"; PA="--match $PM --mismatch $PX --open $PO --extend $PE_"
 # <tag> <kind> <n> <seed> <kb> <reps>
 run() { local tag=$1 kind=$2 n=$3 seed=$4 kb=$5 reps=$6 d=$W/data_${kind}_n$3_s$4_p$(echo $PEN | tr ' -' '_m')
