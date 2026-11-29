@@ -14,6 +14,28 @@
 | v4_nh | swg_v4_nh (v4_narrow + v3_hacc port) | 33.1k | 358 | ~13 | ~746 | csim/cosim PASS; OOC: FillTask 25.0-25.5k (~98 LUT/PE), walkers 2.8k/engine, shared glue ~5k/engine; worst path BRAM->words FIFO (-0.19 ns) (kept) |
 | v4_sp | swg_v4_sp (v4_nh + s'' fold in precompute) | (NB1 fill 25.08k vs 25.24k) | 390 (NB1) | — | — | csim/cosim PASS; routed -0.6 %: neutral, not kept |
 | v4_fifo | swg_v4_fifo (v4_nh + words FIFOs as SRL) | (NB1 CU 39.4k vs 39.1k) | 352 (NB1) | — | — | csim/cosim PASS; no LUT saving, -10 % clock: not kept |
+| v4_nh NB8 | swg_v4_nh, NB8xNK2 (glue over 8 engines) | (running) | (running) | — | *pred. ~550-760* | OOC 143813 running (5 h+); v4_fix NB8 lost clock (270 MHz), so likely below NB4 without per-SLR pblocks |
+| v4_fo | swg_v4_fo (v4_nh + per-bank registered store; clock lever) | (running) | (running) | — | *pred. ~770-790* | csim PASS (46), cosim PASS; OOC NB4 143875 running; target the -0.19 ns BRAM-control fan-out |
+| v4_ec | swg_v4_ec (v4_nh + relative carry e = cm - H) | — | — | — | *pred. ~750-800* | track (worktree agent): design written, csim/cosim/OOC NB1 in progress |
+| v4_dsph | swg_v4_dsph (v4_ec + H path in DSP48E2 SIMD lanes) | — | — | — | *pred. ~750-870* | track (worktree agent): design written, checks pending; upside if the clock holds |
+
+## Status report (2026-11-30)
+Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
+engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished yet, not measurements.
+- **Best measured projection: v4_nh, ~746 GCUPS** (33.1k LUT/engine, 358 MHz OOC, ~13 engines). No build yet: the
+  rule is >= 1 TCUPS projected, which needs ~25k LUT/engine at ~233 MHz chip clock (or ~27k at ~250 MHz).
+- **Measured card baseline: 523 GCUPS** (proven, swg_short3cs_a, 8 engines at 264 MHz).
+- Done this round: v3_hacc (kept, ported), v3_dsp (not merged: clock), v4_fix (+17 % fill saving after routing),
+  v4_narrow + v4_nh (fill 25.2k = ~98 LUT/PE, target met), ablation probes (carry 4.6k, s' 3.9k, pointers 2.7k,
+  core cell ~14k), v4_sp (neutral), v4_fifo (worse), v4_nb8 (route-limited), host KB 1250 -> 3125 (lever 6,
+  ~+2 % on the card only).
+- In process: v4_nh NB8, v4_fo (clock), v4_ec / v4_dsph (H path on DSPs, worktree agent).
+- *Predicted combination* (v4_nh + v4_fo + v4_dsph if each holds + KB 3125): ~29k LUT/engine, ~380 MHz -> ~15
+  engines -> *~900-930 GCUPS*. 1 TCUPS still needs one more ~10 % LUT cut or per-SLR floorplanning lifting the
+  chip clock above 0.65 x OOC.
+- Not pursued, with reasons: Huffman / ternary pointer coding (saves BRAM, not LUT; adds decode in the walker's
+  serial loop); more HBM channels (traffic is ~1-2 % of HBM bandwidth; more ports cost LUT); 2 rows per PE (cost is
+  per cell, not per PE, here).
 
 ## Log
 - 2026-11-28: tcups (swg_v2) csim, csynth, OOC submitted; `slurm/cosim.sh` written (PE=64 / SL=128 smallest legal case).
