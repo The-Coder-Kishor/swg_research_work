@@ -25,7 +25,11 @@ case $PRESET in
     DESIGN=swg_v2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
   tcups)     # 1.5 TCUPS target: 24 engines x 256 PE @ >= 255 MHz (needs <= ~18k LUT/engine; see README)
     DESIGN=swg_v2; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups)"; return 2 2>/dev/null || exit 2 ;;
+  v3_flat)   # swg_v2 + FillLoop latency bound (no 257-stage PE staircase); iteration 1
+    DESIGN=swg_v3_flat; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  v3_cell)   # v3_flat + ADiffPES cell (x/y offsets, clamp folded into s'); iteration 2
+    DESIGN=swg_v3_cell; NB=4; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}
 KERNEL_NAME=seq_align_multiple_static

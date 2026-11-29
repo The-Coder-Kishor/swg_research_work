@@ -38,7 +38,8 @@ T
 vivado -mode batch -source rep.tcl -nojournal -log $OUT/vivado.log > /dev/null 2>&1
 fi
 # summary: LUT per engine, OOC Fmax, engines that fit, projected chip GCUPS (chip clk ~0.65 x OOC Fmax, capped 300)
-LUT=$(awk -F'|' '/\| *CLB LUTs|\| *LUT as Logic|Slice LUTs/{gsub(/ /,"",$3); print $3; exit}' $OUT/*utilization*.rpt 2>/dev/null)
+# routed CU total LUTs = top row of the hierarchical report (the HLS impl flow writes no flat *utilization*.rpt)
+LUT=$(awk -F'|' '/^\| bd_0_wrapper /{gsub(/ /,"",$4); print $4; exit}' $OUT/util_hier.rpt 2>/dev/null)
 WNS=$(awk '/WNS\(ns\)/{getline; getline; print $1; exit}' $OUT/timing_summary.rpt 2>/dev/null)
 python3 - "$LUT" "$WNS" "${VCLK:-2.6}" "$NB" <<'P' | tee $OUT/summary.txt
 import sys
