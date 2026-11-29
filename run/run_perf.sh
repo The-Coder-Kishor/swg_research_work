@@ -3,7 +3,7 @@
 # Works from an unpacked bundle (dist/<build>/, made by slurm/build.sh) OR from the repo root with a build name:
 #   tar xzf <build>.tar.gz && bash <build>/run_perf.sh                 # inside a bundle
 #   bash run/run_perf.sh <build_name>                                 # from a repo checkout that has builds/<build_name>
-# Env: N (pairs, default 200000), REPS (11), KB (pairs per call, 1250), BDF, PEN="2 -3 -2 -1", POWER=1, QUICK=1
+# Env: N (pairs, default 200000), REPS (11), KB (pairs per call per engine, 3125: lever 6, amortises the per-call start / pipeline drain), BDF, PEN="2 -3 -2 -1", POWER=1, QUICK=1
 set -eo pipefail
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 if [ -f "$HERE/bundle.env" ]; then
@@ -55,5 +55,5 @@ echo "== $NAME  (DESIGN=$DESIGN engines=$((NB*NK)) PE=$PE L=$L)  card $BDF  pen 
 xbutil examine -d $BDF -r platform 2>/dev/null | grep -iE "kernel clk|data clk|KERNEL_CLK" || true
 run correct_mix mix  10000 2 64   1
 [ "${QUICK:-0}" = 1 ] || { run correct_adv adv 5000 7 64 1; run correct_edge edge 0 32 4 1; run correct_affedge affedge 2000 4 16 1; }
-run tput       full ${N:-200000} 3 ${KB:-1250} ${REPS:-11}
+run tput       full ${N:-200000} 3 ${KB:-3125} ${REPS:-11}
 echo "results: $W/*.json   headline = tput (full-length ${L}x${L} pairs, kernel time, fill + traceback)"
