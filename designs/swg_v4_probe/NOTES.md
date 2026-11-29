@@ -7,3 +7,4 @@ Each delta vs base = routed LUT of that component. Preset v4_probe (NB1), out/oo
 Jobs: base 143753, nocarry 143754, notb 143755, nosp 143756. slurm/ooc.sh got an optional OOC_TAG suffix.
 - probe base (143753, = v4_nh at NB1): CU 39.1k LUT, 391 MHz. FillTask 25.2k LUT (23.8k logic + 1.4k SRL) = ~98 LUT/PE (v3_cs 44.0k, v3_hacc 40.1k). Walkers 1.4k x2, AxiW 1.2k, Gather 0.8k, LoaderR 0.6k.
 - nocarry (143754): FillTask 20.7k LUT (19.2k logic), CU 34.1k, 396 MHz. => column-carry max compare/select = ~4.6k routed LUT (~18 LUT/PE, 18 % of the fill).
+- nosp (143756): FillTask 21.3k LUT (20.2k logic, SRL 1.05k), CU 33.5k, 403 MHz. => s' path (match compare, Hd threshold t, max, sS/sT/sp1 regs) = ~3.9k routed LUT (~15 LUT/PE).
