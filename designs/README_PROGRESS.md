@@ -13,6 +13,7 @@
 | v4_narrow | swg_v4_narrow (lever 1: unsigned-offset fields at compile-time widths) | — | — | — | — | csim PASS (range asserts clean), cosim PASS; HLS -3.4 % vs v4_fix; OOC deferred |
 | v4_nh | swg_v4_nh (v4_narrow + v3_hacc port) | 33.1k | 358 | ~13 | ~746 | csim/cosim PASS; OOC: FillTask 25.0-25.5k (~98 LUT/PE), walkers 2.8k/engine, shared glue ~5k/engine; worst path BRAM->words FIFO (-0.19 ns) (kept) |
 | v4_sp | swg_v4_sp (v4_nh + s'' fold in precompute) | (NB1 fill 25.08k vs 25.24k) | 390 (NB1) | — | — | csim/cosim PASS; routed -0.6 %: neutral, not kept |
+| v4_fifo | swg_v4_fifo (v4_nh + words FIFOs as SRL) | (NB1 CU 39.4k vs 39.1k) | 352 (NB1) | — | — | csim/cosim PASS; no LUT saving, -10 % clock: not kept |
 
 ## Log
 - 2026-11-28: tcups (swg_v2) csim, csynth, OOC submitted; `slurm/cosim.sh` written (PE=64 / SL=128 smallest legal case).
@@ -30,3 +31,4 @@
 - 2026-11-29: v4_fix OOC NB4 (143735): 44.4k LUT/engine, 372 MHz, ~536 GCUPS; FillTask 36.6k routed (-17 % vs v3_cs). Compile-time scoring alone is worth -17 % fill after routing.
 - 2026-11-29: v4_sp (s'' fold) csim/cosim PASS but routed fill only -0.6 % (Vivado already folded the constant max). Not kept. The s' cost lives in stage 1's 3-way max against s'.
 - 2026-11-29: v4_nb8 (v4_fix, NB8) OOC 143736: 43.4k LUT/engine (NB4 44.4k: only -1k/engine) but 270 MHz (route-dominated -1.10 ns: fill qleft -> CU-level qws FIFO CE across 8 engines) -> ~433 GCUPS. NB8 amortisation is small and costs clock without per-SLR floorplanning. In NB8 / v4_nh NB4 util_hier the fill->walker words FIFOs (259 b x 8 LUTRAM) are ~790 LUT each = ~1.6k LUT/engine -> v4_fifo (bind to SRL): csim 143864, cosim 143865, OOC NB1 143863.
+- 2026-11-30: v4_fifo (words FIFO impl=srl) csim/cosim PASS but no LUT saving (860 vs ~830 per FIFO) and 352 vs 391 MHz at NB1. Not kept.
