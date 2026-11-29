@@ -5,3 +5,4 @@ real numbers, the same v4_nh source is routed at NB 1 with one component removed
   deskew, store words, dir / flag registers trimmed); PROBE_NOSP (s' = 0: match compare, Hd threshold, max trimmed).
 Each delta vs base = routed LUT of that component. Preset v4_probe (NB1), out/ooc/swg_v4_probe_nb1_v2.6_<tag>.
 Jobs: base 143753, nocarry 143754, notb 143755, nosp 143756. slurm/ooc.sh got an optional OOC_TAG suffix.
+- probe base (143753, = v4_nh at NB1): CU 39.1k LUT, 391 MHz. FillTask 25.2k LUT (23.8k logic + 1.4k SRL) = ~98 LUT/PE (v3_cs 44.0k, v3_hacc 40.1k). Walkers 1.4k x2, AxiW 1.2k, Gather 0.8k, LoaderR 0.6k.

@@ -21,3 +21,4 @@
 - 2026-11-29: v4_fix (user-written, lever 2/3) compiles as-is; csim PASS 46 runs incl. v4_mutsc caught. hlsdiag.sh now passes EXTRA_DEFS. cosim + OOC (NB4, NB8) submitted.
 - 2026-11-29: v4_fix cosim PASS, HLS -4 %. Lever 1 (v4_narrow) csim/cosim PASS but HLS only -3.4 %: the 11-bit H path is ~1/4 of the fill operator LUT, so v3_hacc is merged next (v4_nh).
 - 2026-11-29: v3_hacc OOC (143701): 47.7k LUT/engine (-6.7 % vs v3_cs), 368 MHz, ~531 GCUPS. FillTask routed 40.1k (-8.8 %). Savings confirmed after routing; v4_nh (which already carries the hacc port) stays the main line.
+- 2026-11-29: v4_probe base (v4_nh, NB1) OOC: FillTask 25.2k LUT routed (~98 LUT/PE, -43 % vs v3_cs), 391 MHz. Narrow widths + hacc together are much larger after routing than HLS suggested. Waiting on v4_nh NB4 (143750) for the per-engine number with shared glue.
