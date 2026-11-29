@@ -174,3 +174,4 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
   removes exactly that: H(m, j) = H(m-1, j) + V(m, j) is accumulated in the column carry (ha1/ha2), and the clamp's
   Hd = H(i-1, j-1) is read from it (hs[i-1]) in the same cycle. Ported by hand onto the narrow cell: V = vS + oe.
 - OOC is submitted only after the v3_hacc OOC confirms its saving (PLAN lever 0 rule).
+- csim (143747): **CSIM_PASS, 46 runs** (SWG_RANGE only in MUT1). hlsdiag PE 64 (143748): FillTask LUT 32.5k -> **30.3k (-6.7 % vs v4_narrow; -13.4 % vs v3_cs 35.0k)** (expression 23.3k, mux 6.9k), FF 26.0k, est 196 MHz.

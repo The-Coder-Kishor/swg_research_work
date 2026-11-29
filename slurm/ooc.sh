@@ -7,7 +7,7 @@
 #SBATCH --output=logs/%x-%j.out
 set -o pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
-TG=${DESIGN}_nb${NB}_v${VCLK:-2.6}
+TG=${DESIGN}_nb${NB}_v${VCLK:-2.6}${OOC_TAG:+_$OOC_TAG}   # OOC_TAG: optional suffix (probes)
 OUT=$REPO/out/ooc/$TG; rm -rf $OUT; mkdir -p $OUT
 W=$SCRATCH/ooc_${TG}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; cd $W || exit 1
 cat > run.tcl <<T
