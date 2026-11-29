@@ -141,3 +141,12 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
   2/-3/-2/-1, checked against 2/-3/-2/-2) that must FAIL. That proves the constants are really used.
 - Presets: `v4_fix` (NB4 x NK4) and `v4_nb8` (NB8 x NK2, CU glue over 8 engines). Run OOC on both before building.
 - Not compiled here (no toolchain on the laptop): expect csim to be the first real check.
+
+## Bring-up on the cluster (2026-11-29)
+- Script fix: slurm/hlsdiag.sh did not pass ${EXTRA_DEFS} (FIXED_SC) to the HLS compile, so a diag of v4_fix would
+  have run with run-time scoring. Added, as in cosim.sh. (csim uses the per-line -D flags of the list; OOC/csynth/build
+  use $DEFS, which already includes EXTRA_DEFS.)
+- Compile: no errors (no source fixes needed).
+- csim (143730): **CSIM_PASS, 46 runs**: every base run exact at its compiled scoring, every mutant caught;
+  v4_mutsc (built 2/-3/-2/-1, checked against 2/-3/-2/-2) fails with 346 mismatches, so the constants are used.
+- Submitted: cosim 143734, OOC v4_fix (NB4) 143735, OOC v4_nb8 (NB8) 143736, hlsdiag 143737.

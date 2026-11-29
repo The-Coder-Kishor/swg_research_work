@@ -11,7 +11,7 @@ DPE=${DPE:-64}; DSL=${DSL:-128}; DNB=${DNB:-1}; D=$REPO/designs/$DESIGN
 OUT=$REPO/out/hlsdiag/${DESIGN}_pe${DPE}_nb${DNB}; rm -rf $OUT; mkdir -p $OUT
 W=$SCRATCH/hlsdiag_${DESIGN}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; cd $W || exit 1
 CF="-DMAX_QUERY_LENGTH=$DPE -DMAX_REFERENCE_LENGTH=$DSL -DPE_NUM=$DPE -DN_BLOCKS=$DNB -DVPP_CLI -DFAST_IO -DFAST_KB \
--DFAST_KB_MAX=64 -DFAST_TBOUT=3 -I$D/kernels/local_affine -I$D/include"
+-DFAST_KB_MAX=64 -DFAST_TBOUT=3 ${EXTRA_DEFS:-} -I$D/kernels/local_affine -I$D/include"
 cat > run.tcl <<T
 open_project -reset prj
 set_top $KERNEL_NAME
