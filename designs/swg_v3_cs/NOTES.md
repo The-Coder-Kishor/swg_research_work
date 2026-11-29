@@ -122,3 +122,4 @@ walker mutants 5, 6, 7, 10, 13 as in swg_short3. Gate 1, chip and card: `notes/R
   All fill mutants re-implemented at their new sites (1, 4, 8, 9, 12, 17-21).
 - csim: CSIM_PASS (45 runs; every mutant mismatches; no STORE_LATE / overrun in base runs). cosim / csynth / OOC / hlsdiag: 143664-143667.
 - HLS at PE 64 / NB 1 (FillTask): depth 3, est. Fmax 182 -> 196 MHz (swg_short3cs_a's own est. was 197 -> 377 OOC); LUT est 33.0k -> 35.0k (+6 %: mux 6.2k -> 8.7k), FF 13.0k -> 28.6k.
+- csynth (PE 256, NB 4): FillTask est 130.6k LUT (+5 % vs v3_cell 124.2k) / 108.6k FF (2.2x), est 196 MHz, II 1.
