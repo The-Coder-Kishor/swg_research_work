@@ -21,6 +21,8 @@
 | **v4_dsph** | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | **26.72k** | **363** | **~16** | **~931** | csim/cosim PASS; OOC NB4 144018; 128 DSP/engine; **kept, new best** |
 | v4_dsfo | swg_v4_dsfo (v4_dsph + v4_fo store) | 26.85k | 342 | ~16 | ~876 | csim/cosim PASS; OOC 144021; kept as a variant (fo store gives no gain on this base) |
 | v4_qr | swg_v4_qr (v4_dsfo + registered query-staging shift) | — | — | — | *pred. ~900-950* | csim/cosim PASS; OOC NB4 144150 running |
+| v4_ds2 | swg_v4_ds2 (v4_dsfo + stage-2 subtractions in DSP lanes) | NB1 CU 37.1k (+15 % vs v4_dsph) | 396 (NB1) | — | ~697 (NB1) | csim/cosim PASS; 4-bit adds are cheaper in fabric than DSP + operand muxes -> **not kept** (agent) |
+| v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | — | — | — | *pred. ~931-990* | csim/cosim/OOC 144218-144220 submitted |
 
 ## Status report (2026-11-30)
 Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
@@ -69,3 +71,4 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-30: v4_ec NB4 31.9k LUT/engine @ 357 MHz (~744); v4_ecfo 32.1k @ 361 MHz (~752). v4_fo's +23 MHz did not repeat on v4_ec -> NB4 clock now limited by FillTask control (p_vld/a_more, a_qleft) and walker w_len; treat ~360-380 MHz as the NB4 band. v4_dsph / v4_dsfo NB4 still running.
 - 2026-11-30: v4_dsfo OOC NB4: 26.85k LUT/engine (-19 % vs v4_fo), 342 MHz -> ~16 engines, ~876 GCUPS -> new best. Clock limited by query-staging shift enable (a_qfull -> st_qb). Next: v4_qr registers that select.
 - 2026-11-30: v4_dsph OOC NB4: 26.72k LUT/engine, 363 MHz -> ~16 engines, **~931 GCUPS, new best** (v4_dsfo 876: the fo store is placement noise here, ~±5 %). 1 TCUPS needs 25.6k LUT/engine at this clock (-4 %). Second DSP lever (v4_ds2, agent) and v4_qr OOC running.
+- 2026-11-30: v4_ds2 (second DSP lever, stage-2 subtractions) not kept: NB1 CU +15 %, the 4-bit adds were cheap in fabric. DSP lanes pay only for >= ~8-bit adds on plain registers. Next: v4_ax (m_axi adapters ~4.9k LUT per CU, oversized for ~1-2 % bandwidth).
