@@ -6,3 +6,4 @@ turn and apply it in its next turn, so the qb mux select is the register a.psh (
 qfull rises when the last base is applied (one stream turn, 2 cycles, later per pair; the token still waits for qfull).
 csim list = v4_dsfo's (copy).
 ## Log
+- csim 144148: **CSIM_PASS (46 runs)** (abort = MUT1 SWG_RANGE run, expected). cosim 144149: **COSIM_PASS** (50/50). OOC NB4 144150 running.

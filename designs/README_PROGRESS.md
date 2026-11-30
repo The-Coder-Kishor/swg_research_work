@@ -20,7 +20,7 @@
 | v4_ecfo | swg_v4_ecfo (v4_ec + v4_fo store) | 32.1k | 361 | ~13 | ~752 | csim/cosim PASS; OOC 143980: fo clock gain did not carry over (control/walker paths now limit) -> not best |
 | **v4_dsph** | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | NB1 CU 32.2k (fill 18.6k, -24 % vs v4_ec) | 394 (NB1) | ~13 (NB1 proj.) | **~820 (NB1 proj.)** | csim/cosim PASS; 128 DSP/engine; **kept**; NB4 OOC next |
 | **v4_dsfo** | swg_v4_dsfo (v4_dsph + v4_fo store) | **26.85k** | 342 | **~16** | **~876** | csim/cosim PASS; OOC 144021; 128 DSP/engine; **kept, new best** |
-| v4_qr | swg_v4_qr (v4_dsfo + registered query-staging shift) | — | — | — | *pred. ~900-950* | csim/cosim/OOC 144148-144150 submitted |
+| v4_qr | swg_v4_qr (v4_dsfo + registered query-staging shift) | — | — | — | *pred. ~900-950* | csim/cosim PASS; OOC NB4 144150 running |
 
 ## Status report (2026-11-30)
 Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
