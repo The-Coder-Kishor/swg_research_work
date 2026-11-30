@@ -23,7 +23,7 @@
 | **v4_qr** | swg_v4_qr (v4_dsfo + registered query-staging shift) | **26.53k** | **372** | **~16** | **~953** | csim/cosim PASS; OOC 144150; **kept, new best** |
 | v4_ds2 | swg_v4_ds2 (v4_dsfo + stage-2 subtractions in DSP lanes) | NB1 CU 37.1k (+15 % vs v4_dsph) | 396 (NB1) | — | ~697 (NB1) | csim/cosim PASS; 4-bit adds are cheaper in fabric than DSP + operand muxes -> **not kept** (agent) |
 | v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | 26.73k | 367 | ~16 | ~941 | OOC 144220: LUT unchanged, clock noise; not kept |
-| v4_dqr | swg_v4_dqr (v4_dsph + v4_qr staging shift, no fo store) | — | — | — | *pred. ~950-1000* | csim/cosim/OOC 144374-144376 submitted |
+| v4_dqr | swg_v4_dqr (v4_dsph + v4_qr staging shift, no fo store) | 26.65k | 376 | ~16 | ~964 | csim/cosim PASS; OOC 144376: tie with v4_qr (noise) |
 
 ## Status report (2026-11-30)
 Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
@@ -78,3 +78,4 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-30: v4_ax OOC NB4: 26.73k LUT/engine (no change: m_axi outstanding/burst pragmas leave adapter size as is), 367 MHz, ~941 GCUPS (noise) -> not kept. v4_qr chip build 144431 running on node07.
 - 2026-11-30: host --kb-balance (opt-in, KBBAL=1 in run_perf.sh / card_run.sh): keeps the round count, shrinks kb so every CU gets equal calls (e.g. 50,001 hw batches: 17 calls -> 20 x kb 2,501). Headline N=200000 (16 calls / 4 CUs) unchanged.
 - 2026-11-30: RapidWright test 144367 cancelled: on node05 the DCP->readable-EDIF Vivado call died (libtinfo.so.5 missing) and RapidWright hung 2.5 h. rw.sh now excludes node01/04/05/08; chip builds write routed.edf next to the DCP, so no conversion is needed there.
+- 2026-11-30: v4_dqr OOC NB4: 26.65k LUT/engine, 376 MHz, ~964 GCUPS: tie with v4_qr (+1 %, noise). v4_qr chip build continues. 1 TCUPS still needs ~-4 % LUT/engine or ~+4 % clock.
