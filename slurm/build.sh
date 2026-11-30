@@ -1,6 +1,9 @@
 #!/bin/bash
 # Full hardware build (v++ compile + link + place & route, 6-12 h) -> builds/<BUILD_NAME>/ and a self-contained
 # bundle dist/<BUILD_NAME>.tar.gz to copy to the card server. Usage: PRESET=<p> sbatch slurm/build.sh [hls|hw]
+# Env: XO=<path.xo> reuse a compiled kernel (skip v++ -c). VITIS_SETTINGS=<settings64.sh>: whole build on another Vitis.
+# Vivado 2025.1 cannot decrypt the U50 202210 platform's clk_metadata_adapter IP (2019.1 envelope), so the link fails;
+# an older v++ cannot read a 2025.1 .xo. Chip builds therefore use Vitis 2023.1 end to end (OOC studies stay on 2025.1).
 #SBATCH -J swg_build
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
@@ -8,6 +11,8 @@
 #SBATCH --output=logs/%x-%j.out
 set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
+[ -n "${VITIS_SETTINGS:-}" ] && source $VITIS_SETTINGS
+echo "[build] $(v++ --version 2>&1 | grep -m1 -oE 'v20[0-9.]+ .*') on $(hostname)"
 unset XILINX_XRT   # v++ would pick XRT's xclbinutil, which needs a boost missing on compute nodes
 STAGE=${1:-hw}; K=$KERNEL_NAME
 PLAT=$PLATFORM_REPO_PATHS/$U50_PLATFORM/$U50_PLATFORM.xpfm
@@ -19,10 +24,12 @@ DEFS_B="${DEFS//$REPO\/designs\/$DESIGN/$D}"; INCS_B="-I$D/kernels/local_affine 
 echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_SC='${FIXED_SC:-}' DEFS=$DEFS_B" | tee $OUT/build_params.txt
 
 t0=$(date +%s)
+if [ -n "${XO:-}" ]; then cp $XO $K.xo; echo "reused XO=$XO" | tee -a $OUT/build_params.txt; else
 v++ -c -t hw --save-temps --platform $PLAT -k $K --hls.clock ${FREQ}000000:$K $DEFS_B $INCS_B \
     --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $K.xo $D/src/short_top.cpp 2>&1 | tee vpp_compile.log
 echo "compile_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
-mkdir -p $OUT/hls; cp _x/reports/$K/hls_reports/*.rpt $OUT/hls/ 2>/dev/null || true; cp vpp_compile.log $OUT/
+mkdir -p $OUT/hls; cp _x/reports/$K/hls_reports/*.rpt $OUT/hls/ 2>/dev/null || true; cp vpp_compile.log $OUT/; cp $K.xo $OUT/
+fi
 [ "$STAGE" = hls ] && { echo HLS_DONE; exit 0; }
 
 # Connectivity: CU k -> HBM[3k] seqs, HBM[3k+1] lengths/penalties, HBM[3k+2] traceback out.
