@@ -6,3 +6,4 @@ num_read_outstanding = 4, max_read_burst_length = 16 (write side 1 / 2, unused);
 max_write_burst_length = 16 (read side 1 / 2). Target: 1 TCUPS at ~363 MHz needs ~25.6k LUT/engine (-4 %).
 csim list = v4_dsph's (copy).
 ## Log
+- csim 144218: **CSIM_PASS (46 runs)** (abort = MUT1 SWG_RANGE run, expected). cosim 144219: **COSIM_PASS** (50/50). OOC NB4 144220 running.

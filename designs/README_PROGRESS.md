@@ -22,7 +22,7 @@
 | v4_dsfo | swg_v4_dsfo (v4_dsph + v4_fo store) | 26.85k | 342 | ~16 | ~876 | csim/cosim PASS; OOC 144021; kept as a variant (fo store gives no gain on this base) |
 | v4_qr | swg_v4_qr (v4_dsfo + registered query-staging shift) | — | — | — | *pred. ~900-950* | csim/cosim PASS; OOC NB4 144150 running |
 | v4_ds2 | swg_v4_ds2 (v4_dsfo + stage-2 subtractions in DSP lanes) | NB1 CU 37.1k (+15 % vs v4_dsph) | 396 (NB1) | — | ~697 (NB1) | csim/cosim PASS; 4-bit adds are cheaper in fabric than DSP + operand muxes -> **not kept** (agent) |
-| v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | — | — | — | *pred. ~931-990* | csim/cosim/OOC 144218-144220 submitted |
+| v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | — | — | — | *pred. ~931-990* | csim/cosim PASS; OOC NB4 144220 running |
 
 ## Status report (2026-11-30)
 Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
