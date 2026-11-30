@@ -1,9 +1,10 @@
 #!/bin/bash
 # Full hardware build (v++ compile + link + place & route, 6-12 h) -> builds/<BUILD_NAME>/ and a self-contained
 # bundle dist/<BUILD_NAME>.tar.gz to copy to the card server. Usage: PRESET=<p> sbatch slurm/build.sh [hls|hw]
-# Env: XO=<path.xo> reuse a compiled kernel (skip v++ -c). VITIS_SETTINGS=<settings64.sh>: whole build on another Vitis.
-# Vivado 2025.1 cannot decrypt the U50 202210 platform's clk_metadata_adapter IP (2019.1 envelope), so the link fails;
-# an older v++ cannot read a 2025.1 .xo. Chip builds therefore use Vitis 2023.1 end to end (OOC studies stay on 2025.1).
+# Env: XO=<path.xo> reuse a compiled kernel (skip v++ -c). VITIS_SETTINGS=<settings64.sh>: whole build on another Vitis
+# (e.g. /home/Xilinx/Vitis_2023_1/Vitis/2023.1/settings64.sh with the stock platform). Default: 2025.1 (u50) with the
+# patched platform copy from tools/make_u50_platform_2025.sh (2025.1 cannot decrypt the stock platform's 2019.1-encrypted
+# clk_metadata_adapter; the copy uses AMD's plain-text version of that wire). U50_PLATFORM_REPO overrides the platform repo.
 #SBATCH -J swg_build
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
@@ -12,12 +13,15 @@
 set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
 : "${HLS_PRE_TCL=$REPO/tcl/hls_pre_chip.tcl}"   # m_axi buffers -> URAM (BRAM fit, see tcl); "" = HLS default
-: "${VITIS_SETTINGS=/home/Xilinx/Vitis_2023_1/Vitis/2023.1/settings64.sh}"   # default: 2023.1 (see above); "" = keep u50 (2025.1)
-[ -n "$VITIS_SETTINGS" ] && source $VITIS_SETTINGS
+if [ -n "${VITIS_SETTINGS:-}" ]; then source $VITIS_SETTINGS; else   # 2025.1: patched platform copy
+  : "${U50_PLATFORM_REPO:=$REPO/platforms}"
+  [ -s $U50_PLATFORM_REPO/$U50_PLATFORM/hw/hw.xsa ] || bash $REPO/tools/make_u50_platform_2025.sh
+fi
 echo "[build] $(v++ --version 2>&1 | grep -m1 -oE 'v20[0-9.]+ .*') on $(hostname)"
 unset XILINX_XRT   # v++ would pick XRT's xclbinutil, which needs a boost missing on compute nodes
 STAGE=${1:-hw}; K=$KERNEL_NAME
-PLAT=$PLATFORM_REPO_PATHS/$U50_PLATFORM/$U50_PLATFORM.xpfm
+PLAT=${U50_PLATFORM_REPO:-$PLATFORM_REPO_PATHS}/$U50_PLATFORM/$U50_PLATFORM.xpfm
+echo "[build] platform $PLAT"
 OUT=$REPO/builds/$BUILD_NAME; mkdir -p $OUT
 W=$SCRATCH/build_${BUILD_NAME}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; cd $W
 cp -r $REPO/designs/$DESIGN src; D=$W/src
