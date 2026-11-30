@@ -7,3 +7,7 @@ qfull rises when the last base is applied (one stream turn, 2 cycles, later per 
 csim list = v4_dsfo's (copy).
 ## Log
 - csim 144148: **CSIM_PASS (46 runs)** (abort = MUT1 SWG_RANGE run, expected). cosim 144149: **COSIM_PASS** (50/50). OOC NB4 144150 running.
+- OOC NB4 144150: CU **106,133 LUT = 26.53k/engine**, **372 MHz** (v4_dsfo 342, v4_dsph 363); ~16 engines, chip ~242 MHz,
+  **projected 953 GCUPS** -> **kept, new best**. The a_qfull -> st_qb path is gone; worst now FillTask st_pws (the v4_fo
+  per-bank store register) -> store BRAM -0.091, WalkTask q_c -> n0 -0.011. Next: v4_dqr = the same change on v4_dsph
+  (no fo store).
