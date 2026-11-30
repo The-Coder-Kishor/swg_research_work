@@ -11,6 +11,7 @@
 #SBATCH --output=logs/%x-%j.out
 set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
+: "${HLS_PRE_TCL=$REPO/tcl/hls_pre_chip.tcl}"   # m_axi buffers -> URAM (BRAM fit, see tcl); "" = HLS default
 : "${VITIS_SETTINGS=/home/Xilinx/Vitis_2023_1/Vitis/2023.1/settings64.sh}"   # default: 2023.1 (see above); "" = keep u50 (2025.1)
 [ -n "$VITIS_SETTINGS" ] && source $VITIS_SETTINGS
 echo "[build] $(v++ --version 2>&1 | grep -m1 -oE 'v20[0-9.]+ .*') on $(hostname)"
@@ -26,7 +27,7 @@ echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_S
 
 t0=$(date +%s)
 if [ -n "${XO:-}" ]; then cp $XO $K.xo; echo "reused XO=$XO" | tee -a $OUT/build_params.txt; else
-v++ -c -t hw --save-temps --platform $PLAT -k $K --hls.clock ${FREQ}000000:$K $DEFS_B $INCS_B \
+v++ -c -t hw --save-temps --platform $PLAT -k $K --hls.clock ${FREQ}000000:$K ${HLS_PRE_TCL:+--hls.pre_tcl $HLS_PRE_TCL} $DEFS_B $INCS_B \
     --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $K.xo $D/src/short_top.cpp 2>&1 | tee vpp_compile.log
 echo "compile_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
 mkdir -p $OUT/hls; cp _x/reports/$K/hls_reports/*.rpt $OUT/hls/ 2>/dev/null || true; cp vpp_compile.log $OUT/; cp $K.xo $OUT/
