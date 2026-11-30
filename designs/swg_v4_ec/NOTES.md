@@ -16,3 +16,5 @@ csim list = v4_nh's (copy).
   (-787, -3.1 %); CU **37,989** vs 39,078 (-2.8 %); WNS +0.091 -> **399 MHz** (base 391); 0 DSP.
   summary: ~11 engines, chip ~259 MHz, **projected 703 GCUPS** (base 689). Worst path now WalkTask (w_len -> 5 LUT
   levels), not the fill; FillTask worst +0.111 (query staging in_tok -> qn0). Verdict: **KEEP** (small but free).
+- OOC NB4 143977: **31.9k LUT/engine** (v4_nh 33.1k, -3.6 %), 357 MHz (v4_nh 358) -> ~744 GCUPS (projection floors to 13
+  engines either way). Worst: FillTask p_vld -> a_more -0.193, WalkTask q_c -0.106. Kept as the LUT base for v4_dsph.
