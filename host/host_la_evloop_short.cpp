@@ -25,7 +25,7 @@
 // Watchdog: no completion on any CU for 20 s, or a run in an error/abort state -> per-CU state dump, exit 5.
 //
 // Build: scripts/build_host_gl_evloop.sh <NB> <LEN> <fio|noio>
-// Usage: as host_gl_fast.cpp plus [--mode evloop|threads] [--pin LIST] [--idle-wait S]
+// Usage: as host_gl_fast.cpp plus [--mode evloop|threads] [--pin LIST] [--idle-wait S] [--kb-balance]
 #include "swgshort.h"
 #include <xrt/xrt_bo.h>
 #include <xrt/xrt_device.h>
@@ -98,6 +98,7 @@ static void pin_self(int cpu) {
 
 int main(int argc, char **argv) {
     std::string xclbin, pairs_path, out_path, bdf = "0000:02:00.1", mode = "evloop", pin;
+    bool kb_balance = false;
     int nk = 1, kb = 1, inflight = 4, reps = 5, duration = 0, idle_wait = 0, match = 2, mismatch = -3, open = -2, extend = -1;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -107,6 +108,7 @@ int main(int argc, char **argv) {
         else if (a == "--out") out_path = nx();
         else if (a == "--nk") nk = std::stoi(nx());
         else if (a == "--kb") kb = std::stoi(nx());
+        else if (a == "--kb-balance") kb_balance = true;
         else if (a == "--inflight") inflight = std::stoi(nx());
         else if (a == "--reps") reps = std::stoi(nx());
         else if (a == "--bdf") bdf = nx();
@@ -148,7 +150,13 @@ int main(int argc, char **argv) {
     }
     if (pairs.empty()) { std::cerr << "no pairs\n"; return 2; }
     // one host "batch" = one kernel call = kb hardware batches of NB pairs, packed back to back (FAST_KB)
-    const int npairs = pairs.size(), nhb = (npairs + NB - 1) / NB, nbatch = (nhb + kb - 1) / kb;
+    const int npairs = pairs.size(), nhb = (npairs + NB - 1) / NB;
+    if (kb_balance) {  // --kb-balance: same number of rounds, kb shrunk so every CU gets ~equal work (less padding/idle)
+        const int rounds = (nhb + kb * nk - 1) / (kb * nk), kb2 = (nhb + rounds * nk - 1) / (rounds * nk);
+        if (kb2 != kb) std::cerr << "kb-balance: kb " << kb << " -> " << kb2 << " (" << rounds << " rounds x " << nk << " CUs)\n";
+        kb = kb2;
+    }
+    const int nbatch = (nhb + kb - 1) / kb;
     const size_t CQ = SZ_Q * kb, CR = SZ_R * kb, CLEN = SZ_LEN * kb, CPEN = SZ_PEN * kb, CTBI = SZ_TBI * kb, CTB = SZ_TB * kb;
 
     // ---- device

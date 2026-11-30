@@ -3,7 +3,7 @@
 # Works from an unpacked bundle (dist/<build>/, made by slurm/build.sh) OR from the repo root with a build name:
 #   tar xzf <build>.tar.gz && bash <build>/run_perf.sh                 # inside a bundle
 #   bash run/run_perf.sh <build_name>                                 # from a repo checkout that has builds/<build_name>
-# Env: N (pairs, default 200000), REPS (11), KB (pairs per call per engine, 3125: lever 6, amortises the per-call start / pipeline drain), BDF, PEN="2 -3 -2 -1", POWER=1, QUICK=1
+# Env: N (pairs, default 200000), REPS (11), KB (pairs per call per engine, 3125: lever 6, amortises the per-call start / pipeline drain), KBBAL=1 (--kb-balance), BDF, PEN="2 -3 -2 -1", POWER=1, QUICK=1
 set -eo pipefail
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 if [ -f "$HERE/bundle.env" ]; then
@@ -34,7 +34,7 @@ run() { local tag=$1 kind=$2 n=$3 seed=$4 kb=$5 reps=$6 d=$W/data_${kind}_n$3_s$
   [ -s $d/oracle.txt ] || $PY $TOOLS/swg_ref.py oracle $d/pairs.txt -o $d/oracle.txt --pe $PE --maxlen $L --int-bits 12 $PA > /dev/null
   [ "${POWER:-0}" = 1 ] && { ( while :; do echo "$(date +%s.%N) $(xbutil examine -d $BDF -r electrical 2>/dev/null | awk '/^  Power  /{print $3}')"; sleep 1; done ) > $tag.power & SP=$!; }
   HOST_CU_TIMES=1 $HOST --xclbin $XCL --bdf $BDF --pairs $d/pairs.txt --out $tag.kernel.txt --nk $NK $PA \
-      --kb $kb --reps $reps --inflight 8 --mode evloop --pin 2 > $tag.json 2> $tag.err || { cat $tag.err; exit 4; }
+      --kb $kb --reps $reps --inflight 8 --mode evloop --pin 2 ${KBBAL:+--kb-balance} > $tag.json 2> $tag.err || { cat $tag.err; exit 4; }
   [ -n "${SP:-}" ] && { kill $SP; SP=; }
   $PY $TOOLS/swg_ref.py compare $d/oracle.txt $tag.kernel.txt --ignore-score > $tag.compare || true
   $PY - "$tag" "$L" <<'P'

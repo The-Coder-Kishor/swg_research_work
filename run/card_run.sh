@@ -3,7 +3,7 @@
 #   bash run/card_run.sh <build_name> [build_jobid]   # with a job id: wait for that slurm build, require BUILD_DONE
 # Unpacks dist/<build>.tar.gz into results/card/<build>/ (/home is shared over NFS), then over ssh: `u50` env, the U50
 # selected by BDF (node08 also has a VCK5000: never by index), run/card_remote.sh -> run_perf.sh (one card run at a
-# time, flock). Env passed through: N REPS KB QUICK POWER PEN. Results: results/card/<build>/run/*.json, card.log.
+# time, flock). Env passed through: N REPS KB KBBAL QUICK POWER PEN. Results: results/card/<build>/run/*.json, card.log.
 set -eo pipefail
 REPO=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 NAME=${1:?usage: card_run.sh <build_name> [build_jobid]}; JOB=${2:-}
@@ -18,7 +18,7 @@ fi
 [ -s "$TGZ" ] || { echo "[card] missing bundle $TGZ"; exit 3; }
 R=$REPO/results/card/$NAME; mkdir -p $R; tar -C $R/.. -xzf $TGZ
 cp $REPO/run/run_perf.sh $R/run_perf.sh   # current runner (bundles made before a fix keep working)
-ENVS=""; for v in N REPS KB QUICK POWER PEN; do [ -n "${!v:-}" ] && ENVS="$ENVS $v=\"${!v}\""; done
+ENVS=""; for v in N REPS KB KBBAL QUICK POWER PEN; do [ -n "${!v:-}" ] && ENVS="$ENVS $v=\"${!v}\""; done
 echo "[card] $(date -Is) $NAME on $CARD_HOST U50 $U50_BDF$ENVS" | tee $R/card.log
 ssh -o BatchMode=yes $CARD_HOST "bash -ic 'u50 >/dev/null 2>&1; env $ENVS bash $REPO/run/card_remote.sh $R $U50_BDF'" 2>&1 \
   | grep -vE "cannot set terminal process group|no job control" | tee -a $R/card.log
