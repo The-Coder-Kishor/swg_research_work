@@ -22,7 +22,7 @@
 | v4_dsfo | swg_v4_dsfo (v4_dsph + v4_fo store) | 26.85k | 342 | ~16 | ~876 | csim/cosim PASS; OOC 144021; kept as a variant (fo store gives no gain on this base) |
 | **v4_qr** | swg_v4_qr (v4_dsfo + registered query-staging shift) | **26.53k** | **372** | **~16** | **~953** | csim/cosim PASS; OOC 144150; **kept, new best** |
 | v4_ds2 | swg_v4_ds2 (v4_dsfo + stage-2 subtractions in DSP lanes) | NB1 CU 37.1k (+15 % vs v4_dsph) | 396 (NB1) | — | ~697 (NB1) | csim/cosim PASS; 4-bit adds are cheaper in fabric than DSP + operand muxes -> **not kept** (agent) |
-| v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | — | — | — | *pred. ~931-990* | csim/cosim PASS; OOC NB4 144220 running |
+| v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | 26.73k | 367 | ~16 | ~941 | OOC 144220: LUT unchanged, clock noise; not kept |
 | v4_dqr | swg_v4_dqr (v4_dsph + v4_qr staging shift, no fo store) | — | — | — | *pred. ~950-1000* | csim/cosim/OOC 144374-144376 submitted |
 
 ## Status report (2026-11-30)
@@ -75,3 +75,4 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-30: v4_ds2 (second DSP lever, stage-2 subtractions) not kept: NB1 CU +15 %, the 4-bit adds were cheap in fabric. DSP lanes pay only for >= ~8-bit adds on plain registers. Next: v4_ax (m_axi adapters ~4.9k LUT per CU, oversized for ~1-2 % bandwidth).
 - 2026-11-30: v4_qr OOC NB4: 26.53k LUT/engine, 372 MHz -> ~953 GCUPS, new best (staging shift path gone). Chip build of v4_dsph (931, user request) queued as 144331 with automatic U50 run (run/card_run.sh). Next: v4_dqr (qr change on v4_dsph).
 - 2026-11-30: 2-row PEs (v4_2r) estimated and stopped before implementation (designs/swg_v4_2r/NOTES.md): only ~0.5-0.75k LUT/engine shareable (2.7-4 % of fill; the shared per-PE parts are FF shift registers, not LUT), while the cell path ~1.8-2x and the DSP carry pairing breaks. Not pursued. Side lever: deskew SRL depth (~0.45k, ~2 %).
+- 2026-11-30: v4_ax OOC NB4: 26.73k LUT/engine (no change: m_axi outstanding/burst pragmas leave adapter size as is), 367 MHz, ~941 GCUPS (noise) -> not kept. v4_qr chip build 144431 running on node07.

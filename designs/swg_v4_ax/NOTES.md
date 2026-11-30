@@ -7,3 +7,6 @@ max_write_burst_length = 16 (read side 1 / 2). Target: 1 TCUPS at ~363 MHz needs
 csim list = v4_dsph's (copy).
 ## Log
 - csim 144218: **CSIM_PASS (46 runs)** (abort = MUT1 SWG_RANGE run, expected). cosim 144219: **COSIM_PASS** (50/50). OOC NB4 144220 running.
+- OOC NB4 144220: CU 106,906 LUT, **26.73k LUT/engine (unchanged vs v4_dsph 26.72k)**, 367 MHz -> ~941 GCUPS (+1 %, inside
+  the ±5 % placement noise). The m_axi outstanding/burst pragmas do not shrink the adapters (HLS keeps the same adapter
+  structure / FIFO sizing). **Not kept.**
