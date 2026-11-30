@@ -5,6 +5,7 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=48G
 #SBATCH --time=04:00:00
+#SBATCH --exclude=node01,node04,node05,node08   # node05: Vivado lacks libtinfo.so.5 (RapidWright EDIF conversion hangs)
 #SBATCH --output=logs/%x-%j.out
 set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
