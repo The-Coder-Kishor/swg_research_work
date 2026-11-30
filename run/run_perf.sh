@@ -22,7 +22,7 @@ W=${WORK:-$B/run}; mkdir -p $W; cd $W
 # 1) host binary (compiled here, against this server's XRT)
 HOST=$W/host_nb${NB}_L${L}
 [ -x $HOST ] || g++ -O2 -std=c++17 -DMAX_QUERY_LENGTH=$L -DMAX_REFERENCE_LENGTH=$L -DN_BLOCKS=$NB -DTYPE_FRAC_BITS=4 -DFAST_IO -DFAST_KB \
-    -I$INC-I$XILINX_XRT/include $HSRC -o $HOST -L$XILINX_XRT/lib -lxrt_coreutil -pthread -Wl,-rpath,$XILINX_XRT/lib
+    -I$INC -I$XILINX_XRT/include $HSRC -o $HOST -L$XILINX_XRT/lib -lxrt_coreutil -pthread -Wl,-rpath,$XILINX_XRT/lib
 
 [ -z "${FIXED_SC:-}" ] && [ -n "${BP_FIXED:-}" ] && FIXED_SC=$BP_FIXED
 if [ -n "${FIXED_SC:-}" ]; then [ -n "${PEN:-}" ] && [ "$PEN" != "$FIXED_SC" ] && echo "note: fixed-scoring bitstream, PEN forced to $FIXED_SC"; PEN=$FIXED_SC; fi

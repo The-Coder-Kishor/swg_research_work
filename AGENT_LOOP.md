@@ -17,7 +17,10 @@ baseline is `PRESET=proven` (523 GCUPS, measured).
   Commit after each kept iteration with a clear message. Don't push.
 - Make a new design variant by copying the tree (`designs/swg_v3_<idea>`) and adding a preset in `config.sh`.
   Leave `swg_short3cs_a` untouched.
-- Don't run anything on the card node. Card runs happen on another server with `run/run_perf.sh`.
+- Card runs (user-authorized 2026-11-30): the U50 is in node08 (shares /home with this server over NFS, so no file
+  transfer). Use only `bash run/card_run.sh <build_name> [build_jobid]`: it ssh-es to node08, loads `u50`, selects the
+  U50 by BDF 0000:02:00.1 (node08 also has a VCK5000, so never by index) and runs `run_perf.sh` under a lock.
+  Don't run anything else on node08.
 
 ## Loop (per variant)
 1. **csim**: `bash slurm/submit.sh <p> csim`. Fix compile errors and mismatches until `CSIM_PASS`.
@@ -47,7 +50,9 @@ baseline is `PRESET=proven` (523 GCUPS, measured).
 7. When `BUILD_DONE` appears, report:
    - the bundle path `dist/<build>.tar.gz` and the achieved clock (`builds/<b>/freq.txt`);
    - the projected GCUPS;
-   - the command for the card server: `tar xzf <build>.tar.gz && bash <build>/run_perf.sh`.
+   - the on-device numbers: run `bash run/card_run.sh <build>` (or start it with the build job id right after
+     submitting, so it waits and runs automatically) and report the tput line (GCUPS, EXACT/FAIL) from
+     `results/card/<build>/card.log`.
 
 Keep a running summary table of all variants (preset, LUT/engine, OOC Fmax, engines, projected GCUPS, status)
 at the top of `designs/README_PROGRESS.md`.

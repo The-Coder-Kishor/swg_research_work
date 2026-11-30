@@ -4,3 +4,4 @@ dist/
 logs/
 __pycache__/
 .claude/worktrees/
+results/card/
