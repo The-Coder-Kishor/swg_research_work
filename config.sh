@@ -3,7 +3,7 @@
 
 # ---------------- CLUSTER ----------------
 : "${SLURM_PARTITION:=debug}"
-: "${SLURM_EXCLUDE:=node01,node04,node05,node07,node08}"   # keep build jobs off the card node
+: "${SLURM_EXCLUDE:=node01,node04,node05,node08}"   # keep build jobs off the card node
 : "${SCRATCH:=/scratch/$USER/swg}"                          # node-local build dir
 : "${XHLS_INC:=/home/Xilinx/2025.1/Vitis/include}"          # ap_int.h / hls_stream.h for csim
 : "${XRT_ROOT:=/opt/xilinx/xrt}"
