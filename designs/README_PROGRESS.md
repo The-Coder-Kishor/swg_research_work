@@ -19,6 +19,7 @@
 | v4_ec | swg_v4_ec (v4_nh + relative carry e = cm - H) | NB1 CU 38.0k (fill 24.45k, -3.1 %) | 399 (NB1) | ~11 (NB1 proj.) | ~703 (NB1 proj.; base v4_nh NB1 689) | csim/cosim PASS; **kept** (merged from worktree, e6c9c07); NB4 OOC next |
 | v4_ecfo | swg_v4_ecfo (v4_ec + v4_fo store) | — | — | — | *pred. ~810-830* | csim/cosim PASS; OOC NB4 143980 queued |
 | **v4_dsph** | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | NB1 CU 32.2k (fill 18.6k, -24 % vs v4_ec) | 394 (NB1) | ~13 (NB1 proj.) | **~820 (NB1 proj.)** | csim/cosim PASS; 128 DSP/engine; **kept**; NB4 OOC next |
+| v4_dsfo | swg_v4_dsfo (v4_dsph + v4_fo store) | — | — | — | *pred. ~950-1030* | csim/cosim PASS; OOC NB4 144021 running |
 
 ## Status report (2026-11-30)
 Projection = engines x 256 x chip clock x 0.963, chip clock = 0.65 x OOC Fmax (cap 300), engines = 440k / LUT per
@@ -63,3 +64,4 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-30: v4_ecfo (v4_ec + v4_fo registered store) csim PASS (46), cosim PASS; OOC NB4 143980 queued.
 - 2026-11-30: v4_dsph OOC NB1: fill 18.6k LUT (-24 % vs v4_ec), 128 DSP/engine, 394 MHz -> ~820 GCUPS on the NB1 basis -> kept. Est. NB4 ~26.5k LUT/engine (~16.6 engines); with v4_fo clock ~1.0 TCUPS. Next: v4_dsph NB4 OOC + v4_dsfo.
 - 2026-11-30: relaxed-clock check done (v4_nh NB4 at 4.0 ns, 143882): 33.0k LUT/engine vs 33.1k at 2.6 ns (-0.3 %), Fmax 263 MHz. A slower clock buys no area -> "lower clock, more CUs" confirmed not worth it; stay at the 2.6 ns target.
+- 2026-11-30: v4_dsfo csim PASS (46), cosim PASS; OOC NB4 144021 running (v4_dsph NB4 144018 alongside).
