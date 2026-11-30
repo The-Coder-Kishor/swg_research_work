@@ -26,3 +26,8 @@ csim list = v4_nh's (copy).
   **-24 %**), 128 DSP / engine, WNS +0.060 -> **394 MHz**; ~13 engines, chip ~256 MHz, **projected 820 GCUPS** (NB1 basis;
   v4_ec 703). Worst paths: fill store BRAM -> words FIFO LUTRAM (the path v4_fo registers), then ap_enable -> sp1.
   Verdict: **KEEP**. Next: NB4 OOC, and v4_dsfo = v4_dsph + the v4_fo store.
+- OOC NB4 144018: CU **106,873 LUT = 26.72k/engine**, 512 DSP, **363 MHz**; ~16 engines, chip ~236 MHz, **projected 931 GCUPS**
+  -> **new best** (v4_dsfo, same + v4_fo store: 26.85k @ 342 MHz, 876). So the v4_fo store does not help on this base; the
+  NB4 clock spread between near-identical designs is ~±5 % (placement). Worst: FillTask add_22ns_22s (a DSP-mapped add,
+  DSP_OUTPUT -> j_bj, the bottom tracker) -0.103, WalkTask w_rr -> n0 -0.042. 1 TCUPS at this clock needs 17.2 engines
+  = 25.6k LUT/engine (-4 %).

@@ -18,8 +18,8 @@
 | **v4_fo** | swg_v4_fo (v4_nh + per-bank registered store) | **33.1k** | **381** | ~13 | **~794** | csim/cosim PASS; OOC 143875: same LUT, store-BRAM fanout off the worst path, +6.4 % -> **kept, new best** |
 | v4_ec | swg_v4_ec (v4_nh + relative carry e = cm - H) | 31.9k (-3.6 %) | 357 | ~13 | ~744 | csim/cosim PASS; OOC NB4 143977; kept as LUT base (v4_dsph builds on it) |
 | v4_ecfo | swg_v4_ecfo (v4_ec + v4_fo store) | 32.1k | 361 | ~13 | ~752 | csim/cosim PASS; OOC 143980: fo clock gain did not carry over (control/walker paths now limit) -> not best |
-| **v4_dsph** | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | NB1 CU 32.2k (fill 18.6k, -24 % vs v4_ec) | 394 (NB1) | ~13 (NB1 proj.) | **~820 (NB1 proj.)** | csim/cosim PASS; 128 DSP/engine; **kept**; NB4 OOC next |
-| **v4_dsfo** | swg_v4_dsfo (v4_dsph + v4_fo store) | **26.85k** | 342 | **~16** | **~876** | csim/cosim PASS; OOC 144021; 128 DSP/engine; **kept, new best** |
+| **v4_dsph** | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | **26.72k** | **363** | **~16** | **~931** | csim/cosim PASS; OOC NB4 144018; 128 DSP/engine; **kept, new best** |
+| v4_dsfo | swg_v4_dsfo (v4_dsph + v4_fo store) | 26.85k | 342 | ~16 | ~876 | csim/cosim PASS; OOC 144021; kept as a variant (fo store gives no gain on this base) |
 | v4_qr | swg_v4_qr (v4_dsfo + registered query-staging shift) | — | — | — | *pred. ~900-950* | csim/cosim PASS; OOC NB4 144150 running |
 
 ## Status report (2026-11-30)
@@ -68,3 +68,4 @@ engine (slurm/ooc.sh). Values in *italics* are predictions for runs not finished
 - 2026-11-30: v4_dsfo csim PASS (46), cosim PASS; OOC NB4 144021 running (v4_dsph NB4 144018 alongside).
 - 2026-11-30: v4_ec NB4 31.9k LUT/engine @ 357 MHz (~744); v4_ecfo 32.1k @ 361 MHz (~752). v4_fo's +23 MHz did not repeat on v4_ec -> NB4 clock now limited by FillTask control (p_vld/a_more, a_qleft) and walker w_len; treat ~360-380 MHz as the NB4 band. v4_dsph / v4_dsfo NB4 still running.
 - 2026-11-30: v4_dsfo OOC NB4: 26.85k LUT/engine (-19 % vs v4_fo), 342 MHz -> ~16 engines, ~876 GCUPS -> new best. Clock limited by query-staging shift enable (a_qfull -> st_qb). Next: v4_qr registers that select.
+- 2026-11-30: v4_dsph OOC NB4: 26.72k LUT/engine, 363 MHz -> ~16 engines, **~931 GCUPS, new best** (v4_dsfo 876: the fo store is placement noise here, ~±5 %). 1 TCUPS needs 25.6k LUT/engine at this clock (-4 %). Second DSP lever (v4_ds2, agent) and v4_qr OOC running.
