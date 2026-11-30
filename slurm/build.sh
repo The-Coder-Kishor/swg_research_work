@@ -11,7 +11,8 @@
 #SBATCH --output=logs/%x-%j.out
 set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
-[ -n "${VITIS_SETTINGS:-}" ] && source $VITIS_SETTINGS
+: "${VITIS_SETTINGS:=/home/Xilinx/Vitis_2023_1/Vitis/2023.1/settings64.sh}"   # default: 2023.1 (see above); "" = keep u50 (2025.1)
+[ -n "$VITIS_SETTINGS" ] && source $VITIS_SETTINGS
 echo "[build] $(v++ --version 2>&1 | grep -m1 -oE 'v20[0-9.]+ .*') on $(hostname)"
 unset XILINX_XRT   # v++ would pick XRT's xclbinutil, which needs a boost missing on compute nodes
 STAGE=${1:-hw}; K=$KERNEL_NAME
