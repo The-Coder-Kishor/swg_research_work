@@ -176,13 +176,16 @@ struct sc_t { cw_t sm, sx, sm0, sx0, oe, e, q; };
 // (swg_v4_ec: stored as ce = cm - hacc, cm2[SPE] = ce2[SPE] + ha2[SPE] rebuilt at the bottom tracker)
 // bottom tracker one cycle later (stream 1 - ph then), which issues the walker job on the pair's eop column.
 // Job slot = the stream's job counter (pairs of a stream use slots 0, 1, 2, 3, 0, ... in order, credit <= 3).
-#define NSLOT 4
+#ifndef NSLOT
+#define NSLOT 4 // pairs per stream in the pointer store (PLAN_2TCUPS M1 probes 2: half the BRAM)
+#endif
 #define SDEPTH (NSLOT * SL)
 typedef ap_uint<24> cnt_t;   // pairs per engine per call (n_kb)
 struct scmd_t { cnt_t n; sc_t k; }; // per-call command to the free-running fill (LoaderR, one per engine per call)
 typedef ap_uint<SL_LOG + 1> col_t;
 typedef ap_uint<8 * SG> dly_t;      // per-row deskew line, 4 b per cycle, up to 62 cycles
-typedef ap_uint<2> slot_t;
+typedef ap_uint<(NSLOT == 2 ? 1 : 2)> slot_t; // wraps at NSLOT (store write slot pc, job slot jslot)
+static_assert(NSLOT == 2 || NSLOT == 4, "NSLOT must be 2 or 4");
 typedef ap_uint<3> qv_t;            // query base (bits 1:0) + row valid (bit 2: row < Lq)
 
 // per-stream control (ring element)

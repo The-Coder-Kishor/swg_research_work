@@ -11,3 +11,13 @@ csim list = v4_dsfo's (copy).
   **projected 953 GCUPS** -> **kept, new best**. The a_qfull -> st_qb path is gone; worst now FillTask st_pws (the v4_fo
   per-bank store register) -> store BRAM -0.091, WalkTask q_c -> n0 -0.011. Next: v4_dqr = the same change on v4_dsph
   (no fo store).
+
+## 2026-12-01: PLAN_2TCUPS M1 probe, NSLOT 4 -> 2 (pointer-store slots per stream; halves BRAM to 32 RAMB36/engine)
+- Hypothesis: 2 slots per stream (double buffer per walker) keep the fill busy, so >18 engines fit in BRAM.
+- Change: `-DNSLOT=2` (NSLOT now overridable; slot_t width follows NSLOT, 1 bit for 2 slots: the 2-bit counters
+  wrapped at 4 and indexed past the store, which crashed the first probe 145559). Default NSLOT=4 unchanged.
+- Numbers (csim cycle model, `slurm/slot_probe.sh`, NB1, 2,000 pairs, rounds; 145559 / 145560):
+  full 556,497 -> 695,905 (+25 %); adv 552,249 -> 624,637 (+13 %); mix 557,313 -> 700,585 (+26 %).
+  Walkers at 1/3 speed: full 879,667 -> 1,031,975; mix 855,413 -> 1,074,575. All exact, 0 flags.
+- Result: **not kept.** With 2 slots the fill waits for the walker; ~-20 % throughput is worse than the BRAM it saves.
+  The route past 18 engines is M2 (pointer store in URAM, keeping 4 slots).
