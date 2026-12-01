@@ -30,7 +30,7 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
 - R reads the URAM (column c, c steps speculatively), M selects the bank pair into a fabric register `pk` the next
   cycle, W writes `pk` to the FIFO two cycles after R (that set's next read slot). A failed write rewinds c to pk's
   column and cancels that cycle's read of the same set (bubble of 2 slots per full FIFO). Epoch checked at M and W.
-- Numbers: csim 145594, cosim 145595 pending; OOC after csim.
+- csim PASS (46 runs, mutants caught, 145594); cosim PASS (145595, 0 mismatches). OOC 145596 pending; cycle probe pending.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and
