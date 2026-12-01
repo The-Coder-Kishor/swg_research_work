@@ -223,6 +223,12 @@ struct FillSt
     sjob_t jpk[2];
     bool drop;               // sticky: some jobs write_nb failed (never expected; tb_i bit 15 to the host)
     sreq_t rs[2];
+    // registered walker read (it.2): the banks read last cycle (set ~s2 now) and their request; the words FIFO write
+    // happens one cycle after the URAM read, so the URAM output feeds only registers (OOC it.1: URAM -> bank mux ->
+    // FIFO was the worst path, 324 MHz)
+    bw_t rb[SNBK];
+    bool rv;
+    sreq_t rq1;
     bool rpi, tki, epi;
     char_t ri;
     bool rp1[SPE + 1], tk1[SPE + 1], ep1[SPE + 1];
@@ -339,6 +345,7 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
             a.psh = false; b.psh = false; a.pfin = false; b.pfin = false;
             st.dc[0] = 0; st.dc[1] = 0;
             for (int s = 0; s < 2; s++) st.rs[s].c = -1;
+            st.rv = false;
             for (int g = 0; g < SNBK; g++)
             {
 #pragma HLS unroll
@@ -785,25 +792,18 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
     }
 
     // ---- walker column read: one per cycle, for set s2 (the set the store is not writing this cycle; PLAN_2TCUPS M2b:
-    // each walker reads every other cycle, csim cycle model +0.5-0.8 % rounds vs one read per set per cycle)
+    // each walker reads every other cycle, csim cycle model +0.5-0.8 % rounds vs one read per set per cycle).
+    // Two stages (it.2): first, last cycle's read (set ~s2) goes to its words FIFO from registers, and its column counter
+    // steps on success; then this cycle's read (set s2) lands in the registers. Set ~s2 reads again next cycle, after
+    // its counter update, so a failed write simply rereads the same column (same as one stage, one cycle later).
     {
-        const ap_uint<1> s = s2;
-        const sreq_t rq = s ? st.rs[1] : st.rs[0];
-        if (rq.c >= 0)
+        if (st.rv)
         {
-            const ap_uint<SL_LOG + 3> ad = ((ap_uint<SL_LOG + 3>)s << (SL_LOG + 2)) | ((ap_uint<SL_LOG + 3>)rq.slot << SL_LOG) |
-                                          (ap_uint<SL_LOG + 3>)(rq.c & (SL - 1));
-            bw_t bk[SNBK];
-#pragma HLS array_partition variable = bk type = complete
-            for (int g = 0; g < SNBK; g++)
-            {
-#pragma HLS unroll
-                bk[g] = mem[g][ad];
-            }
-            const ap_uint<4> g = rq.g;
+            const ap_uint<1> s = ~s2;
+            const ap_uint<4> g = st.rq1.g;
             spkt_t p;
-            p.w = ((win_t)bk[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : bk[g - 1]);
-            p.ep = rq.ep;
+            p.w = ((win_t)st.rb[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : st.rb[g - 1]);
+            p.ep = st.rq1.ep;
             bool ok;
 #ifndef __SYNTHESIS__
             if (words[(int)s].size() >= 8) ok = false; // csim: emulate the hardware FIFO depth (8)
@@ -815,6 +815,20 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
             {
                 if (s == 0) st.rs[0].c--;
                 else st.rs[1].c--;
+            }
+        }
+        const ap_uint<1> s = s2;
+        const sreq_t rq = s ? st.rs[1] : st.rs[0];
+        st.rv = rq.c >= 0;
+        st.rq1 = rq;
+        if (rq.c >= 0)
+        {
+            const ap_uint<SL_LOG + 3> ad = ((ap_uint<SL_LOG + 3>)s << (SL_LOG + 2)) | ((ap_uint<SL_LOG + 3>)rq.slot << SL_LOG) |
+                                          (ap_uint<SL_LOG + 3>)(rq.c & (SL - 1));
+            for (int g = 0; g < SNBK; g++)
+            {
+#pragma HLS unroll
+                st.rb[g] = mem[g][ad];
             }
         }
     }
@@ -876,6 +890,7 @@ static void FillPowerOn(FillSt &st)
         st.jpk[s].bi = 0; st.jpk[s].bj = 0; st.jpk[s].slot = 0; st.jpk[s].dr = false;
         st.rs[s].g = 0; st.rs[s].c = -1; st.rs[s].slot = 0; st.rs[s].ep = 0;
     }
+    st.rv = false;
     st.rpi = false; st.tki = false; st.epi = false; st.ri = 0;
     st.brp = false; st.btk = false; st.bep = false;
     for (int i = 0; i <= SPE; i++)
@@ -1379,6 +1394,7 @@ static void FillTask(hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&qws)[2], hls:
 #pragma HLS array_partition variable = st.pws type = complete
 #pragma HLS array_partition variable = st.pwa type = complete
 #pragma HLS array_partition variable = st.pww type = complete
+#pragma HLS array_partition variable = st.rb type = complete
     FillPowerOn<B>(st);
 FillLoop:
     for (;;)

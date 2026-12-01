@@ -9,7 +9,16 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
   both sets of a bank fit one 2-port URAM pair: mem[SNBK][2 * SDEPTH] 128 b, address {set, slot, column},
   1 write + 1 read per cycle -> 16 URAM/engine, 0 store RAMB36. Up to ~34 engines by URAM (544 in the kernel area).
 - Change: store array merged and bound to URAM; one walker read per cycle (set s2) instead of one per set.
-- csim PASS (46 runs, mutants caught, 145574); cosim PASS (145575, 0 mismatches). OOC 145576: pending.
+- csim PASS (46 runs, mutants caught, 145574); cosim PASS (145575, 0 mismatches). OOC 145576 (reports kept in out/ooc/swg_v4_ur_nb4_v2.6_it1): store = 16 URAM/engine (64 per CU), CU RAMB36 16
+  (m_axi only; v4_qr: 272). CU 104.2k LUT = 26.06k/engine (-1.8 %), but **OOC Fmax 324 MHz (v4_qr 372)**: WNS -0.485 @ 2.6 ns,
+  2,694 failing endpoints. Worst path: URAM DOUT (1.285 ns clk-to-out, no output register) -> bank mux (LUT6 + MUXF7)
+  -> words FIFO LUTRAM. Next: store write address (st_pws replica -> URAM ADDR_A, -0.27). Projected 831 GCUPS.
+
+## 2026-12-01: it.2, registered walker read
+- Change: the URAM read lands in registers (`st.rb[8]`, `st.rv`, `st.rq1`); the words FIFO write and the column
+  counter step happen next cycle from those registers. The pending set is ~s2, which reads again only the cycle after,
+  so a failed write rereads the same column: same protocol, one cycle later. +1,024 FF/engine.
+- Numbers: csim 145587, cosim 145588, OOC 145589 pending.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and
