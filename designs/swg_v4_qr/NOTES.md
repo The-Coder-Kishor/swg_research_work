@@ -21,3 +21,14 @@ csim list = v4_dsfo's (copy).
   Walkers at 1/3 speed: full 879,667 -> 1,031,975; mix 855,413 -> 1,074,575. All exact, 0 flags.
 - Result: **not kept.** With 2 slots the fill waits for the walker; ~-20 % throughput is worse than the BRAM it saves.
   The route past 18 engines is M2 (pointer store in URAM, keeping 4 slots).
+
+## 2026-12-01: PLAN_2TCUPS M2b probe, SWG_READ_ALT (walker reads only the set the store is not writing)
+- Hypothesis: if each walker set is read only on the cycles the store commits the other set, both sets fit one 2-port
+  URAM per bank (1 write + 1 read per cycle): 16 URAM/engine instead of 64 RAMB36.
+- Change: `-DSWG_READ_ALT` (off by default; v4_qr unchanged).
+- Numbers (csim cycle model, NB1, 2,000 pairs, 145573 vs 145559): full 556,497 -> 559,207 (+0.5 %); adv 552,249 ->
+  555,418 (+0.6 %); mix 557,313 -> 561,996 (+0.8 %); 1/3-speed walkers: -0.3 to -0.4 %. All exact, 0 flags.
+- Result: **kept as the basis of swg_v4_ur** (pointer store in URAM).
+- Context (survey 145569 on the routed v4_qr DCP): the dynamic region has 516 + 512 RAMB36; 16 engines x 64 use 1,024,
+  so BRAM is 99 % full and is the hard 16-engine ceiling; it also forces each engine's BRAMs across the whole SLR.
+  Per-CU pblocks (C1, relink 145562) failed DRC for this reason (right halves: 168 / 180 RAMB36 < 256).

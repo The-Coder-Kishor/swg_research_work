@@ -39,8 +39,9 @@ alone is not enough. This is a stretch target: PLAN_1TCUPS.md's literature check
 affine SW with traceback above ~500 GCUPS.
 
 Two more resource limits appear above 18 engines:
-- **BRAM.** The pointer store is 2 sets × 8 banks × (4 slots × 256 cols) × 128 b = 64 RAMB36 per engine. The kernel
-  can use about 1,160 RAMB36 (1,344 minus ~180 for the shell), so at most **18 engines**. 28–34 engines need
+- **BRAM.** The pointer store is 2 sets × 8 banks × (4 slots × 256 cols) × 128 b = 64 RAMB36 per engine. Measured
+  (survey 145569): the dynamic region holds 516 + 512 = 1,028 RAMB36, so **16 engines is the BRAM ceiling** (1,024 used;
+  the earlier 1,160 estimate was wrong). Kernel area also has 544 URAM, ~708k LUT, 4,920 DSP. 28–34 engines need
   ≤ ~36 RAMB36 per engine, or part of the store in URAM (640 on the chip, 76 used today).
 - **DSP.** 128 per engine × 34 = 4,352 of 5,952: fits.
 
@@ -58,7 +59,7 @@ Two more resource limits appear above 18 engines:
 | # | lever | expect |
 |---|---|---|
 | M1 | ~~NSLOT 4 → 2~~ **tested 2026-12-01: +13–26 % csim rounds, not kept** (swg_v4_qr/NOTES.md). **NSLOT 4 → 2** (each walker double-buffered instead of 4 slots): 128 b × 512 deep per bank = 2 RAMB36, so 32 per engine. Check first with the csim cycle model (`SHORT_CYCLES=1`) on the adversarial lists: efficiency must stay ≥ 0.96 | −50 % BRAM |
-| M2 | Pointer store of some engines in URAM (deep, 72 b wide: 2 URAM per 128 b bank) | fills the remaining gap if M1 costs efficiency |
+| M2 | **Pointer store in URAM, both sets in one URAM per bank** (walker reads only the set not being written: +0.5–0.8 % csim rounds, 145573): 16 URAM/engine, BRAM freed; ≤ 34 engines by URAM. Variant swg_v4_ur | **first priority** (also lets CUs fit pblocks, C1) |
 
 ### LUT per engine (26.5k → ≤ ~17k)
 | # | lever | expect |

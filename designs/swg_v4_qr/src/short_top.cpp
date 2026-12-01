@@ -783,10 +783,16 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
     }
 
     // ---- walker column reads (one per set per cycle)
+    // SWG_READ_ALT (PLAN_2TCUPS M2b probe): read set s only on cycles when the store commits the other set (this cycle
+    // commits set ph, registered last cycle as s2), so one 2-port URAM can hold both sets: 1 write + 1 read per cycle.
     for (int s = 0; s < 2; s++)
     {
 #pragma HLS unroll
+#ifdef SWG_READ_ALT
+        if (st.rs[s].c >= 0 && (ap_uint<1>)s == s2)
+#else
         if (st.rs[s].c >= 0)
+#endif
         {
             const ap_uint<SL_LOG + 2> ad = ((ap_uint<SL_LOG + 2>)st.rs[s].slot << SL_LOG) | (ap_uint<SL_LOG + 2>)(st.rs[s].c & (SL - 1));
             bw_t bk[SNBK];
