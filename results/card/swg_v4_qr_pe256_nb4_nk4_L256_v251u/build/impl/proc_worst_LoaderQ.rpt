@@ -1,0 +1,543 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date              : Tue Dec  1 11:29:41 2026
+| Host              : node06.local running 64-bit Rocky Linux release 8.9 (Green Obsidian)
+| Command           : report_timing -delay_type max -max_paths 5 -nworst 1 -sort_by slack -to [get_cells -hier -filter {NAME =~ *LoaderQ* && IS_SEQUENTIAL}] -file /home/adithya.kishor/swg_research_work/builds/swg_v4_qr_pe256_nb4_nk4_L256_v251u/impl/proc_worst_LoaderQ.rpt
+| Design            : level0_wrapper
+| Device            : xcu50-fsvh2104
+| Speed File        : -2  PRODUCTION 1.30 05-01-2022
+| Design State      : Routed
+| Temperature Grade : E
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             0.073ns  (required time - arrival time)
+  Source:                 level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Destination:            level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[23]/R
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Path Group:             clk_kernel_00_unbuffered_net
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            3.333ns  (clk_kernel_00_unbuffered_net rise@3.333ns - clk_kernel_00_unbuffered_net rise@0.000ns)
+  Data Path Delay:        3.119ns  (logic 0.530ns (16.995%)  route 2.589ns (83.005%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT3=1)
+  Clock Path Skew:        -0.009ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.296ns = ( 9.630 - 3.333 ) 
+    Source Clock Delay      (SCD):    6.178ns
+    Clock Pessimism Removal (CPR):    -0.127ns
+  Clock Uncertainty:      0.058ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.093ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.387ns (routing 0.675ns, distribution 1.712ns)
+  Clock Net Delay (Destination): 2.210ns (routing 0.616ns, distribution 1.594ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------------------------------------------
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      0.000     0.000 r                                      
+    G17                                               0.000     0.000 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.100     0.100    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.683     0.783 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.050     0.833    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     0.833 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.322     1.155    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.151     1.306 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.340     3.646    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     3.519 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.244     3.763    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.028     3.791 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.387     6.178    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/ap_clk
+    SLICE_X27Y148        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+  -------------------------------------------------------------------    -------------------------------------------------------
+    SLICE_X27Y148        FDRE (Prop_CFF_SLICEM_C_Q)
+                                                      0.078     6.256 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/Q
+                         net (fo=11, routed)          1.385     7.641    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/n_kb_read_reg_350_reg[31]_0[18]
+    SLICE_X10Y138        LUT2 (Prop_B6LUT_SLICEL_I0_O)
+                                                      0.148     7.789 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15/O
+                         net (fo=1, routed)           0.009     7.798    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15_n_5
+    SLICE_X10Y138        CARRY8 (Prop_CARRY8_SLICEL_S[1]_CO[7])
+                                                      0.193     7.991 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0/CO[7]
+                         net (fo=1, routed)           0.410     8.401    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_n_5
+    SLICE_X9Y139         LUT3 (Prop_G5LUT_SLICEL_I2_O)
+                                                      0.111     8.512 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1/O
+                         net (fo=28, routed)          0.785     9.297    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1_n_5
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[23]/R
+  -------------------------------------------------------------------    -------------------------------------------------------
+
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      3.333     3.333 r                                      
+    G17                                               0.000     3.333 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.079     3.412    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.573     3.985 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.040     4.025    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     4.025 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.286     4.311    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.131     4.442 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.110     6.552    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.182 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.214     7.396    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.024     7.420 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.210     9.630    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/ap_clk
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[23]/C
+                         clock pessimism             -0.127     9.502                                            
+                         clock uncertainty           -0.058     9.444                                            
+    SLICE_X10Y141        FDRE (Setup_EFF_SLICEL_C_R)
+                                                     -0.074     9.370    reconfigurable   pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                                 level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[23]
+  -------------------------------------------------------------------
+                         required time                          9.370                                            
+                         arrival time                          -9.297                                            
+  -------------------------------------------------------------------
+                         slack                                  0.073                                            
+
+Slack (MET) :             0.073ns  (required time - arrival time)
+  Source:                 level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Destination:            level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[24]/R
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Path Group:             clk_kernel_00_unbuffered_net
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            3.333ns  (clk_kernel_00_unbuffered_net rise@3.333ns - clk_kernel_00_unbuffered_net rise@0.000ns)
+  Data Path Delay:        3.119ns  (logic 0.530ns (16.995%)  route 2.589ns (83.005%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT3=1)
+  Clock Path Skew:        -0.009ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.296ns = ( 9.630 - 3.333 ) 
+    Source Clock Delay      (SCD):    6.178ns
+    Clock Pessimism Removal (CPR):    -0.127ns
+  Clock Uncertainty:      0.058ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.093ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.387ns (routing 0.675ns, distribution 1.712ns)
+  Clock Net Delay (Destination): 2.210ns (routing 0.616ns, distribution 1.594ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------------------------------------------
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      0.000     0.000 r                                      
+    G17                                               0.000     0.000 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.100     0.100    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.683     0.783 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.050     0.833    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     0.833 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.322     1.155    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.151     1.306 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.340     3.646    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     3.519 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.244     3.763    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.028     3.791 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.387     6.178    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/ap_clk
+    SLICE_X27Y148        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+  -------------------------------------------------------------------    -------------------------------------------------------
+    SLICE_X27Y148        FDRE (Prop_CFF_SLICEM_C_Q)
+                                                      0.078     6.256 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/Q
+                         net (fo=11, routed)          1.385     7.641    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/n_kb_read_reg_350_reg[31]_0[18]
+    SLICE_X10Y138        LUT2 (Prop_B6LUT_SLICEL_I0_O)
+                                                      0.148     7.789 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15/O
+                         net (fo=1, routed)           0.009     7.798    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15_n_5
+    SLICE_X10Y138        CARRY8 (Prop_CARRY8_SLICEL_S[1]_CO[7])
+                                                      0.193     7.991 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0/CO[7]
+                         net (fo=1, routed)           0.410     8.401    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_n_5
+    SLICE_X9Y139         LUT3 (Prop_G5LUT_SLICEL_I2_O)
+                                                      0.111     8.512 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1/O
+                         net (fo=28, routed)          0.785     9.297    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1_n_5
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[24]/R
+  -------------------------------------------------------------------    -------------------------------------------------------
+
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      3.333     3.333 r                                      
+    G17                                               0.000     3.333 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.079     3.412    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.573     3.985 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.040     4.025    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     4.025 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.286     4.311    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.131     4.442 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.110     6.552    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.182 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.214     7.396    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.024     7.420 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.210     9.630    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/ap_clk
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[24]/C
+                         clock pessimism             -0.127     9.502                                            
+                         clock uncertainty           -0.058     9.444                                            
+    SLICE_X10Y141        FDRE (Setup_EFF2_SLICEL_C_R)
+                                                     -0.074     9.370    reconfigurable   pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                                 level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[24]
+  -------------------------------------------------------------------
+                         required time                          9.370                                            
+                         arrival time                          -9.297                                            
+  -------------------------------------------------------------------
+                         slack                                  0.073                                            
+
+Slack (MET) :             0.073ns  (required time - arrival time)
+  Source:                 level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Destination:            level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[25]/R
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Path Group:             clk_kernel_00_unbuffered_net
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            3.333ns  (clk_kernel_00_unbuffered_net rise@3.333ns - clk_kernel_00_unbuffered_net rise@0.000ns)
+  Data Path Delay:        3.119ns  (logic 0.530ns (16.995%)  route 2.589ns (83.005%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT3=1)
+  Clock Path Skew:        -0.009ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.296ns = ( 9.630 - 3.333 ) 
+    Source Clock Delay      (SCD):    6.178ns
+    Clock Pessimism Removal (CPR):    -0.127ns
+  Clock Uncertainty:      0.058ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.093ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.387ns (routing 0.675ns, distribution 1.712ns)
+  Clock Net Delay (Destination): 2.210ns (routing 0.616ns, distribution 1.594ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------------------------------------------
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      0.000     0.000 r                                      
+    G17                                               0.000     0.000 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.100     0.100    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.683     0.783 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.050     0.833    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     0.833 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.322     1.155    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.151     1.306 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.340     3.646    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     3.519 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.244     3.763    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.028     3.791 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.387     6.178    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/ap_clk
+    SLICE_X27Y148        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+  -------------------------------------------------------------------    -------------------------------------------------------
+    SLICE_X27Y148        FDRE (Prop_CFF_SLICEM_C_Q)
+                                                      0.078     6.256 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/Q
+                         net (fo=11, routed)          1.385     7.641    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/n_kb_read_reg_350_reg[31]_0[18]
+    SLICE_X10Y138        LUT2 (Prop_B6LUT_SLICEL_I0_O)
+                                                      0.148     7.789 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15/O
+                         net (fo=1, routed)           0.009     7.798    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15_n_5
+    SLICE_X10Y138        CARRY8 (Prop_CARRY8_SLICEL_S[1]_CO[7])
+                                                      0.193     7.991 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0/CO[7]
+                         net (fo=1, routed)           0.410     8.401    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_n_5
+    SLICE_X9Y139         LUT3 (Prop_G5LUT_SLICEL_I2_O)
+                                                      0.111     8.512 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1/O
+                         net (fo=28, routed)          0.785     9.297    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1_n_5
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[25]/R
+  -------------------------------------------------------------------    -------------------------------------------------------
+
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      3.333     3.333 r                                      
+    G17                                               0.000     3.333 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.079     3.412    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.573     3.985 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.040     4.025    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     4.025 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.286     4.311    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.131     4.442 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.110     6.552    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.182 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.214     7.396    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.024     7.420 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.210     9.630    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/ap_clk
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[25]/C
+                         clock pessimism             -0.127     9.502                                            
+                         clock uncertainty           -0.058     9.444                                            
+    SLICE_X10Y141        FDRE (Setup_FFF_SLICEL_C_R)
+                                                     -0.074     9.370    reconfigurable   pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                                 level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[25]
+  -------------------------------------------------------------------
+                         required time                          9.370                                            
+                         arrival time                          -9.297                                            
+  -------------------------------------------------------------------
+                         slack                                  0.073                                            
+
+Slack (MET) :             0.073ns  (required time - arrival time)
+  Source:                 level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Destination:            level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[26]/R
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Path Group:             clk_kernel_00_unbuffered_net
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            3.333ns  (clk_kernel_00_unbuffered_net rise@3.333ns - clk_kernel_00_unbuffered_net rise@0.000ns)
+  Data Path Delay:        3.119ns  (logic 0.530ns (16.995%)  route 2.589ns (83.005%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT3=1)
+  Clock Path Skew:        -0.009ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.296ns = ( 9.630 - 3.333 ) 
+    Source Clock Delay      (SCD):    6.178ns
+    Clock Pessimism Removal (CPR):    -0.127ns
+  Clock Uncertainty:      0.058ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.093ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.387ns (routing 0.675ns, distribution 1.712ns)
+  Clock Net Delay (Destination): 2.210ns (routing 0.616ns, distribution 1.594ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------------------------------------------
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      0.000     0.000 r                                      
+    G17                                               0.000     0.000 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.100     0.100    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.683     0.783 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.050     0.833    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     0.833 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.322     1.155    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.151     1.306 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.340     3.646    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     3.519 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.244     3.763    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.028     3.791 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.387     6.178    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/ap_clk
+    SLICE_X27Y148        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+  -------------------------------------------------------------------    -------------------------------------------------------
+    SLICE_X27Y148        FDRE (Prop_CFF_SLICEM_C_Q)
+                                                      0.078     6.256 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/Q
+                         net (fo=11, routed)          1.385     7.641    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/n_kb_read_reg_350_reg[31]_0[18]
+    SLICE_X10Y138        LUT2 (Prop_B6LUT_SLICEL_I0_O)
+                                                      0.148     7.789 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15/O
+                         net (fo=1, routed)           0.009     7.798    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15_n_5
+    SLICE_X10Y138        CARRY8 (Prop_CARRY8_SLICEL_S[1]_CO[7])
+                                                      0.193     7.991 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0/CO[7]
+                         net (fo=1, routed)           0.410     8.401    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_n_5
+    SLICE_X9Y139         LUT3 (Prop_G5LUT_SLICEL_I2_O)
+                                                      0.111     8.512 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1/O
+                         net (fo=28, routed)          0.785     9.297    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1_n_5
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[26]/R
+  -------------------------------------------------------------------    -------------------------------------------------------
+
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      3.333     3.333 r                                      
+    G17                                               0.000     3.333 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.079     3.412    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.573     3.985 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.040     4.025    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     4.025 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.286     4.311    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.131     4.442 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.110     6.552    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.182 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.214     7.396    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.024     7.420 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.210     9.630    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/ap_clk
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[26]/C
+                         clock pessimism             -0.127     9.502                                            
+                         clock uncertainty           -0.058     9.444                                            
+    SLICE_X10Y141        FDRE (Setup_FFF2_SLICEL_C_R)
+                                                     -0.074     9.370    reconfigurable   pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                                 level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[26]
+  -------------------------------------------------------------------
+                         required time                          9.370                                            
+                         arrival time                          -9.297                                            
+  -------------------------------------------------------------------
+                         slack                                  0.073                                            
+
+Slack (MET) :             0.073ns  (required time - arrival time)
+  Source:                 level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Destination:            level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[27]/R
+                            (rising edge-triggered cell FDRE clocked by clk_kernel_00_unbuffered_net  {rise@0.000ns fall@1.667ns period=3.333ns})
+  Path Group:             clk_kernel_00_unbuffered_net
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            3.333ns  (clk_kernel_00_unbuffered_net rise@3.333ns - clk_kernel_00_unbuffered_net rise@0.000ns)
+  Data Path Delay:        3.119ns  (logic 0.530ns (16.995%)  route 2.589ns (83.005%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT3=1)
+  Clock Path Skew:        -0.009ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.296ns = ( 9.630 - 3.333 ) 
+    Source Clock Delay      (SCD):    6.178ns
+    Clock Pessimism Removal (CPR):    -0.127ns
+  Clock Uncertainty:      0.058ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.093ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.387ns (routing 0.675ns, distribution 1.712ns)
+  Clock Net Delay (Destination): 2.210ns (routing 0.616ns, distribution 1.594ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Partition      PBlock               Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------------------------------------------
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      0.000     0.000 r                                      
+    G17                                               0.000     0.000 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.100     0.100    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.683     0.783 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.050     0.833    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     0.833 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.322     1.155    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.151     1.306 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.340     3.646    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     3.519 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.244     3.763    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.028     3.791 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.387     6.178    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/ap_clk
+    SLICE_X27Y148        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/C
+  -------------------------------------------------------------------    -------------------------------------------------------
+    SLICE_X27Y148        FDRE (Prop_CFF_SLICEM_C_Q)
+                                                      0.078     6.256 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/n_kb_read_reg_1004_reg[18]/Q
+                         net (fo=11, routed)          1.385     7.641    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/n_kb_read_reg_350_reg[31]_0[18]
+    SLICE_X10Y138        LUT2 (Prop_B6LUT_SLICEL_I0_O)
+                                                      0.148     7.789 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15/O
+                         net (fo=1, routed)           0.009     7.798    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_i_15_n_5
+    SLICE_X10Y138        CARRY8 (Prop_CARRY8_SLICEL_S[1]_CO[7])
+                                                      0.193     7.991 f  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0/CO[7]
+                         net (fo=1, routed)           0.410     8.401    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/icmp_ln1073_fu_175_p2_carry__0_n_5
+    SLICE_X9Y139         LUT3 (Prop_G5LUT_SLICEL_I2_O)
+                                                      0.111     8.512 r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1/O
+                         net (fo=28, routed)          0.785     9.297    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355[31]_i_1_n_5
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[27]/R
+  -------------------------------------------------------------------    -------------------------------------------------------
+
+                         (clock clk_kernel_00_unbuffered_net rise edge)
+                                                      3.333     3.333 r                                      
+    G17                                               0.000     3.333 r  static                              io_clk_freerun_00_clk_p (IN)
+                         net (fo=0)                   0.079     3.412    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/I
+    HPIOBDIFFINBUF_X0Y106
+                         DIFFINBUF (Prop_DIFFINBUF_HPIOBDIFFINBUF_DIFF_IN_P_O)
+                                                      0.573     3.985 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/DIFFINBUF_INST/O
+                         net (fo=1, routed)           0.040     4.025    static                              level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/OUT
+    G17                  IBUFCTRL (Prop_IBUFCTRL_HPIOB_M_I_O)
+                                                      0.000     4.025 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/freerun_clk_ibufds/U0/USE_IBUFDS.GEN_IBUFDS[0].IBUFDS_I/IBUFCTRL_INST/O
+                         net (fo=1, routed)           0.286     4.311    static                              level0_i/blp/blp_i/freerun_clk/bufg_div/U0/BUFGCE_I[0]
+    BUFGCE_DIV_X0Y16     BUFGCE_DIV (Prop_BUFGCE_DIV_I_O)
+                                                      0.131     4.442 r  static         pblock_level0_blp    level0_i/blp/blp_i/freerun_clk/bufg_div/U0/USE_BUFGCE_DIV2.GEN_BUFGCE_DIV2[0].BUFGCE_DIV2_I/O
+                         net (fo=1151, routed)        2.110     6.552    boundary                            level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/clk_in1
+    SLR Crossing[1->0]   
+    MMCM_X0Y2            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.182 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clkwiz_aclk_kernel_00/inst/CLK_CORE_DRP_I/clk_inst/mmcme4_adv_inst/CLKOUT0
+                         net (fo=3, routed)           0.214     7.396    reconfigurable                      level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/Clk_In
+    BUFGCE_X0Y62         BUFGCE (Prop_BUFCE_BUFGCE_I_O)
+                                                      0.024     7.420 r  reconfigurable pblock_dynamic_region
+                                                                                                             level0_i/ulp/ulp_ucs/inst/aclk_kernel_00_hierarchy/clock_throttling_aclk_kernel_00/U0/GC.FCLK/O
+    X3Y3 (CLOCK_ROOT)    net (fo=709962, routed)      2.210     9.630    reconfigurable                      level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/ap_clk
+    SLICE_X10Y141        FDRE                                         r  reconfigurable pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                             level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[27]/C
+                         clock pessimism             -0.127     9.502                                            
+                         clock uncertainty           -0.058     9.444                                            
+    SLICE_X10Y141        FDRE (Setup_GFF_SLICEL_C_R)
+                                                     -0.074     9.370    reconfigurable   pblock_dynamic_region/pblock_dynamic_SLR0
+                                                                                                                 level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/LoaderQ_U0/empty_reg_355_reg[27]
+  -------------------------------------------------------------------
+                         required time                          9.370                                            
+                         arrival time                          -9.297                                            
+  -------------------------------------------------------------------
+                         slack                                  0.073                                            
+
+
+
+
