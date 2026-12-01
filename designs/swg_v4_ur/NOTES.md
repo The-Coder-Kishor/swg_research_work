@@ -18,7 +18,11 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
 - Change: the URAM read lands in registers (`st.rb[8]`, `st.rv`, `st.rq1`); the words FIFO write and the column
   counter step happen next cycle from those registers. The pending set is ~s2, which reads again only the cycle after,
   so a failed write rereads the same column: same protocol, one cycle later. +1,024 FF/engine.
-- Numbers: csim 145587, cosim 145588, OOC 145589 pending.
+- First try hung csim (145587, 10 runs n>=500 spinning): a walker window restart (new request, new epoch) could arrive while
+  a packet of the old request was registered; its write then stepped the new request's column counter, skipping that
+  column. Fix: send / step only if the request epoch still matches (`cep == st.rq1.ep`).
+- csim PASS (46 runs, mutants caught, 145591); cosim PASS (145592, 0 mismatches). OOC 145589 ran the version without the
+  epoch check (timing proxy); OOC of the final code pending.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and

@@ -797,9 +797,13 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
     // steps on success; then this cycle's read (set s2) lands in the registers. Set ~s2 reads again next cycle, after
     // its counter update, so a failed write simply rereads the same column (same as one stage, one cycle later).
     {
-        if (st.rv)
+        // epoch check: the walker may have replaced the request since the read (window restart, new epoch); then the
+        // registered packet is stale and must neither be sent nor step the new request's column counter
+        const ap_uint<1> sp = ~s2;
+        const ep_t cep = sp ? st.rs[1].ep : st.rs[0].ep;
+        if (st.rv && cep == st.rq1.ep)
         {
-            const ap_uint<1> s = ~s2;
+            const ap_uint<1> s = sp;
             const ap_uint<4> g = st.rq1.g;
             spkt_t p;
             p.w = ((win_t)st.rb[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : st.rb[g - 1]);
