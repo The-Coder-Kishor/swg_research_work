@@ -1,5 +1,7 @@
 # SWG U50 progress: toward 1.5 TCUPS (AGENT_LOOP.md)
 
+**Latest on-device result:** v4_qr, 16 engines, 237.3 MHz, **944.6 GCUPS kernel, bit-exact** (2026-12-01): see [reports/U50_v4_qr_2026-12-01.md](../reports/U50_v4_qr_2026-12-01.md).
+
 | preset | design | LUT/engine | OOC Fmax | engines fit | projected GCUPS | status |
 |---|---|---|---|---|---|---|
 | proven | swg_short3cs_a | ~60k (est.) | — | 8 (built) | 523 (measured) | measured baseline |
@@ -20,7 +22,7 @@
 | v4_ecfo | swg_v4_ecfo (v4_ec + v4_fo store) | 32.1k | 361 | ~13 | ~752 | csim/cosim PASS; OOC 143980: fo clock gain did not carry over (control/walker paths now limit) -> not best |
 | **v4_dsph** | swg_v4_dsph (v4_ec + carry adds in DSP48E2, 2 rows/DSP) | **26.72k** | **363** | **~16** | **~931** | csim/cosim PASS; OOC NB4 144018; 128 DSP/engine; **kept, new best** |
 | v4_dsfo | swg_v4_dsfo (v4_dsph + v4_fo store) | 26.85k | 342 | ~16 | ~876 | csim/cosim PASS; OOC 144021; kept as a variant (fo store gives no gain on this base) |
-| **v4_qr** | swg_v4_qr (v4_dsfo + registered query-staging shift) | **26.53k** | **372** | **~16** | **~953** | csim/cosim PASS; OOC 144150; **kept, new best** |
+| **v4_qr** | swg_v4_qr (v4_dsfo + registered query-staging shift) | **26.53k** | **372** | **~16** | **~953** | csim/cosim PASS; OOC 144150; **kept, new best**; **on U50: 237.3 MHz, 944.6 GCUPS, EXACT** ([report](../reports/U50_v4_qr_2026-12-01.md)) |
 | v4_ds2 | swg_v4_ds2 (v4_dsfo + stage-2 subtractions in DSP lanes) | NB1 CU 37.1k (+15 % vs v4_dsph) | 396 (NB1) | — | ~697 (NB1) | csim/cosim PASS; 4-bit adds are cheaper in fabric than DSP + operand muxes -> **not kept** (agent) |
 | v4_ax | swg_v4_ax (v4_dsph + slimmer m_axi adapters) | 26.73k | 367 | ~16 | ~941 | OOC 144220: LUT unchanged, clock noise; not kept |
 | v4_dqr | swg_v4_dqr (v4_dsph + v4_qr staging shift, no fo store) | 26.65k | 376 | ~16 | ~964 | csim/cosim PASS; OOC 144376: tie with v4_qr (noise) |

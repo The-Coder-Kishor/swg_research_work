@@ -1,0 +1,22 @@
+==========================================
+SLURM_JOB_ID = 144630
+SLURM_NODELIST = node07
+SLURM_JOB_GPUS = 
+==========================================
+total 16
+drwxrwxr-x  2 adithya.kishor adithya.kishor 4096 Nov 30 19:45 .
+drwxrwxr-x 10 adithya.kishor adithya.kishor 4096 Nov 30 19:44 ..
+-rwxrwxr-x  1 adithya.kishor adithya.kishor 4379 Nov 30 19:45 clk_metadata_adapter_v1_0_vl_rfs.v
+`pragma protect begin_protected
+`pragma protect version = 1
+`pragma protect encrypt_agent = "XILINX"
+`pragma protect encrypt_agent_info = "Xilinx Encryption Tool 2019.1"
+`pragma protect key_keyowner = "Cadence Design Systems.", key_keyname = "cds_rsa_key", key_method = "rsa"
+`pragma protect encoding
+===== /home/Xilinx/2025.1/Vivado
+****** Vivado v2025.1 (64-bit)
+ERROR: [Common 17-162] Invalid option value specified for '-top'.
+===== /home/Xilinx/Vitis_2022_2/Vivado/2022.2
+****** Vivado v2022.2 (64-bit)
+# puts "SYNTH_OK"
+SYNTH_OK

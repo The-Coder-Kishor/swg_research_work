@@ -1,8 +1,75 @@
-out/
-builds/
-dist/
-logs/
+# ---------------------------------------------------------------------------------------------------------------
+# What goes to GitHub: code (designs/, host/, slurm/, run/, tcl/, tools/, csim/, config.sh), write-ups (reports/,
+# README*, NOTES.md) and the small measured results (results/). Everything else is regenerable or bulky.
+# ---------------------------------------------------------------------------------------------------------------
+
+# Build / run outputs at the repo root (anchored: a results/<b>/logs/ folder is still committed)
+/out/
+/builds/
+/dist/
+/logs/
+# patched U50 platform copy: made by tools/make_u50_platform_2025.sh, 164 MB, AMD-licensed
+/platforms/
+
+# FPGA tool artifacts and work dirs, anywhere
+*.xclbin
+*.xo
+*.xsa
+*.dcp
+*.edf
+*.edn
+*.bit
+*.ltx
+*.wdb
+*.jou
+vivado*.log
+vivado*.str
+vitis_hls.log
+_x/
+.Xil/
+.ipcache/
+.hbs/
+*.cache/
+*.hw/
+*.runs/
+*.sim/
+*.gen/
+*.srcs/
+
+# Patch / editor leftovers
+*.orig
+*.rej
+*.swp
+*~
+.DS_Store
+
+# Python
 __pycache__/
-.claude/worktrees/
-results/card/
-platforms/
+*.pyc
+
+# Local agent / editor state
+.claude/
+.vscode/
+.idea/
+
+# ---------------------------------------------------------------------------------------------------------------
+# results/card/<build>/: keep measurements, comparisons, logs and small reports. Drop what is regenerable or copied:
+# ---------------------------------------------------------------------------------------------------------------
+# bundle copies of designs/<d>/include and tools/
+results/card/*/include/
+results/card/*/tools/
+# bundle copy of host/
+results/card/*/host_la_evloop_short.cpp
+# bundle copy of run/
+results/card/*/run_perf.sh
+# generated pairs + reference outputs (tools/swg_ref.py gen/oracle, fixed seeds)
+results/card/*/run/data_*/
+# host binary compiled on the card server
+results/card/*/run/host_*
+# raw kernel outputs (verdict kept in *.compare and *.json)
+results/card/*/run/*.kernel.txt
+results/card/*/run/*.kernel.txt.gz
+# multi-MB routed reports (summaries are kept)
+results/card/*/build/impl/*.gz
+results/card/*/build/impl/worst_unique_200.rpt
+*.gz

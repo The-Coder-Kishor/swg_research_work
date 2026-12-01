@@ -1,0 +1,151 @@
+dcp /home/adithya.kishor/swg_research_work/builds/swg_v4_qr_pe256_nb4_nk4_L256_v251u/impl/routed.dcp
+
+== placement per group (tile col/row box, cells, clock regions >= 2 %, SLRs)
+seq_align_multiple_static_1              cells   34128  box x53-465 y291-496 (413x206)  SLR {0: 34128}  CR X0Y2:31%, X2Y0:14%, X2Y1:11%, X0Y1:10%, X0Y0:9%, X1Y1:7%, X1Y0:6%, X1Y2:6%
+seq_align_multiple_static_1/FillTask_0   cells   58430  box x53-416 y338-496 (364x159)  SLR {0: 58430}  CR X0Y1:30%, X1Y0:23%, X0Y0:20%, X1Y1:14%, X2Y0:7%, X2Y1:2%
+seq_align_multiple_static_1/FillTask_1   cells   58609  box x78-555 y299-496 (478x198)  SLR {0: 58609}  CR X4Y1:24%, X4Y2:21%, X4Y0:11%, X5Y1:8%, X3Y2:7%, X5Y0:7%, X5Y2:5%, X3Y1:5%, X2Y1:2%
+seq_align_multiple_static_1/FillTask_2   cells   58689  box x53-309 y250-436 (257x187)  SLR {0: 58689}  CR X0Y3:37%, X1Y3:25%, X2Y3:23%, X0Y2:10%
+seq_align_multiple_static_1/FillTask_3   cells   58776  box x53-672 y361-496 (620x136)  SLR {0: 58776}  CR X2Y1:19%, X1Y1:10%, X2Y0:8%, X3Y1:7%, X4Y0:7%, X5Y0:6%, X4Y1:6%, X3Y0:6%, X0Y1:6%, X0Y0:6%, X6Y0:3%, X5Y1:3%, X1Y0:3%
+seq_align_multiple_static_1/WalkTask_0_0 cells    2526  box x94-266 y403-471 (173x69)  SLR {0: 2526}  CR X0Y0:76%, X1Y0:15%, X1Y1:3%, X2Y1:2%
+seq_align_multiple_static_1/WalkTask_0_1 cells    2523  box x171-278 y411-476 (108x66)  SLR {0: 2523}  CR X1Y0:50%, X1Y1:23%, X2Y0:13%, X2Y1:12%
+seq_align_multiple_static_1/WalkTask_1_0 cells    2514  box x245-359 y429-486 (115x58)  SLR {0: 2514}  CR X2Y0:68%, X3Y0:29%
+seq_align_multiple_static_1/WalkTask_1_1 cells    2509  box x334-512 y407-450 (179x44)  SLR {0: 2509}  CR X4Y1:64%, X4Y0:24%, X5Y1:6%, X3Y0:2%
+seq_align_multiple_static_1/WalkTask_2_0 cells    2513  box x159-245 y277-355 (87x79)  SLR {0: 2513}  CR X2Y3:35%, X2Y2:29%, X1Y3:18%, X1Y2:16%
+seq_align_multiple_static_1/WalkTask_2_1 cells    2515  box x93-188 y309-357 (96x49)  SLR {0: 2515}  CR X0Y2:52%, X1Y2:46%
+seq_align_multiple_static_1/WalkTask_3_0 cells    2530  box x157-271 y353-408 (115x56)  SLR {0: 2530}  CR X2Y2:41%, X2Y1:41%, X1Y1:10%, X1Y2:6%
+seq_align_multiple_static_1/WalkTask_3_1 cells    2532  box x118-201 y357-409 (84x53)  SLR {0: 2532}  CR X1Y1:57%, X1Y2:29%, X0Y1:10%, X0Y2:2%
+seq_align_multiple_static_1/words_0_0    cells    1204  box x93-146 y426-468 (54x43)  SLR {0: 1204}  CR X0Y0:88%, X0Y1:9%
+seq_align_multiple_static_1/words_0_1    cells    1309  box x140-218 y412-468 (79x57)  SLR {0: 1309}  CR X1Y0:61%, X1Y1:38%
+seq_align_multiple_static_1/words_1_0    cells    1309  box x252-346 y436-481 (95x46)  SLR {0: 1309}  CR X2Y0:60%, X3Y0:39%
+seq_align_multiple_static_1/words_1_1    cells    1305  box x363-508 y420-448 (146x29)  SLR {0: 1305}  CR X4Y1:55%, X4Y0:34%, X3Y0:6%, X3Y1:2%
+seq_align_multiple_static_1/words_2_0    cells    1309  box x178-240 y285-319 (63x35)  SLR {0: 1309}  CR X1Y3:48%, X2Y3:36%, X2Y2:8%, X1Y2:7%
+seq_align_multiple_static_1/words_2_1    cells    1309  box x100-185 y310-327 (86x18)  SLR {0: 1309}  CR X1Y2:54%, X0Y2:45%
+seq_align_multiple_static_1/words_3_0    cells    1304  box x208-263 y365-399 (56x35)  SLR {0: 1304}  CR X2Y1:91%, X2Y2:7%
+seq_align_multiple_static_1/words_3_1    cells    1204  box x140-199 y362-398 (60x37)  SLR {0: 1204}  CR X1Y1:92%, X1Y2:7%
+seq_align_multiple_static_2              cells   34121  box x53-428 y41-247 (376x207)  SLR {1: 34121}  CR X1Y4:28%, X2Y4:19%, X2Y5:18%, X1Y5:10%, X3Y4:9%, X0Y4:8%, X1Y6:3%
+seq_align_multiple_static_2/FillTask_0   cells   58455  box x53-473 y7-247 (421x241)  SLR {1: 58455}  CR X1Y6:18%, X0Y6:17%, X1Y5:16%, X0Y5:12%, X2Y4:9%, X2Y5:8%, X0Y4:6%, X1Y4:4%, X2Y6:2%
+seq_align_multiple_static_2/FillTask_1   cells   58538  box x162-431 y1-247 (270x247)  SLR {1: 58538}  CR X2Y6:44%, X2Y5:15%, X2Y7:15%, X1Y6:9%, X3Y6:5%, X2Y4:4%
+seq_align_multiple_static_2/FillTask_2   cells   58689  box x53-334 y8-247 (282x240)  SLR {1: 58689}  CR X0Y5:32%, X0Y4:27%, X0Y6:20%, X1Y5:11%, X1Y4:3%, X2Y4:2%
+seq_align_multiple_static_2/FillTask_3   cells   58768  box x53-419 y1-247 (367x247)  SLR {1: 58768}  CR X0Y7:42%, X1Y7:33%, X2Y7:8%, X0Y6:8%, X2Y4:2%, X1Y6:2%
+seq_align_multiple_static_2/WalkTask_0_0 cells    2526  box x118-199 y64-138 (82x75)  SLR {1: 2526}  CR X1Y6:66%, X0Y6:30%, X1Y5:3%
+seq_align_multiple_static_2/WalkTask_0_1 cells    2523  box x111-254 y94-148 (144x55)  SLR {1: 2523}  CR X1Y6:48%, X1Y5:27%, X0Y6:18%, X0Y5:4%
+seq_align_multiple_static_2/WalkTask_1_0 cells    2515  box x229-309 y132-170 (81x39)  SLR {1: 2515}  CR X2Y5:98%
+seq_align_multiple_static_2/WalkTask_1_1 cells    2509  box x237-356 y157-247 (120x91)  SLR {1: 2509}  CR X2Y5:42%, X2Y4:32%, X3Y4:24%
+seq_align_multiple_static_2/WalkTask_2_0 cells    2513  box x121-208 y152-207 (88x56)  SLR {1: 2513}  CR X1Y5:60%, X1Y4:28%, X0Y5:10%
+seq_align_multiple_static_2/WalkTask_2_1 cells    2515  box x63-201 y148-244 (139x97)  SLR {1: 2515}  CR X0Y5:56%, X0Y4:39%, X1Y5:4%
+seq_align_multiple_static_2/WalkTask_3_0 cells    2530  box x65-195 y22-69 (131x48)  SLR {1: 2530}  CR X0Y7:71%, X1Y7:23%, X1Y6:4%
+seq_align_multiple_static_2/WalkTask_3_1 cells    2532  box x171-236 y18-75 (66x58)  SLR {1: 2532}  CR X1Y7:60%, X2Y7:28%, X1Y6:10%
+seq_align_multiple_static_2/words_0_0    cells    1204  box x121-183 y72-100 (63x29)  SLR {1: 1204}  CR X1Y6:52%, X0Y6:47%
+seq_align_multiple_static_2/words_0_1    cells    1309  box x119-183 y98-129 (65x32)  SLR {1: 1309}  CR X1Y6:58%, X0Y6:24%, X1Y5:13%, X0Y5:3%
+seq_align_multiple_static_2/words_1_0    cells    1309  box x237-303 y142-165 (67x24)  SLR {1: 1309}  CR X2Y5:100%
+seq_align_multiple_static_2/words_1_1    cells    1305  box x254-336 y168-245 (83x78)  SLR {1: 1305}  CR X2Y4:65%, X2Y5:21%, X3Y4:12%
+seq_align_multiple_static_2/words_2_0    cells    1309  box x133-188 y158-201 (56x44)  SLR {1: 1309}  CR X1Y5:59%, X1Y4:33%, X0Y5:7%
+seq_align_multiple_static_2/words_2_1    cells    1309  box x70-111 y132-234 (42x103)  SLR {1: 1309}  CR X0Y5:54%, X0Y4:45%
+seq_align_multiple_static_2/words_3_0    cells    1304  box x107-159 y28-65 (53x38)  SLR {1: 1304}  CR X0Y7:78%, X1Y7:20%
+seq_align_multiple_static_2/words_3_1    cells    1204  box x153-231 y24-63 (79x40)  SLR {1: 1204}  CR X1Y7:88%, X2Y7:11%
+seq_align_multiple_static_3              cells   34125  box x177-592 y275-496 (416x222)  SLR {0: 34125}  CR X2Y1:19%, X2Y2:15%, X3Y1:15%, X3Y0:15%, X4Y0:13%, X3Y2:9%, X2Y0:7%
+seq_align_multiple_static_3/FillTask_0   cells   58453  box x178-649 y250-470 (472x221)  SLR {0: 58453}  CR X2Y3:23%, X3Y3:11%, X3Y2:11%, X4Y2:9%, X4Y3:9%, X5Y3:8%, X5Y2:7%, X5Y1:7%, X2Y2:4%, X4Y1:3%
+seq_align_multiple_static_3/FillTask_1   cells   58534  box x278-575 y250-430 (298x181)  SLR {0: 58534}  CR X5Y3:34%, X4Y3:25%, X5Y2:22%, X3Y3:8%, X4Y2:4%, X3Y1:3%
+seq_align_multiple_static_3/FillTask_2   cells   58792  box x97-728 y364-496 (632x133)  SLR {0: 58792}  CR X6Y0:35%, X5Y0:22%, X5Y1:20%, X7Y0:11%, X4Y0:3%, X3Y0:2%
+seq_align_multiple_static_3/FillTask_3   cells   58790  box x53-559 y250-470 (507x221)  SLR {0: 58790}  CR X1Y2:25%, X2Y2:25%, X0Y2:15%, X0Y3:10%, X1Y3:10%, X2Y1:4%, X3Y1:2%, X2Y3:2%
+seq_align_multiple_static_3/WalkTask_0_0 cells    2526  box x236-348 y295-329 (113x35)  SLR {0: 2526}  CR X2Y2:72%, X2Y3:19%, X3Y2:7%
+seq_align_multiple_static_3/WalkTask_0_1 cells    2523  box x269-475 y277-329 (207x53)  SLR {0: 2523}  CR X3Y3:51%, X2Y3:43%, X3Y2:5%
+seq_align_multiple_static_3/WalkTask_1_0 cells    2515  box x334-552 y308-366 (219x59)  SLR {0: 2515}  CR X5Y2:60%, X4Y2:39%
+seq_align_multiple_static_3/WalkTask_1_1 cells    2509  box x336-468 y293-353 (133x61)  SLR {0: 2509}  CR X4Y3:47%, X4Y2:45%, X3Y2:5%
+seq_align_multiple_static_3/WalkTask_2_0 cells    2513  box x441-598 y441-493 (158x53)  SLR {0: 2513}  CR X5Y0:75%, X6Y0:18%, X4Y0:5%
+seq_align_multiple_static_3/WalkTask_2_1 cells    2515  box x424-514 y443-496 (91x54)  SLR {0: 2515}  CR X4Y0:86%, X5Y0:13%
+seq_align_multiple_static_3/WalkTask_3_0 cells    2530  box x249-336 y328-395 (88x68)  SLR {0: 2530}  CR X3Y2:50%, X2Y2:46%, X3Y1:2%
+seq_align_multiple_static_3/WalkTask_3_1 cells    2532  box x149-320 y327-402 (172x76)  SLR {0: 2532}  CR X1Y2:65%, X2Y2:31%, X3Y1:2%
+seq_align_multiple_static_3/words_0_0    cells    1204  box x242-325 y303-324 (84x22)  SLR {0: 1204}  CR X2Y2:53%, X2Y3:44%, X3Y2:2%
+seq_align_multiple_static_3/words_0_1    cells    1309  box x272-343 y267-309 (72x43)  SLR {0: 1309}  CR X3Y3:86%, X2Y3:13%
+seq_align_multiple_static_3/words_1_0    cells    1309  box x460-536 y327-352 (77x26)  SLR {0: 1309}  CR X5Y2:56%, X4Y2:43%
+seq_align_multiple_static_3/words_1_1    cells    1305  box x359-477 y295-326 (119x32)  SLR {0: 1305}  CR X4Y2:65%, X4Y3:33%
+seq_align_multiple_static_3/words_2_0    cells    1309  box x307-579 y447-475 (273x29)  SLR {0: 1309}  CR X5Y0:69%, X3Y0:27%, X4Y0:2%
+seq_align_multiple_static_3/words_2_1    cells    1309  box x325-508 y444-490 (184x47)  SLR {0: 1309}  CR X4Y0:77%, X3Y0:22%
+seq_align_multiple_static_3/words_3_0    cells    1304  box x266-325 y338-365 (60x28)  SLR {0: 1304}  CR X2Y2:77%, X3Y2:22%
+seq_align_multiple_static_3/words_3_1    cells    1204  box x159-239 y331-355 (81x25)  SLR {0: 1204}  CR X1Y2:71%, X2Y2:28%
+seq_align_multiple_static_4              cells   34131  box x322-721 y28-246 (400x219)  SLR {1: 34131}  CR X4Y6:31%, X5Y6:27%, X5Y5:17%, X4Y5:9%, X5Y7:2%, X6Y7:2%
+seq_align_multiple_static_4/FillTask_0   cells   58449  box x297-731 y1-247 (435x247)  SLR {1: 58449}  CR X7Y7:31%, X6Y7:20%, X5Y5:14%, X5Y6:10%, X5Y4:7%, X5Y7:6%, X4Y4:4%, X4Y5:2%
+seq_align_multiple_static_4/FillTask_1   cells   58651  box x249-722 y51-247 (474x197)  SLR {1: 58651}  CR X3Y5:21%, X5Y4:20%, X4Y4:18%, X5Y5:12%, X4Y5:11%, X3Y4:4%, X2Y5:4%, X3Y6:2%
+seq_align_multiple_static_4/FillTask_2   cells   58700  box x218-679 y1-180 (462x180)  SLR {1: 58700}  CR X4Y7:30%, X5Y7:20%, X2Y7:19%, X6Y7:11%, X3Y7:11%, X4Y6:3%
+seq_align_multiple_static_4/FillTask_3   cells   58788  box x188-598 y1-247 (411x247)  SLR {1: 58788}  CR X3Y7:15%, X3Y6:12%, X3Y5:10%, X4Y6:10%, X2Y6:10%, X4Y7:9%, X2Y7:7%, X4Y5:7%, X2Y5:6%, X4Y4:3%, X3Y4:3%, X5Y7:2%
+seq_align_multiple_static_4/WalkTask_0_0 cells    2526  box x488-641 y13-58 (154x46)  SLR {1: 2526}  CR X6Y7:90%, X5Y7:9%
+seq_align_multiple_static_4/WalkTask_0_1 cells    2522  box x475-662 y45-96 (188x52)  SLR {1: 2522}  CR X5Y6:38%, X6Y7:29%, X5Y7:26%, X7Y7:4%
+seq_align_multiple_static_4/WalkTask_1_0 cells    2515  box x495-570 y66-129 (76x64)  SLR {1: 2515}  CR X5Y6:94%, X5Y5:4%
+seq_align_multiple_static_4/WalkTask_1_1 cells    2509  box x346-542 y95-216 (197x122)  SLR {1: 2509}  CR X4Y5:70%, X4Y4:16%, X3Y4:6%, X4Y6:3%, X3Y5:2%
+seq_align_multiple_static_4/WalkTask_2_0 cells    2513  box x331-486 y68-130 (156x63)  SLR {1: 2513}  CR X3Y6:56%, X4Y6:38%, X3Y5:2%, X4Y5:2%
+seq_align_multiple_static_4/WalkTask_2_1 cells    2515  box x459-555 y25-77 (97x53)  SLR {1: 2515}  CR X5Y7:74%, X4Y7:12%, X4Y6:7%, X5Y6:6%
+seq_align_multiple_static_4/WalkTask_3_0 cells    2530  box x272-424 y25-67 (153x43)  SLR {1: 2530}  CR X2Y7:49%, X3Y7:47%, X3Y6:2%
+seq_align_multiple_static_4/WalkTask_3_1 cells    2532  box x291-422 y68-106 (132x39)  SLR {1: 2532}  CR X3Y6:76%, X2Y6:22%
+seq_align_multiple_static_4/words_0_0    cells    1204  box x534-635 y18-48 (102x31)  SLR {1: 1204}  CR X6Y7:73%, X5Y7:26%
+seq_align_multiple_static_4/words_0_1    cells    1309  box x537-661 y44-88 (125x45)  SLR {1: 1309}  CR X6Y7:52%, X5Y7:27%, X5Y6:18%
+seq_align_multiple_static_4/words_1_0    cells    1309  box x482-552 y92-191 (71x100)  SLR {1: 1309}  CR X5Y6:42%, X5Y5:41%, X4Y5:9%, X4Y4:4%, X5Y4:2%
+seq_align_multiple_static_4/words_1_1    cells    1305  box x365-462 y145-220 (98x76)  SLR {1: 1305}  CR X4Y4:72%, X4Y5:27%
+seq_align_multiple_static_4/words_2_0    cells    1309  box x336-444 y73-120 (109x48)  SLR {1: 1309}  CR X3Y6:52%, X4Y6:47%
+seq_align_multiple_static_4/words_2_1    cells    1309  box x465-539 y30-95 (75x66)  SLR {1: 1309}  CR X5Y7:59%, X5Y6:21%, X4Y7:14%, X4Y6:4%
+seq_align_multiple_static_4/words_3_0    cells    1304  box x294-359 y28-57 (66x30)  SLR {1: 1304}  CR X3Y7:96%, X2Y7:3%
+seq_align_multiple_static_4/words_3_1    cells    1204  box x307-343 y73-104 (37x32)  SLR {1: 1204}  CR X3Y6:100%
+
+== top 30 nets by fanout (fanout, net, source site)
+  1007  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  @SLICE_X122Y328
+  1007  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  @SLICE_X120Y168
+  1007  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  @SLICE_X76Y311
+  1007  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  @SLICE_X128Y57
+   949  level0_i/blp/blp_i/PLP/ss_dma/inst/dma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rq/wtlp_dat_buf_504[1023]_i_2_n_0  @SLICE_X199Y260
+   781  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_0_0_U0/w_r_fu_186[10]_i_4__3_n_5  @SLICE_X183Y447
+   781  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_3_1_U0/w_r_fu_186[10]_i_4__4_n_5  @SLICE_X66Y151
+   781  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_0_0_U0/w_r_fu_186[10]_i_4__3_n_5  @SLICE_X92Y166
+   781  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_3_1_U0/w_r_fu_186[10]_i_4__4_n_5  @SLICE_X54Y419
+   781  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_3_1_U0/w_r_fu_186[10]_i_4__4_n_5  @SLICE_X48Y112
+   781  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_0_0_U0/w_r_fu_186[10]_i_4__3_n_5  @SLICE_X32Y55
+   780  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_3_1_U0/w_r_fu_186[10]_i_4__4_n_5  @SLICE_X100Y400
+   780  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_0_0_U0/w_r_fu_186[10]_i_4__3_n_5  @SLICE_X36Y397
+   756  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/in_tok_reg_40446_reg[0]_rep_n_5  @SLICE_X88Y117
+   756  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/in_tok_reg_40446_reg[0]_rep_n_5  @SLICE_X62Y331
+   756  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_2_U0/in_tok_reg_40446  @SLICE_X57Y276
+   756  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_2_U0/in_tok_reg_40446  @SLICE_X13Y157
+   755  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/in_tok_reg_40446_reg[0]_rep_n_5  @SLICE_X93Y276
+   755  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/in_tok_reg_40446_reg[0]_rep_n_5  @SLICE_X20Y65
+   754  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/in_tok_reg_40446  @SLICE_X109Y113
+   753  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/in_tok_reg_40446  @SLICE_X71Y298
+   731  level0_i/blp/blp_i/PLP/ss_dma/inst/dma/inst/udma_wrapper/dma_top/dma_enable.vul_dma/dsc_eng.DSC/dsc_fifo_din_nn1[467]_i_1_n_0  @SLICE_X193Y382
+   640  level0_i/blp/blp_i/ss_hif/inst/pcie/inst/bd_39ab_pcie_0_pcie_4_0_pipe_inst/pcie4_0_512b_intfc_mod/pcie_4_0_512b_intfc_int_mod/pcie_4_0_512b_rc_intfc_mod/pcie_4_0_512b_sync_fifo_blk/saved_data_reg[338]_i_2_n_0  @SLICE_X219Y163
+   591  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/axi_firewall_data_c2h/inst/gen_si.s_w_reg/m_valid  @SLICE_X183Y260
+   583  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/axi_firewall_data_c2h/inst/gen_si.checks/gen_si.s_w_reg_i_2_n_0  @SLICE_X181Y266
+   582  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/regslice_data_h2c/inst/w12.slr_slave_w/common.srl_fifo_0/state[0]  @SLICE_X179Y192
+   582  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/regslice_data_c2h/inst/w12.slr_slave_w/common.srl_fifo_0/state[0]  @SLICE_X178Y258
+   582  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/axi_firewall_data_c2h/inst/gen_si.s_w_reg/m_vector[1]  @SLICE_X182Y318
+   581  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/regslice_data_h2c/inst/w12.slr_slave_w/common.srl_fifo_0/state[1]  @SLICE_X179Y192
+   581  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/regslice_data_c2h/inst/w12.slr_slave_w/common.srl_fifo_0/state[1]  @SLICE_X178Y258
+
+== top 30 nets by routed PIPs (pips, net, fanout)
+  4517  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/in_tok_reg_40446_reg[0]_rep_n_5  fanout 756
+  4144  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/st_bep_reg_6061615_out  fanout 549
+  4062  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/in_tok_reg_40446  fanout 754
+  4018  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/in_tok_reg_40446_reg[0]_rep_n_5  fanout 755
+  3988  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_2_U0/in_tok_reg_40446  fanout 756
+  3917  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/in_tok_reg_40446_reg[0]_rep_n_5  fanout 755
+  3656  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_2_U0/in_tok_reg_40446  fanout 756
+  3601  level0_i/blp/blp_i/PLP/ss_dma/inst/dma/inst/udma_wrapper/dma_top/dma_pcie_req/dma_pcie_rq/wtlp_dat_buf_504[1023]_i_2_n_0  fanout 949
+  3493  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/in_tok_reg_40446_reg[0]_rep_n_5  fanout 756
+  3342  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/in_tok_reg_40446  fanout 753
+  3290  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  fanout 1007
+  3196  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/st_bep_reg_6061615_out  fanout 414
+  3089  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  fanout 1007
+  3034  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  fanout 1007
+  2974  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_1_1_U0/w_phase_fu_210_reg[1]_0  fanout 1007
+  2968  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/in_tok_reg_40446  fanout 572
+  2948  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/st_bep_reg_6061615_out  fanout 433
+  2849  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/st_bep_reg_6061615_out  fanout 394
+  2726  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_2_U0/in_tok_reg_40446_reg[0]_rep_n_5  fanout 497
+  2699  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/st_bep_reg_6061615_out  fanout 382
+  2689  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/st_bep_reg_6061615_out  fanout 382
+  2621  level0_i/ulp/seq_align_multiple_static_4/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_1_U0/st_bep_reg_6061615_out  fanout 393
+  2602  level0_i/ulp/seq_align_multiple_static_2/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/st_bep_reg_6061615_out  fanout 359
+  2598  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_3_U0/in_tok_reg_40446  fanout 453
+  2567  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/regslice_data_c2h/inst/w12.slr_slave_w/common.srl_fifo_0/fifoaddr_reg[0]  fanout 580
+  2514  level0_i/ulp/seq_align_multiple_static_3/inst/grp_ShortCore_fu_352/KPN_U0/FillTask_0_U0/in_tok_reg_40446  fanout 458
+  2473  level0_i/ulp/seq_align_multiple_static_1/inst/grp_ShortCore_fu_352/KPN_U0/WalkTask_3_1_U0/w_r_fu_186[10]_i_4__4_n_5  fanout 781
+  2459  level0_i/blp/blp_i/PLP/ss_dma/inst/dma/inst/udma_wrapper/dma_top/dma_enable.vul_dma/dsc_eng.DSC/dsc_fifo_din_nn1[467]_i_1_n_0  fanout 731
+  2457  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/axi_firewall_data_c2h/inst/gen_si.s_w_reg/m_valid  fanout 591
+  2384  level0_i/blp/blp_i/PLP/ss_fic/inst/data_firewalls_and_regslices/axi_firewall_data_c2h/inst/gen_si.checks/mr_wvector[1]  fanout 577

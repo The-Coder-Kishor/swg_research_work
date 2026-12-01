@@ -1,0 +1,22 @@
+==========================================
+SLURM_JOB_ID = 145478
+SLURM_NODELIST = node06
+SLURM_JOB_GPUS = 
+==========================================
+DCP=/home/adithya.kishor/swg_research_work/builds/swg_v4_qr_pe256_nb4_nk4_L256_v251u/impl/routed.dcp RW_OUT=/home/adithya.kishor/swg_research_work/out/rw/swg_v4_qr_pe256_nb4_nk4_L256_v251u_chip
+Picked up JAVA_TOOL_OPTIONS: -Xmx40g
+Picked up JAVA_TOOL_OPTIONS: -Xmx40g
+==============================================================================
+==                         Reading DCP: routed.dcp                          ==
+==============================================================================
+ XML Parse & Device Load:     1.326s
+    (Read PhysDB Caches):            (    2.880s)
+            (EDIF Parse):            (   25.772s)
+   (Read PhysDB Routing):            (   28.672s)
+ (Read PhysDB Placement):            (   36.980s)
+(Read PhysDB Finalizing):            (    3.899s)
+   Read Netlist & PhysDB:    51.343s
+------------------------------------------------------------------------------
+         [No GC] *Total*:    52.669s
+device xcu50 cells 1604759 nets 3296489
+RW_DONE /home/adithya.kishor/swg_research_work/out/rw/swg_v4_qr_pe256_nb4_nk4_L256_v251u_chip/rw_report.txt

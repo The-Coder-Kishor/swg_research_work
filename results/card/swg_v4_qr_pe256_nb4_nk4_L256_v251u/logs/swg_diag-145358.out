@@ -1,0 +1,8 @@
+==========================================
+SLURM_JOB_ID = 145358
+SLURM_NODELIST = node03
+SLURM_JOB_GPUS = 
+==========================================
+NCELLS=0
+NETS_IN=clk_in NETS_OUT=clk_in
+SAME=1

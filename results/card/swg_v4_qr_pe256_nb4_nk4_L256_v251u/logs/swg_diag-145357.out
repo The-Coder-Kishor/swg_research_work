@@ -1,0 +1,8 @@
+==========================================
+SLURM_JOB_ID = 145357
+SLURM_NODELIST = node03
+SLURM_JOB_GPUS = 
+==========================================
+TOP=clk_metadata_adapter_v1_0_0
+PORTS=clk_in clk_out
+ERROR: [Common 17-55] 'get_property' expects at least one object.
