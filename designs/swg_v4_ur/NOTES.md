@@ -22,7 +22,15 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
   a packet of the old request was registered; its write then stepped the new request's column counter, skipping that
   column. Fix: send / step only if the request epoch still matches (`cep == st.rq1.ep`).
 - csim PASS (46 runs, mutants caught, 145591); cosim PASS (145592, 0 mismatches). OOC 145589 ran the version without the
-  epoch check (timing proxy); OOC of the final code pending.
+  epoch check (timing proxy): **354 MHz** (it.1 324, v4_qr 372), 26.91k LUT/engine, WNS -0.228 @ 2.6 ns, 1,743 failing
+  endpoints, the top ones all still URAM DOUT -> LUT6 / MUXF7 / LUT6 / LUT6 -> words FIFO. HLS used the URAM's own
+  synchronous output as `st.rb`, so the bank mux stayed between URAM and FIFO. Reports: out/ooc/swg_v4_ur_nb4_v2.6_it2a.
+
+## 2026-12-01: it.3, three-stage walker read (R / M / W)
+- R reads the URAM (column c, c steps speculatively), M selects the bank pair into a fabric register `pk` the next
+  cycle, W writes `pk` to the FIFO two cycles after R (that set's next read slot). A failed write rewinds c to pk's
+  column and cancels that cycle's read of the same set (bubble of 2 slots per full FIFO). Epoch checked at M and W.
+- Numbers: csim 145594, cosim 145595 pending; OOC after csim.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and

@@ -223,12 +223,16 @@ struct FillSt
     sjob_t jpk[2];
     bool drop;               // sticky: some jobs write_nb failed (never expected; tb_i bit 15 to the host)
     sreq_t rs[2];
-    // registered walker read (it.2): the banks read last cycle (set ~s2 now) and their request; the words FIFO write
-    // happens one cycle after the URAM read, so the URAM output feeds only registers (OOC it.1: URAM -> bank mux ->
-    // FIFO was the worst path, 324 MHz)
+    // walker read pipeline (it.3): R = URAM read (rb is the URAM's own output: HLS maps it there, it.2 OOC), M = bank
+    // pair select into the fabric register pk, W = words FIFO write from pk. rq1: R's request (c = its column);
+    // pv / pc / pep: M's packet valid, column and epoch
     bw_t rb[SNBK];
     bool rv;
     sreq_t rq1;
+    win_t pk;
+    bool pv;
+    ap_int<11> pc;
+    ep_t pep;
     bool rpi, tki, epi;
     char_t ri;
     bool rp1[SPE + 1], tk1[SPE + 1], ep1[SPE + 1];
@@ -345,7 +349,7 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
             a.psh = false; b.psh = false; a.pfin = false; b.pfin = false;
             st.dc[0] = 0; st.dc[1] = 0;
             for (int s = 0; s < 2; s++) st.rs[s].c = -1;
-            st.rv = false;
+            st.rv = false; st.pv = false;
             for (int g = 0; g < SNBK; g++)
             {
 #pragma HLS unroll
@@ -793,21 +797,24 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
 
     // ---- walker column read: one per cycle, for set s2 (the set the store is not writing this cycle; PLAN_2TCUPS M2b:
     // each walker reads every other cycle, csim cycle model +0.5-0.8 % rounds vs one read per set per cycle).
-    // Two stages (it.2): first, last cycle's read (set ~s2) goes to its words FIFO from registers, and its column counter
-    // steps on success; then this cycle's read (set s2) lands in the registers. Set ~s2 reads again next cycle, after
-    // its counter update, so a failed write simply rereads the same column (same as one stage, one cycle later).
+    // Three stages (it.3), so the URAM output feeds only the bank mux and a register (it.1: URAM -> mux -> FIFO, 324 MHz;
+    // it.2 still had it, 354 MHz, because HLS used the URAM output as the register):
+    //   cycle t (set s): R reads column c of set s, c steps speculatively;
+    //   t + 1 (set ~s): M selects banks g, g - 1 of that read into pk;
+    //   t + 2 (set s again): W writes pk to words[s]. On a failed write (FIFO full) W rewinds c of set s to pk's column
+    //   and cancels R's read of this cycle (set s, the next column); the column is read again at t + 4.
+    // Epoch check at M and W: the walker may replace its request (window restart, new epoch) at any time; packets of
+    // the old epoch are dropped and never touch the new request's counter.
     {
-        // epoch check: the walker may have replaced the request since the read (window restart, new epoch); then the
-        // registered packet is stale and must neither be sent nor step the new request's column counter
-        const ap_uint<1> sp = ~s2;
-        const ep_t cep = sp ? st.rs[1].ep : st.rs[0].ep;
-        if (st.rv && cep == st.rq1.ep)
+        const ap_uint<1> s = s2;
+        // W (set s2)
+        const ep_t wep = s ? st.rs[1].ep : st.rs[0].ep;
+        bool fail = false;
+        if (st.pv && st.pep == wep)
         {
-            const ap_uint<1> s = sp;
-            const ap_uint<4> g = st.rq1.g;
             spkt_t p;
-            p.w = ((win_t)st.rb[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : st.rb[g - 1]);
-            p.ep = st.rq1.ep;
+            p.w = st.pk;
+            p.ep = st.pep;
             bool ok;
 #ifndef __SYNTHESIS__
             if (words[(int)s].size() >= 8) ok = false; // csim: emulate the hardware FIFO depth (8)
@@ -815,15 +822,21 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
 #endif
             if (s == 0) ok = words[0].write_nb(p);
             else ok = words[1].write_nb(p);
-            if (ok)
-            {
-                if (s == 0) st.rs[0].c--;
-                else st.rs[1].c--;
-            }
+            fail = !ok;
         }
-        const ap_uint<1> s = s2;
+        const ap_int<11> pcw = st.pc; // W's column, before M overwrites it
+        // M (set ~s2: R of last cycle)
+        {
+            const ep_t mep = s ? st.rs[0].ep : st.rs[1].ep;
+            const ap_uint<4> g = st.rq1.g;
+            st.pk = ((win_t)st.rb[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : st.rb[g - 1]);
+            st.pv = st.rv && st.rq1.ep == mep;
+            st.pc = st.rq1.c;
+            st.pep = st.rq1.ep;
+        }
+        // R (set s2)
         const sreq_t rq = s ? st.rs[1] : st.rs[0];
-        st.rv = rq.c >= 0;
+        st.rv = rq.c >= 0 && !fail;
         st.rq1 = rq;
         if (rq.c >= 0)
         {
@@ -835,6 +848,9 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
                 st.rb[g] = mem[g][ad];
             }
         }
+        const ap_int<11> cn = fail ? pcw : (rq.c >= 0 ? (ap_int<11>)(rq.c - 1) : rq.c);
+        if (s == 0) st.rs[0].c = cn;
+        else st.rs[1].c = cn;
     }
 
     // ---- rotate the per-stream ring: next cycle's stream ph is this cycle's 1 - ph
@@ -894,7 +910,7 @@ static void FillPowerOn(FillSt &st)
         st.jpk[s].bi = 0; st.jpk[s].bj = 0; st.jpk[s].slot = 0; st.jpk[s].dr = false;
         st.rs[s].g = 0; st.rs[s].c = -1; st.rs[s].slot = 0; st.rs[s].ep = 0;
     }
-    st.rv = false;
+    st.rv = false; st.pv = false;
     st.rpi = false; st.tki = false; st.epi = false; st.ri = 0;
     st.brp = false; st.btk = false; st.bep = false;
     for (int i = 0; i <= SPE; i++)
