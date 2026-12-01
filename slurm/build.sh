@@ -43,6 +43,8 @@ fi
 # CUs alternate SLR0/SLR1 so both dies fill evenly (HBM sits on SLR0; SLR1 CUs cross one SLL boundary).
 { echo "[connectivity]"; echo "nk=$K:$NK"
   for k in $(seq 0 $((NK-1))); do c=${K}_$((k+1)); b=$((3*k))
+    # FLOORPLAN=cu puts CUs 3, 4 in the right half (tcl/floorplan_cu.tcl): use HBM ports 16+ there (right half of the HBM row)
+    [ "${FLOORPLAN:-}" = cu ] && [ $(( (k / 2) % 2 )) = 1 ] && b=$((16 + 3 * (k - 2)))
     echo "sp=$c.querys:HBM[$b]"; echo "sp=$c.references:HBM[$b]"
     echo "sp=$c.query_lengths:HBM[$((b+1))]"; echo "sp=$c.reference_lengths:HBM[$((b+1))]"; echo "sp=$c.penalties:HBM[$((b+1))]"
     echo "sp=$c.tb_is:HBM[$((b+2))]"; echo "sp=$c.tb_js:HBM[$((b+2))]"; echo "sp=$c.tb_streams:HBM[$((b+2))]"

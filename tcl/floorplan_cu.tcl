@@ -20,7 +20,7 @@ foreach cu $cus {
   set rm {}
   foreach cr [get_clock_regions -of_objects [get_slrs SLR$s]] {
     regexp {X(\d+)Y} $cr -> x
-    if {($h == 0 && $x >= 4) || ($h == 1 && $x < 4)} { lappend rm $cr }
+    if {($h == 0 && $x >= 4) || ($h == 1 && $x < 4)} { lappend rm CLOCKREGION_$cr }
   }
   resize_pblock $pb -remove $rm
   add_cells_to_pblock $pb $cu
