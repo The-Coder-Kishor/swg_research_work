@@ -1,8 +1,9 @@
-# Agent loop: reach 1.5 TCUPS SWG on the U50
+# Agent loop: reach 2 TCUPS SWG on the U50
 
 You are working in this repo on the SLURM build server. Read `README.md`, `config.sh`, `slurm/*.sh` and
 `designs/swg_v2/NOTES.md` first. Goal: a U50 chip running local-affine SWG with traceback at L=256 that is
-**bit-exact against `tools/swg_ref.py`**, at **≥ 1,500 GCUPS** (kernel alns/s × 256² / 1e9). The known-good
+**bit-exact against `tools/swg_ref.py`**, at **≥ 2,000 GCUPS** (kernel alns/s × 256² / 1e9).
+Target raised from 1,500 to 2,000 on 2026-12-01; the current plan is `designs/PLAN_2TCUPS.md`. The known-good
 baseline is `PRESET=proven` (523 GCUPS, measured).
 
 ## Rules
@@ -32,7 +33,7 @@ baseline is `PRESET=proven` (523 GCUPS, measured).
    violations, estimated Fmax ≥ 300, and the per-engine LUT/FF.
 4. **OOC**: `bash slurm/submit.sh <p> ooc`. `out/ooc/*/summary.txt` gives LUT/engine, Fmax, the number of
    engines that fit, and the projected GCUPS. This is the number to optimize.
-5. **Improve**: **follow the ranked levers in `designs/PLAN_1TCUPS.md` in order.** It has the target arithmetic
+5. **Improve**: **follow the ranked levers in `designs/PLAN_2TCUPS.md`** (clock C*, memory M*, LUT A*). Background: `designs/PLAN_1TCUPS.md`. It has the target arithmetic
    (≤ ~105 fill LUT/PE, 16-18 engines) and what the 2 TCUPS NW-short design does differently. The older list follows: pick the biggest lever from the OOC report (worst path in `proc_worst_FillTask.rpt`, LUT
    hierarchy in `util_hier.rpt`). Candidates, in rough order:
    - shrink the cell (narrower differences, drop redundant state);
@@ -43,7 +44,7 @@ baseline is `PRESET=proven` (523 GCUPS, measured).
    - more engines per CU to amortize the walker and I/O.
 
    Then go back to step 1.
-6. **Build**: only once OOC projects ≥ 1,500 GCUPS (or after 6 iterations stop gaining > 5 %, then build the
+6. **Build**: only once OOC projects ≥ 2,000 GCUPS, for a milestone in PLAN_2TCUPS.md, for a placement-only relink of an existing XO (or after 6 iterations stop gaining > 5 %, then build the
    best one). Set NB/NK in the preset so the engines fit with ~15 % LUT headroom. Run
    `bash slurm/submit.sh <p> build`. On failure (timing, routing, `impl ERROR`), read `builds/<b>/impl/` and the
    log, then fix it: reduce NK, change the SLR split or the place directive. Resubmit.

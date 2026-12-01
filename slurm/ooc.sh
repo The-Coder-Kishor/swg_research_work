@@ -52,6 +52,6 @@ except ValueError:
 fmax = 1000 / (vclk - wns); per = lut / nb; fit = int(440_000 // per)   # ~440k LUT usable for kernels on U50
 chip = min(300, 0.65 * fmax)
 print(f"CU LUT {lut}  LUT/engine {per:.0f}  OOC Fmax {fmax:.0f} MHz  -> ~{fit} engines fit, chip ~{chip:.0f} MHz")
-print(f"projected {fit*256*chip*0.963/1000:.0f} GCUPS  (1.5 TCUPS needs {1500/(256*chip*0.963/1000):.1f} engines at that clock)")
+print(f"projected {fit*256*chip*0.963/1000:.0f} GCUPS  (2 TCUPS needs {2000/(256*chip*0.963/1000):.1f} engines at that clock)")
 P
 cd /; rm -rf $W; echo OOC_DONE $OUT
