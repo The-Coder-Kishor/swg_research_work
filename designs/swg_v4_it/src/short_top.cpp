@@ -246,6 +246,11 @@ struct FillSt
     hk_t ha1[SPE + 1], ha2[SPE + 1]; // hacc = H(m - 1, j) mod 2^K of the column in m1[m] / m2[m] (swg_v3_hacc)
     rowi_t ci1[SPE + 1], ci2[SPE + 1];
     bool brp, btk, bep;      // flags of the column whose final carry is in ce2[SPE]
+    // v4_it: per-group q_next load enable (group g = PEs SG g .. SG g + SG - 1), registered one cycle after in_tok and
+    // applied to the q_next ring slot of the token's stream (qn1 -> qn0, from qb). qe[g] = in_tok || tk1[SG g + SG - 1]:
+    // the second term (the stream's token just past group g, all of whose PEs have already read q_next) only adds a
+    // harmless extra load, but makes every copy a distinct register, so in_tok no longer drives all 256 x 3 qn muxes.
+    bool qe[SNBK];
     dly_t dly[SPE];
     ap_uint<SL_LOG> gc0[SNBK], gc1[SNBK];
     slot_t gp0[SNBK], gp1[SNBK];
@@ -616,8 +621,18 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
             const vs_t s = ((char_t)qn.range(1, 0) == rn) ? (vs_t)(SMO > 0 ? SMO : 0) : (vs_t)(SXO > 0 ? SXO : 0);
             sS_n[i] = s; rvS_n[i] = qn[2]; // swg_v4_dsph: the clamp t is applied one cycle later (from ha2, see commit)
             qc0_n[i] = st.qc1[i]; qc1_n[i] = qn;                          // ring: q_cur of stream ph
-            qn0_n[i] = st.qn1[i]; qn1_n[i] = in_tok ? st.qa[i] : st.qn0[i]; // ring: q_next of stream ph
+            // ring: q_next. v4_it: the load of the token's stream happens one cycle later, in the qn1 -> qn0 move,
+            // from qb (its staging chain, not shifted in the token turn since qfull held the shift). PE 1 reads qn0[1]
+            // the cycle after; PE 0 reads qa[0] directly.
+            qn0_n[i] = st.qe[i / SG] ? st.qb[i] : st.qn1[i]; qn1_n[i] = st.qn0[i];
         }
+    }
+
+    // v4_it: next cycle's per-group q_next load enables (tk1 here holds stream ph's columns)
+    for (int g = 0; g < SNBK; g++)
+    {
+#pragma HLS unroll
+        st.qe[g] = in_tok || st.tk1[SG * g + SG - 1];
     }
 
     // ---- deskew + store (stream 1 - ph; row 32g + r delayed by 2 (31 - r)), address {slot, column} in set s2
@@ -885,7 +900,7 @@ static void FillPowerOn(FillSt &st)
     for (int g = 0; g < SNBK; g++)
     {
 #pragma HLS unroll
-        st.gp0[g] = 3; st.gp1[g] = 3; st.pwv[g] = false;
+        st.gp0[g] = 3; st.gp1[g] = 3; st.pwv[g] = false; st.qe[g] = false;
     }
 #ifndef __SYNTHESIS__
     for (int i = 0; i < SPE; i++) { st.qa[i] = (i * 7 + B) & 7; st.qb[i] = (i * 5 + B) & 7; }
@@ -1370,6 +1385,7 @@ static void FillTask(hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&qws)[2], hls:
 #pragma HLS array_partition variable = st.gp0 type = complete
 #pragma HLS array_partition variable = st.gp1 type = complete
 #pragma HLS array_partition variable = st.pwv type = complete
+#pragma HLS array_partition variable = st.qe type = complete
 #pragma HLS array_partition variable = st.pws type = complete
 #pragma HLS array_partition variable = st.pwa type = complete
 #pragma HLS array_partition variable = st.pww type = complete
