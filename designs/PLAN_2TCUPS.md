@@ -59,7 +59,7 @@ Two more resource limits appear above 18 engines:
 | # | lever | expect |
 |---|---|---|
 | M1 | ~~NSLOT 4 → 2~~ **tested 2026-12-01: +13–26 % csim rounds, not kept** (swg_v4_qr/NOTES.md). **NSLOT 4 → 2** (each walker double-buffered instead of 4 slots): 128 b × 512 deep per bank = 2 RAMB36, so 32 per engine. Check first with the csim cycle model (`SHORT_CYCLES=1`) on the adversarial lists: efficiency must stay ≥ 0.96 | −50 % BRAM |
-| M2 | **Pointer store in URAM, both sets in one URAM per bank** (walker reads only the set not being written: +0.5–0.8 % csim rounds, 145573): 16 URAM/engine, BRAM freed; ≤ 34 engines by URAM. Variant swg_v4_ur | **first priority** (also lets CUs fit pblocks, C1) |
+| M2 | **Tested 2026-12-02 (swg_v4_ur it.1-4): exact, +0.5-0.8 % rounds, but -6 to -9 % OOC clock vs v4_qr (2 samples each); parked until the engine is small enough for > 17 engines.** **Pointer store in URAM, both sets in one URAM per bank** (walker reads only the set not being written: +0.5–0.8 % csim rounds, 145573): 16 URAM/engine, BRAM freed; ≤ 34 engines by URAM. Variant swg_v4_ur | **first priority** (also lets CUs fit pblocks, C1) |
 
 ### LUT per engine (26.5k → ≤ ~17k)
 | # | lever | expect |

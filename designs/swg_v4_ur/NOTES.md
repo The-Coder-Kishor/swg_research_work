@@ -52,6 +52,13 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
   fill staging (a_col -> s688), metas full_n: a broad placement / routing loss, not one path. Reports: _it4.
 - Noise check (same RTL, a second placement sample at VCLK 2.7): v4_qr 145620 and v4_ur it.4 145621. Decides whether
   the 324-354 MHz spread of it.1-it.4 against v4_qr's 372 is the URAM store or run-to-run placement.
+- Result: v4_qr 362 MHz @ 2.7 (WNS -0.061, 20 failing endpoints; 372 @ 2.6), v4_ur it.4 340 MHz @ 2.7 (WNS -0.240,
+  4,548 failing; 326 @ 2.6). Two samples each: v4_qr ~367, v4_ur it.4 ~333, it.1-3 324-354. **The URAM store costs
+  ~6-9 % OOC clock** (and it.4 +6 % LUT), beyond placement noise (~3 %).
+- Decision: park v4_ur. At 16 engines it is slower than v4_qr; it only pays once the engine is small enough for
+  > 17 engines (~-10 % clock against +6 % engines or more). Next: shrink the engine on the v4_qr base (PLAN_2TCUPS
+  A1 / A4 / A3 / A5), which helps at 16 engines too (less routing per engine), and revisit the store (URAM it.2, or
+  fewer pointer bits) when the LUT budget allows > 16 engines.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and
