@@ -4,4 +4,5 @@ traceback and smaller PEs to fit more engines). Same method as swg_v4_probe (v4_
 source at NB 1 with one component removed; each delta vs base = routed LUT of that component.
 - base: v4_qr exactly. PROBE_NOCARRY: DspTake = false (column-carry take / select trimmed; the hacc DSP stays).
   PROBE_NOTB: pointer word = 0 (deskew, store, dir / flag registers trimmed). PROBE_NOSP: s' = 0 (match compare trimmed).
-- Jobs (preset v4_qprobe, out/ooc/swg_v4_qprobe_nb1_v2.6_<tag>): base 145636, nocarry 145637, notb 145638, nosp 145639.
+- Jobs (preset v4_qprobe, out/ooc/swg_v4_qprobe_nb1_v2.6_<tag>): base 145640, nocarry 145641, notb 145642, nosp 145643
+  (145636-9 failed in HLS: only src/ had been copied, params.h missing).
