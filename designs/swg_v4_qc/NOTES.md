@@ -43,3 +43,11 @@ csim list = v4_dsfo's (copy).
 - Context (survey 145569 on the routed v4_qr DCP): the dynamic region has 516 + 512 RAMB36; 16 engines x 64 use 1,024,
   so BRAM is 99 % full and is the hard 16-engine ceiling; it also forces each engine's BRAMs across the whole SLR.
   Per-CU pblocks (C1, relink 145562) failed DRC for this reason (right halves: 168 / 180 RAMB36 < 256).
+- OOC 145682 (VCLK 2.6): CU 109.1k LUT (27.26k/engine, +0.73k vs v4_qr's 26.53k: crd FIFOs + credit counters),
+  **360 MHz** (WNS -0.178, 156 failing endpoints). v4_qr samples: 372 (v2.6) and 362 (v2.7), so within the ~3 %
+  placement noise. Worst paths moved off the words-FIFO handshake: FillTask st_pws -> pipeline reg, a store BRAM write
+  port, st_alive. Projection 923 GCUPS (0.65 x 360 x 16 engines), but the lever targets the chip-only long full_n route
+  (-0.881 ns @ 300 on chip 145360) that OOC never shows, so the test is the chip (PLAN_2TCUPS C2: "then chip").
+- Chip build 145705 (2025.1, patched platform, SAVE_DCP=1, swg_v4_qc_pe256_nb4_nk4_L256_v251u); pipeline
+  run/build_rw_card.sh -> RapidWright -> node08 U50 card run (logs/pipe_swg_v4_qc_v251u.log). Keep if the card is
+  EXACT and > 944.6 GCUPS (chip clock > 237.3 MHz).
