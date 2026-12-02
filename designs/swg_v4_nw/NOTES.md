@@ -17,3 +17,4 @@ It restarts on a move up from rr == 0 (v4_qr: rr == 1 of 64). sreq_t.g is a 5-bi
     630,069 / 1,034,056 (+19-21 %). Exact, but little walker-speed margin; not the default.
 - csim 145772: **CSIM_PASS (46 runs)**, MUT runs all fail as required.
 - cosim 145775 and OOC 145776 submitted by parent in parallel with csim 145772 (OOC result counts only if csim + cosim pass).
+- cosim 145775: COSIM_PASS (PE64 mix n50). OOC 145776 pending.
