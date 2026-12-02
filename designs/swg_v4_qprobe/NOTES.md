@@ -20,3 +20,4 @@ Walkers 1.33-1.44k each, unchanged by the probes.
 - **The rest is 13.6k = ~53 LUT/PE (74 % of the fill)**: cell recurrence (V / U / X / Y update, the hold-on-invalid
   muxes), query ring / staging, control. That is where a PE shrink has to come from; the three probed parts together
   are at most 4.9k (26 %).
+- nohold (-DMUT=8: the left state v / x / fI takes every column, no hold-on-invalid mux): job 145683.
