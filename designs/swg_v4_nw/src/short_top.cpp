@@ -84,13 +84,21 @@ typedef ap_uint<SWGV2_ABW> ab_t;
 typedef ap_int<8> cw_t;         // cell arithmetic
 typedef ap_uint<SWGV2_HB> h_t;
 typedef ap_uint<4 * SG> bw_t;  // one bank word: 32 rows x 4 b
-typedef ap_uint<8 * SG> win_t; // banks g (high) and g-1 (low)
+// swg_v4_nw (PLAN_2TCUPS A3): a walker packet carries SWG_WR rows (32 = one bank, 16 = half a bank) of one column,
+// aligned to SWG_WR (v4_qr: 64 rows = banks g and g - 1). The walker re-requests when it moves up past the window's
+// lowest row (every SWG_WR up-moves, as v4_qr's every 31; only the first window of a walk can be shorter).
+#ifndef SWG_WR
+#define SWG_WR 32
+#endif
+static_assert(SWG_WR == 32 || SWG_WR == 16, "SWG_WR: 32 or 16 rows per walker packet");
+#define WR_LOG (SWG_WR == 32 ? 5 : 4)
+typedef ap_uint<4 * SWG_WR> win_t; // rows SWG_WR * h .. SWG_WR * h + SWG_WR - 1 (row k at nibble k - lo)
 typedef ap_uint<3> ep_t;
 typedef ap_uint<128> sw_t; // 64 bases
 typedef ap_uint<10> ln_t;
 typedef ap_uint<SL_LOG> colj_t;
 typedef ap_uint<PE_LOG> rowi_t;
-struct sreq_t { ap_uint<4> g; ap_int<11> c; ap_uint<2> slot; ep_t ep; };
+struct sreq_t { ap_uint<5> g; ap_int<11> c; ap_uint<2> slot; ep_t ep; };
 struct spkt_t { win_t w; ep_t ep; };
 struct sjob_t { rowi_t bi; colj_t bj; ap_uint<2> slot; bool dr; }; // dr: the fill's sticky drop flag (see FillIter)
 struct sout_t { ap_uint<64> d; ln_t len; bool last; rowi_t bi; colj_t bj; bool dr; };
@@ -802,9 +810,13 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
 #pragma HLS unroll
                 bk[g] = mem[s][g][ad];
             }
-            const ap_uint<4> g = st.rs[s].g;
+            const ap_uint<5> h = st.rs[s].g; // window index: bank h / (SG / SWG_WR), part h % (SG / SWG_WR)
             spkt_t p;
-            p.w = ((win_t)bk[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : bk[g - 1]);
+#if SWG_WR == SG
+            p.w = (win_t)bk[h];
+#else
+            p.w = (win_t)(bk[h >> 1] >> (4 * SWG_WR * (int)h[0]));
+#endif
             p.ep = st.rs[s].ep;
 #ifndef __SYNTHESIS__
             if (words[s].size() >= 8) continue; // csim: emulate the hardware FIFO depth (8)
@@ -911,8 +923,8 @@ struct WalkSt
 {
     ap_uint<2> phase;    // 0 idle, 1 request, 2 step
     ap_int<11> r, c;
-    ap_uint<6> rr;       // r - lo (window row of the current cell, 1..63 while stepping)
-    win_t A0, A1, A2;    // aligned columns c, c-1, c-2 (current row at nibble 63)
+    ap_uint<WR_LOG> rr;  // r - lo (window row of the current cell, 0..SWG_WR - 1)
+    win_t A0, A1, A2;    // aligned columns c, c-1, c-2 (current row at the top nibble SWG_WR - 1)
     ap_uint<2> nv;       // buffered columns (0..3)
     ep_t ep;
     ap_uint<2> slot;
@@ -953,13 +965,13 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
     }
     else if (w.phase == 1)
     {
-        const ap_uint<4> g = (ap_uint<4>)(w.r >> 5);
+        const ap_uint<5> g = (ap_uint<5>)(w.r >> WR_LOG);
         sreq_t q;
         q.g = g; q.c = w.c; q.slot = w.slot; q.ep = w.ep + 1;
         if (req.write_nb(q))
         {
             w.ep++;
-            w.rr = (ap_uint<6>)((w.r & 31) + 32); // r - lo, lo = 32 (g - 1)
+            w.rr = (ap_uint<WR_LOG>)(w.r & (SWG_WR - 1)); // r - lo, lo = SWG_WR * g
             w.nv = 0;
             w.phase = 2;
         }
@@ -967,7 +979,7 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
     else
     {
         // ---- step from registered state only
-        const ap_uint<4> pt = (ap_uint<4>)w.A0.range(4 * 63 + 3, 4 * 63);
+        const ap_uint<4> pt = (ap_uint<4>)w.A0.range(4 * (SWG_WR - 1) + 3, 4 * (SWG_WR - 1));
         const ap_uint<2> d = pt.range(1, 0);
         const ap_uint<2> se = w.init ? (d == 2 ? (ap_uint<2>)ST_MM : (d == 3 ? (ap_uint<2>)ST_DEL : (ap_uint<2>)ST_INS)) : w.st;
         ap_uint<3> code;
@@ -993,7 +1005,7 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
 #if MUT == 5
         const bool restart = false; // MUT5 removes the window restart
 #else
-        const bool restart = up && (w.rr == 1); // r - 1 == lo
+        const bool restart = up && (w.rr == 0); // r - 1 == lo - 1: below the window
 #endif
         // ---- packet in: aligned by the rr this step leaves (registered rr, one more nibble on a move up)
         const ap_uint<2> nvc = left ? (ap_uint<2>)(w.nv - 1) : w.nv; // buffered after this step
@@ -1009,7 +1021,7 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
 #endif
             {
                 got = true;
-                const win_t a0 = k.w << (4 * (63 - (int)w.rr));
+                const win_t a0 = k.w << (4 * (SWG_WR - 1 - (int)w.rr));
 #if MUT == 13
                 ain = a0; // MUT13: alignment ignores this cycle's move up
 #else
