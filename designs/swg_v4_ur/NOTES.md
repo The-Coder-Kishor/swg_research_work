@@ -34,6 +34,19 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
 - Cycle probe 145597 (n 2000, NB1, exact, 0 flags): full 559,587 / adv 555,684 / mix 563,116 rounds = +0.6 / +0.6 / +1.0 %
   vs v4_qr (556,497 / 552,249 / 557,313), +0.1 / +0.1 / +0.2 % vs the one-stage M2b probe. Slow walkers: 874,850 /
   577,146 / 852,547 (no worse than v4_qr).
+- OOC 145596: **347 MHz** (worse than it.2's 354), 26.61k LUT/engine, WNS -0.284, 739 failing endpoints. Path now URAM DOUT
+  (1.285 ns, no output register) -> 0.985 ns route -> LUT6 / MUXF7 / LUT6 / LUT6 -> pk register. The URAM clock-to-out plus
+  the route out of the URAM column leave no room for the mux: the URAM output register (latency 2) is needed.
+  Reports: out/ooc/swg_v4_ur_nb4_v2.6_it3.
+
+## 2026-12-02: it.4, credit-based words FIFO + URAM latency 2
+- The fill keeps a credit per words-FIFO slot (`st.cr[2]`, 8 at power-on, never reset by a call); a read is issued only
+  with a credit, so the FIFO write cannot fail and nothing loop-carried waits on it. The walker returns one credit per
+  packet it consumes (stale or not) on a new depth-8 `crd` stream. `bind_storage ... latency = 2` (URAM OREG); the read ->
+  bank mux -> FIFO path is feed-forward, so HLS pipelines it. Removes it.3's speculation / rewind. csim aborts on an
+  overflow (`SWG_WORDS_OVERFLOW`).
+- csim PASS (46 runs, mutants caught, 145606); cosim PASS (145607, 0 mismatches). Cycle probe 145608: full 559,231 /
+  adv 555,424 / mix 562,022 (+0.5 / +0.6 / +0.8 % vs v4_qr); slow walkers 874,313 / 576,575 / 850,556. OOC pending.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and

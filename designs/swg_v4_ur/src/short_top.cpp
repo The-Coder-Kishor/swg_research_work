@@ -223,16 +223,11 @@ struct FillSt
     sjob_t jpk[2];
     bool drop;               // sticky: some jobs write_nb failed (never expected; tb_i bit 15 to the host)
     sreq_t rs[2];
-    // walker read pipeline (it.3): R = URAM read (rb is the URAM's own output: HLS maps it there, it.2 OOC), M = bank
-    // pair select into the fabric register pk, W = words FIFO write from pk. rq1: R's request (c = its column);
-    // pv / pc / pep: M's packet valid, column and epoch
-    bw_t rb[SNBK];
-    bool rv;
-    sreq_t rq1;
-    win_t pk;
-    bool pv;
-    ap_int<11> pc;
-    ep_t pep;
+    // words-FIFO credits per walker (it.4): 8 (the FIFO depth) minus packets sent and not yet consumed. A read is
+    // issued only with a credit, so the FIFO write cannot fail and no loop-carried decision waits on it; the URAM read
+    // can then take 2 cycles (output register) and the bank mux its own stage. Never reset by a call: stale packets
+    // left in the FIFO are consumed (and credited) by the walker in a later call.
+    ap_uint<4> cr[2];
     bool rpi, tki, epi;
     char_t ri;
     bool rp1[SPE + 1], tk1[SPE + 1], ep1[SPE + 1];
@@ -279,7 +274,7 @@ static void FillPoison(FillSt &st);
 template <int B>
 static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&qws)[2], hls::stream<ln_t> (&qls)[2],
                      hls::stream<sw_t> (&rws)[2], hls::stream<smeta_t> (&metas)[2], hls::stream<sreq_t> (&req)[2],
-                     hls::stream<spkt_t> (&words)[2], hls::stream<sjob_t> (&jobs)[2], hls::stream<bool> (&done)[2])
+                     hls::stream<spkt_t> (&words)[2], hls::stream<bool> (&crd)[2], hls::stream<sjob_t> (&jobs)[2], hls::stream<bool> (&done)[2])
 {
 #pragma HLS inline
     // swg_v4_ur (PLAN_2TCUPS M2): both pointer-store sets in one URAM array per bank, address {set, slot, column}.
@@ -288,7 +283,7 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
     // 16 URAM per engine instead of 64 RAMB36.
     static bw_t mem[SNBK][2 * SDEPTH];
 #pragma HLS array_partition variable = mem type = complete dim = 1
-#pragma HLS bind_storage variable = mem type = ram_s2p impl = uram
+#pragma HLS bind_storage variable = mem type = ram_s2p impl = uram latency = 2
 #pragma HLS dependence variable = mem type = inter false
 #pragma HLS dependence variable = mem type = intra false
 #ifndef __SYNTHESIS__
@@ -349,7 +344,6 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
             a.psh = false; b.psh = false; a.pfin = false; b.pfin = false;
             st.dc[0] = 0; st.dc[1] = 0;
             for (int s = 0; s < 2; s++) st.rs[s].c = -1;
-            st.rv = false; st.pv = false;
             for (int g = 0; g < SNBK; g++)
             {
 #pragma HLS unroll
@@ -797,60 +791,49 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
 
     // ---- walker column read: one per cycle, for set s2 (the set the store is not writing this cycle; PLAN_2TCUPS M2b:
     // each walker reads every other cycle, csim cycle model +0.5-0.8 % rounds vs one read per set per cycle).
-    // Three stages (it.3), so the URAM output feeds only the bank mux and a register (it.1: URAM -> mux -> FIFO, 324 MHz;
-    // it.2 still had it, 354 MHz, because HLS used the URAM output as the register):
-    //   cycle t (set s): R reads column c of set s, c steps speculatively;
-    //   t + 1 (set ~s): M selects banks g, g - 1 of that read into pk;
-    //   t + 2 (set s again): W writes pk to words[s]. On a failed write (FIFO full) W rewinds c of set s to pk's column
-    //   and cancels R's read of this cycle (set s, the next column); the column is read again at t + 4.
-    // Epoch check at M and W: the walker may replace its request (window restart, new epoch) at any time; packets of
-    // the old epoch are dropped and never touch the new request's counter.
+    // Credit-based (it.4): issue only with a words-FIFO credit, so the write always succeeds; the read -> bank mux ->
+    // FIFO path is feed-forward and HLS pipelines it behind the 2-cycle URAM read (it.1-3: 324-354 MHz OOC with the
+    // URAM output feeding logic).
     {
+        ap_uint<1> cin[2];
+        for (int t = 0; t < 2; t++)
+        {
+#pragma HLS unroll
+            bool cd;
+            cin[t] = crd[t].read_nb(cd) ? 1 : 0;
+        }
         const ap_uint<1> s = s2;
-        // W (set s2)
-        const ep_t wep = s ? st.rs[1].ep : st.rs[0].ep;
-        bool fail = false;
-        if (st.pv && st.pep == wep)
-        {
-            spkt_t p;
-            p.w = st.pk;
-            p.ep = st.pep;
-            bool ok;
-#ifndef __SYNTHESIS__
-            if (words[(int)s].size() >= 8) ok = false; // csim: emulate the hardware FIFO depth (8)
-            else
-#endif
-            if (s == 0) ok = words[0].write_nb(p);
-            else ok = words[1].write_nb(p);
-            fail = !ok;
-        }
-        const ap_int<11> pcw = st.pc; // W's column, before M overwrites it
-        // M (set ~s2: R of last cycle)
-        {
-            const ep_t mep = s ? st.rs[0].ep : st.rs[1].ep;
-            const ap_uint<4> g = st.rq1.g;
-            st.pk = ((win_t)st.rb[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : st.rb[g - 1]);
-            st.pv = st.rv && st.rq1.ep == mep;
-            st.pc = st.rq1.c;
-            st.pep = st.rq1.ep;
-        }
-        // R (set s2)
         const sreq_t rq = s ? st.rs[1] : st.rs[0];
-        st.rv = rq.c >= 0 && !fail;
-        st.rq1 = rq;
-        if (rq.c >= 0)
+        const ap_uint<4> crs = s ? st.cr[1] : st.cr[0];
+        const bool iss = rq.c >= 0 && crs != 0;
+        if (iss)
         {
             const ap_uint<SL_LOG + 3> ad = ((ap_uint<SL_LOG + 3>)s << (SL_LOG + 2)) | ((ap_uint<SL_LOG + 3>)rq.slot << SL_LOG) |
                                           (ap_uint<SL_LOG + 3>)(rq.c & (SL - 1));
+            bw_t bk[SNBK];
+#pragma HLS array_partition variable = bk type = complete
             for (int g = 0; g < SNBK; g++)
             {
 #pragma HLS unroll
-                st.rb[g] = mem[g][ad];
+                bk[g] = mem[g][ad];
             }
+            const ap_uint<4> g = rq.g;
+            spkt_t p;
+            p.w = ((win_t)bk[g] << (4 * SG)) | (win_t)(g == 0 ? (bw_t)0 : bk[g - 1]);
+            p.ep = rq.ep;
+#ifndef __SYNTHESIS__
+            if (words[(int)s].size() >= 8) { fprintf(stderr, "SWG_WORDS_OVERFLOW engine %d stream %d\n", B, (int)s); abort(); }
+#endif
+            if (s == 0) words[0].write_nb(p);
+            else words[1].write_nb(p);
+            if (s == 0) st.rs[0].c--;
+            else st.rs[1].c--;
         }
-        const ap_int<11> cn = fail ? pcw : (rq.c >= 0 ? (ap_int<11>)(rq.c - 1) : rq.c);
-        if (s == 0) st.rs[0].c = cn;
-        else st.rs[1].c = cn;
+        for (int t = 0; t < 2; t++)
+        {
+#pragma HLS unroll
+            st.cr[t] = st.cr[t] + cin[t] - ((iss && s == (ap_uint<1>)t) ? 1 : 0);
+        }
     }
 
     // ---- rotate the per-stream ring: next cycle's stream ph is this cycle's 1 - ph
@@ -910,7 +893,7 @@ static void FillPowerOn(FillSt &st)
         st.jpk[s].bi = 0; st.jpk[s].bj = 0; st.jpk[s].slot = 0; st.jpk[s].dr = false;
         st.rs[s].g = 0; st.rs[s].c = -1; st.rs[s].slot = 0; st.rs[s].ep = 0;
     }
-    st.rv = false; st.pv = false;
+    st.cr[0] = 8; st.cr[1] = 8;
     st.rpi = false; st.tki = false; st.epi = false; st.ri = 0;
     st.brp = false; st.btk = false; st.bep = false;
     for (int i = 0; i <= SPE; i++)
@@ -974,7 +957,7 @@ static inline void WalkPowerOn(WalkSt &w)
 }
 
 // returns busy (csim stepper only)
-static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &req, hls::stream<spkt_t> &words,
+static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &req, hls::stream<spkt_t> &words, hls::stream<bool> &crd,
                      hls::stream<sout_t> &out, hls::stream<bool> &done)
 {
 #pragma HLS inline
@@ -1043,10 +1026,12 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
         if (w.nv != 3)
         {
             spkt_t k;
+            const bool rd = words.read_nb(k);
+            if (rd) crd.write_nb(true); // credit back for every packet consumed, stale or not (depth 8 >= credits: never full)
 #if MUT == 6
-            if (words.read_nb(k)) // MUT6: no epoch check (stale packets accepted)
+            if (rd) // MUT6: no epoch check (stale packets accepted)
 #else
-            if (words.read_nb(k) && k.ep == w.ep)
+            if (rd && k.ep == w.ep)
 #endif
             {
                 got = true;
@@ -1356,7 +1341,7 @@ AwChunk:
 template <int B>
 static void FillTask(hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&qws)[2], hls::stream<ln_t> (&qls)[2],
                      hls::stream<sw_t> (&rws)[2], hls::stream<smeta_t> (&metas)[2], hls::stream<sreq_t> (&req)[2],
-                     hls::stream<spkt_t> (&words)[2], hls::stream<sjob_t> (&jobs)[2], hls::stream<bool> (&done)[2])
+                     hls::stream<spkt_t> (&words)[2], hls::stream<bool> (&crd)[2], hls::stream<sjob_t> (&jobs)[2], hls::stream<bool> (&done)[2])
 {
     FillSt st;
 #pragma HLS array_partition variable = st.dc type = complete
@@ -1414,20 +1399,20 @@ static void FillTask(hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&qws)[2], hls:
 #pragma HLS array_partition variable = st.pws type = complete
 #pragma HLS array_partition variable = st.pwa type = complete
 #pragma HLS array_partition variable = st.pww type = complete
-#pragma HLS array_partition variable = st.rb type = complete
+#pragma HLS array_partition variable = st.cr type = complete
     FillPowerOn<B>(st);
 FillLoop:
     for (;;)
     {
 #pragma HLS pipeline II = 1
 #pragma HLS latency max = SWGV3_FILL_LAT // swg_v3_flat: no PE staircase (swg_v2 scheduled PE k in stage k + 1)
-        FillIter<B>(st, cmd, qws, qls, rws, metas, req, words, jobs, done);
+        FillIter<B>(st, cmd, qws, qls, rws, metas, req, words, crd, jobs, done);
     }
 }
 
 // Free-running walker (hls::task): call-agnostic, serves jobs as they come; the epoch never resets.
 template <int B, int S>
-static void WalkTask(hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &req, hls::stream<spkt_t> &words,
+static void WalkTask(hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &req, hls::stream<spkt_t> &words, hls::stream<bool> &crd,
                      hls::stream<sout_t> &out, hls::stream<bool> &done)
 {
     WalkSt w;
@@ -1436,7 +1421,7 @@ WalkLoop:
     for (;;)
     {
 #pragma HLS pipeline II = 1
-        WalkIter(w, jobs, req, words, out, done);
+        WalkIter(w, jobs, req, words, crd, out, done);
     }
 }
 
@@ -1446,14 +1431,14 @@ struct Engines
 {
     static void run(int n_kb, hls::stream<scmd_t> (&cmds)[N_BLOCKS], hls::stream<sw_t> (&qws)[N_BLOCKS][2], hls::stream<ln_t> (&qls)[N_BLOCKS][2], hls::stream<sw_t> (&rws)[N_BLOCKS][2],
                     hls::stream<smeta_t> (&metas)[N_BLOCKS][2], hls::stream<sreq_t> (&req)[N_BLOCKS][2],
-                    hls::stream<spkt_t> (&words)[N_BLOCKS][2], hls::stream<sjob_t> (&jobs)[N_BLOCKS][2],
+                    hls::stream<spkt_t> (&words)[N_BLOCKS][2], hls::stream<bool> (&crd)[N_BLOCKS][2], hls::stream<sjob_t> (&jobs)[N_BLOCKS][2],
                     hls::stream<bool> (&done)[N_BLOCKS][2], hls::stream<sout_t> (&outs)[N_BLOCKS][2])
     {
 #pragma HLS inline
-        Engines<B - 1>::run(n_kb, cmds, qws, qls, rws, metas, req, words, jobs, done, outs);
-        hls_thread_local hls::task fill_t(FillTask<B>, cmds[B], qws[B], qls[B], rws[B], metas[B], req[B], words[B], jobs[B], done[B]);
-        hls_thread_local hls::task walk0_t(WalkTask<B, 0>, jobs[B][0], req[B][0], words[B][0], outs[B][0], done[B][0]);
-        hls_thread_local hls::task walk1_t(WalkTask<B, 1>, jobs[B][1], req[B][1], words[B][1], outs[B][1], done[B][1]);
+        Engines<B - 1>::run(n_kb, cmds, qws, qls, rws, metas, req, words, crd, jobs, done, outs);
+        hls_thread_local hls::task fill_t(FillTask<B>, cmds[B], qws[B], qls[B], rws[B], metas[B], req[B], words[B], crd[B], jobs[B], done[B]);
+        hls_thread_local hls::task walk0_t(WalkTask<B, 0>, jobs[B][0], req[B][0], words[B][0], crd[B][0], outs[B][0], done[B][0]);
+        hls_thread_local hls::task walk1_t(WalkTask<B, 1>, jobs[B][1], req[B][1], words[B][1], crd[B][1], outs[B][1], done[B][1]);
     }
 };
 template <>
@@ -1462,7 +1447,7 @@ struct Engines<-1>
     static void run(int, hls::stream<scmd_t> (&)[N_BLOCKS], hls::stream<sw_t> (&)[N_BLOCKS][2], hls::stream<ln_t> (&)[N_BLOCKS][2],
                     hls::stream<sw_t> (&)[N_BLOCKS][2],
                     hls::stream<smeta_t> (&)[N_BLOCKS][2], hls::stream<sreq_t> (&)[N_BLOCKS][2],
-                    hls::stream<spkt_t> (&)[N_BLOCKS][2], hls::stream<sjob_t> (&)[N_BLOCKS][2],
+                    hls::stream<spkt_t> (&)[N_BLOCKS][2], hls::stream<bool> (&)[N_BLOCKS][2], hls::stream<sjob_t> (&)[N_BLOCKS][2],
                     hls::stream<bool> (&)[N_BLOCKS][2], hls::stream<sout_t> (&)[N_BLOCKS][2])
     {
     }
@@ -1487,19 +1472,19 @@ struct CsimEng
     static bool step(FillSt (&fs)[N_BLOCKS], WalkSt (&ws)[N_BLOCKS][2], hls::stream<scmd_t> (&cmds)[N_BLOCKS],
                      hls::stream<sw_t> (&qws)[N_BLOCKS][2], hls::stream<ln_t> (&qls)[N_BLOCKS][2], hls::stream<sw_t> (&rws)[N_BLOCKS][2],
                      hls::stream<smeta_t> (&metas)[N_BLOCKS][2], hls::stream<sreq_t> (&req)[N_BLOCKS][2],
-                     hls::stream<spkt_t> (&words)[N_BLOCKS][2], hls::stream<sjob_t> (&jobs)[N_BLOCKS][2],
+                     hls::stream<spkt_t> (&words)[N_BLOCKS][2], hls::stream<bool> (&crd)[N_BLOCKS][2], hls::stream<sjob_t> (&jobs)[N_BLOCKS][2],
                      hls::stream<bool> (&done)[N_BLOCKS][2], hls::stream<sout_t> (&outs)[N_BLOCKS][2], unsigned &lcg)
     {
-        bool any = CsimEng<B - 1>::step(fs, ws, cmds, qws, qls, rws, metas, req, words, jobs, done, outs, lcg);
+        bool any = CsimEng<B - 1>::step(fs, ws, cmds, qws, qls, rws, metas, req, words, crd, jobs, done, outs, lcg);
         lcg = lcg * 1103515245u + 12345u;
         const int jit = getenv("SHORT_JITTER") ? (lcg >> 16) % 3 : 1; // 0..2 iterations of each process per round
         for (int i = 0; i < jit; i++)
         {
-            any |= FillIter<B>(fs[B], cmds[B], qws[B], qls[B], rws[B], metas[B], req[B], words[B], jobs[B], done[B]);
+            any |= FillIter<B>(fs[B], cmds[B], qws[B], qls[B], rws[B], metas[B], req[B], words[B], crd[B], jobs[B], done[B]);
             // SHORT_SLOWWALK: walkers run one round in 3 (makes the slot credit bind; exercises the handoff)
             const bool wk = !getenv("SHORT_SLOWWALK") || ((lcg >> 20) % 3 == 0);
-            if (wk) any |= WalkIter(ws[B][0], jobs[B][0], req[B][0], words[B][0], outs[B][0], done[B][0]);
-            if (wk) any |= WalkIter(ws[B][1], jobs[B][1], req[B][1], words[B][1], outs[B][1], done[B][1]);
+            if (wk) any |= WalkIter(ws[B][0], jobs[B][0], req[B][0], words[B][0], crd[B][0], outs[B][0], done[B][0]);
+            if (wk) any |= WalkIter(ws[B][1], jobs[B][1], req[B][1], words[B][1], crd[B][1], outs[B][1], done[B][1]);
             if (!wk) any = true;
         }
         if (jit == 0) any = true;
@@ -1512,7 +1497,7 @@ struct CsimEng<-1>
     static void init(FillSt (&)[N_BLOCKS], WalkSt (&)[N_BLOCKS][2], int) {}
     static bool step(FillSt (&)[N_BLOCKS], WalkSt (&)[N_BLOCKS][2], hls::stream<scmd_t> (&)[N_BLOCKS], hls::stream<sw_t> (&)[N_BLOCKS][2],
                      hls::stream<ln_t> (&)[N_BLOCKS][2], hls::stream<sw_t> (&)[N_BLOCKS][2], hls::stream<smeta_t> (&)[N_BLOCKS][2],
-                     hls::stream<sreq_t> (&)[N_BLOCKS][2], hls::stream<spkt_t> (&)[N_BLOCKS][2],
+                     hls::stream<sreq_t> (&)[N_BLOCKS][2], hls::stream<spkt_t> (&)[N_BLOCKS][2], hls::stream<bool> (&)[N_BLOCKS][2],
                      hls::stream<sjob_t> (&)[N_BLOCKS][2], hls::stream<bool> (&)[N_BLOCKS][2],
                      hls::stream<sout_t> (&)[N_BLOCKS][2], unsigned &)
     {
@@ -1539,6 +1524,7 @@ static void ShortCore(const ap_uint<FAST_BEAT_BITS> *querys, const ap_uint<FAST_
     const int LQS_DEPTH = 2 * LKC * N_BLOCKS; // LoaderR writes a chunk of lengths ahead of LoaderQ: never blocks
     SSTATIC hls::stream<sreq_t> req[N_BLOCKS][2];
     SSTATIC hls::stream<spkt_t> words[N_BLOCKS][2];
+    SSTATIC hls::stream<bool> crd[N_BLOCKS][2]; // words-FIFO credits, walker -> fill (it.4)
     SSTATIC hls::stream<sjob_t> jobs[N_BLOCKS][2];
     SSTATIC hls::stream<bool> done[N_BLOCKS][2];
     SSTATIC hls::stream<sout_t> outs[N_BLOCKS][2];
@@ -1552,6 +1538,7 @@ static void ShortCore(const ap_uint<FAST_BEAT_BITS> *querys, const ap_uint<FAST_
 #pragma HLS stream variable = lqs depth = LQS_DEPTH
 #pragma HLS stream variable = req depth = 2
 #pragma HLS stream variable = words depth = 8
+#pragma HLS stream variable = crd depth = 8
 #pragma HLS stream variable = jobs depth = 4
 #ifndef SWGS_DONE_DEPTH
 #define SWGS_DONE_DEPTH 4
@@ -1566,7 +1553,7 @@ static void ShortCore(const ap_uint<FAST_BEAT_BITS> *querys, const ap_uint<FAST_
     LoaderR(references, ql, rl, n_kb, k, cmds, rws, metas, lqs);
     LoaderQ(querys, n_kb, lqs, qws, qls);
 #ifdef __SYNTHESIS__
-    Engines<N_BLOCKS - 1>::run(n_kb, cmds, qws, qls, rws, metas, req, words, jobs, done, outs);
+    Engines<N_BLOCKS - 1>::run(n_kb, cmds, qws, qls, rws, metas, req, words, crd, jobs, done, outs);
 #else
     {
         static FillSt fs[N_BLOCKS];
@@ -1574,7 +1561,7 @@ static void ShortCore(const ap_uint<FAST_BEAT_BITS> *querys, const ap_uint<FAST_
         static unsigned lcg = 12345;
         CsimEng<N_BLOCKS - 1>::init(fs, ws, n_kb);
         long rounds = 0;
-        while (CsimEng<N_BLOCKS - 1>::step(fs, ws, cmds, qws, qls, rws, metas, req, words, jobs, done, outs, lcg))
+        while (CsimEng<N_BLOCKS - 1>::step(fs, ws, cmds, qws, qls, rws, metas, req, words, crd, jobs, done, outs, lcg))
             if (++rounds > 50000000L) { fprintf(stderr, "SHORT_CSIM_HANG\n"); break; }
         if (getenv("SHORT_CYCLES")) fprintf(stderr, "SHORT_CSIM rounds=%ld n_kb=%d ninj=%d\n", rounds, n_kb, (int)(fs[0].cs0.ninj + fs[0].cs1.ninj));
     }
