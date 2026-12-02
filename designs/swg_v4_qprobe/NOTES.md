@@ -6,3 +6,17 @@ source at NB 1 with one component removed; each delta vs base = routed LUT of th
   PROBE_NOTB: pointer word = 0 (deskew, store, dir / flag registers trimmed). PROBE_NOSP: s' = 0 (match compare trimmed).
 - Jobs (preset v4_qprobe, out/ooc/swg_v4_qprobe_nb1_v2.6_<tag>): base 145640, nocarry 145641, notb 145642, nosp 145643
   (145636-9 failed in HLS: only src/ had been copied, params.h missing).
+
+## Results (NB1, routed, per engine; FillTask = 256 PEs)
+| probe | FillTask LUT | logic | SRL | FF | RAMB36 | CU LUT | OOC MHz | delta fill LUT | per PE |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 18,492 | 16,823 | 1,669 | 32,651 | 64 | 32,069 | 386 | | 72.2 |
+| nocarry | 17,919 | 16,505 | 1,414 | 22,212 | 64 | 31,401 | 398 | -573 | 2.2 |
+| notb | 16,629 | 16,374 | 255 | 28,009 | 16 | 30,160 | 390 | -1,863 | 7.3 |
+| nosp | 16,026 | 14,357 | 1,669 | 27,013 | 64 | 28,305 | 388 | -2,466 | 9.6 |
+Walkers 1.33-1.44k each, unchanged by the probes.
+- Column carry is now cheap (0.6k; the compare lives in the hacc DSP since v4_dsph) but holds 10.4k FF.
+- Pointers 1.9k, of which the deskew SRLs are 1.4k. s' (match compare + its registers) 2.5k.
+- **The rest is 13.6k = ~53 LUT/PE (74 % of the fill)**: cell recurrence (V / U / X / Y update, the hold-on-invalid
+  muxes), query ring / staging, control. That is where a PE shrink has to come from; the three probed parts together
+  are at most 4.9k (26 %).
