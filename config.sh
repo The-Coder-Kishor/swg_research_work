@@ -63,9 +63,11 @@ case $PRESET in
     DESIGN=swg_v4_fifo; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_fo)     # v4_nh + per-bank registered store (ph / pipeline-enable fan-out to the 64 store BRAMs broken up)
     DESIGN=swg_v4_fo; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_qprobe) # OOC ablation probes of v4_qr (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only (PLAN_2TCUPS A1)
+    DESIGN=swg_v4_qprobe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_probe)  # OOC ablation probes of v4_nh (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only, not a design
     DESIGN=swg_v4_probe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe)"; return 2 2>/dev/null || exit 2 ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}
 KERNEL_NAME=seq_align_multiple_static
