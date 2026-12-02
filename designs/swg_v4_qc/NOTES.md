@@ -7,7 +7,7 @@
   (`st.cr[2]`, 8 at power-on, never reset by a call); a set's read is issued only with a credit, so the write cannot
   fail and full_n no longer feeds the counter. Each walker returns one credit per packet consumed (stale or not) on a
   new depth-8 `crd` stream. csim aborts on an overflow (`SWG_WORDS_OVERFLOW`). Store stays in BRAM, reads unchanged.
-- Numbers: csim 145680, cosim 145681, OOC 145682 pending.
+- csim PASS (46 runs, mutants caught, 145680); cosim PASS (145681, 0 mismatches). OOC 145682 pending.
 
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
