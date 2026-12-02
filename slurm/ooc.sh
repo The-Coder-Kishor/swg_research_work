@@ -1,5 +1,6 @@
 #!/bin/bash
 # One-CU out-of-context place & route: real LUT/FF per engine and Fmax -> how many engines fit and at what clock.
+# HLS_PERIOD=<ns> (default 3.333) sets the HLS scheduling clock; tag such runs with OOC_TAG.
 # Run this BEFORE committing to a 6-12 h chip build. Usage: PRESET=<p> [VCLK=2.6] sbatch slurm/ooc.sh
 #SBATCH -J swg_ooc
 #SBATCH --cpus-per-task=8
@@ -16,7 +17,7 @@ set_top $KERNEL_NAME
 add_files $REPO/designs/$DESIGN/src/short_top.cpp -cflags "$DEFS $INCS"
 open_solution -reset sol -flow_target vitis
 set_part xcu50-fsvh2104-2-e
-create_clock -period 3.333
+create_clock -period ${HLS_PERIOD:-3.333}
 config_compile -pipeline_loops 0
 csynth_design
 config_export -vivado_clock ${VCLK:-2.6}

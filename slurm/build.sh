@@ -5,6 +5,7 @@
 # (e.g. /home/Xilinx/Vitis_2023_1/Vitis/2023.1/settings64.sh with the stock platform). Default: 2025.1 (u50) with the
 # patched platform copy from tools/make_u50_platform_2025.sh (2025.1 cannot decrypt the stock platform's 2019.1-encrypted
 # clk_metadata_adapter; the copy uses AMD's plain-text version of that wire). U50_PLATFORM_REPO overrides the platform repo.
+# VPP_LINK_EXTRA='<v++ -l options>': extra link options (e.g. impl directives for relink experiments).
 # FLOORPLAN=<name>: PLACE_DESIGN pre-hook tcl/floorplan_<name>.tcl (e.g. cu: one pblock per CU).
 #SBATCH -J swg_build
 #SBATCH --cpus-per-task=8
@@ -28,7 +29,7 @@ W=$SCRATCH/build_${BUILD_NAME}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; c
 cp -r $REPO/designs/$DESIGN src; D=$W/src
 ( cd $REPO; git rev-parse HEAD 2>/dev/null; git status --porcelain designs/$DESIGN 2>/dev/null ) > $OUT/git_rev.txt || true
 DEFS_B="${DEFS//$REPO\/designs\/$DESIGN/$D}"; INCS_B="-I$D/kernels/local_affine -I$D/include"
-echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_SC='${FIXED_SC:-}' FLOORPLAN=${FLOORPLAN:-} DEFS=$DEFS_B" | tee $OUT/build_params.txt
+echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_SC='${FIXED_SC:-}' FLOORPLAN=${FLOORPLAN:-} VPP_LINK_EXTRA='${VPP_LINK_EXTRA:-}' DEFS=$DEFS_B" | tee $OUT/build_params.txt
 
 t0=$(date +%s)
 if [ -n "${XO:-}" ]; then cp $XO $K.xo; echo "reused XO=$XO" | tee -a $OUT/build_params.txt; else
@@ -56,6 +57,7 @@ v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
     --vivado.prop run.impl_1.STEPS.ROUTE_DESIGN.TCL.POST=$REPO/tcl/post_route_short3.tcl \
     ${PLACE:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=$PLACE} \
     ${FLOORPLAN:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.TCL.PRE=$REPO/tcl/floorplan_$FLOORPLAN.tcl} \
+    ${VPP_LINK_EXTRA:-} \
     --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $BUILD_NAME.xclbin $K.xo 2>&1 | tee vpp_link.log
 echo "link_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
 cp $BUILD_NAME.xclbin vpp_link.log $OUT/; cp *.xclbin.info $OUT/ 2>/dev/null || true
