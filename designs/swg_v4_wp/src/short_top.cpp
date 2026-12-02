@@ -938,6 +938,12 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
 {
 #pragma HLS inline
     bool busy = w.phase != 0;
+    // swg_v4_wp: the window / nv registers are updated OUTSIDE the phase if-chain from these per-cycle flags (false
+    // unless phase 2 sets them), so the phase decode reaches only the flags, not every A0..A2 bit's enable (the chip's
+    // w_phase[1] drove ~1,007 loads). I/O and the scalar state stay in the exclusive branches (same schedule).
+    bool up = false, left = false, got = false, nclr = false;
+    ap_uint<2> nvc = w.nv;
+    win_t ain = 0;
     if (w.phase == 0)
     {
         sjob_t j;
@@ -960,7 +966,7 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
         {
             w.ep++;
             w.rr = (ap_uint<6>)((w.r & 31) + 32); // r - lo, lo = 32 (g - 1)
-            w.nv = 0;
+            nclr = true; // w.nv = 0 (applied below)
             w.phase = 2;
         }
     }
@@ -988,17 +994,15 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
         const bool emit = stop || ((len1 & (CPW - 1)) == 0);
         const bool room = !emit || (!out.full() && (!stop || !done.full()));
         const bool adv = (w.nv != 0) && (!mv_left || w.nv >= 2 || stop) && room;
-        const bool up = adv && mv_up && !stop;
-        const bool left = adv && mv_left && !stop;
+        up = adv && mv_up && !stop;
+        left = adv && mv_left && !stop;
 #if MUT == 5
         const bool restart = false; // MUT5 removes the window restart
 #else
         const bool restart = up && (w.rr == 1); // r - 1 == lo
 #endif
         // ---- packet in: aligned by the rr this step leaves (registered rr, one more nibble on a move up)
-        const ap_uint<2> nvc = left ? (ap_uint<2>)(w.nv - 1) : w.nv; // buffered after this step
-        bool got = false;
-        win_t ain = 0;
+        nvc = left ? (ap_uint<2>)(w.nv - 1) : w.nv; // buffered after this step
         if (w.nv != 3)
         {
             spkt_t k;
@@ -1017,18 +1021,6 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
 #endif
             }
         }
-        // ---- buffer update
-        win_t n0 = w.A0, n1 = w.A1, n2 = w.A2;
-        if (left) { n0 = w.A1; n1 = w.A2; }
-        if (up) { n0 <<= 4; n1 <<= 4; n2 <<= 4; }
-        if (got)
-        {
-            if (nvc == 0) n0 = ain;
-            else if (nvc == 1) n1 = ain;
-            else n2 = ain;
-        }
-        w.A0 = n0; w.A1 = n1; w.A2 = n2;
-        w.nv = got ? (ap_uint<2>)(nvc + 1) : nvc;
         if (adv)
         {
             w.init = false;
@@ -1056,6 +1048,18 @@ static bool WalkIter(WalkSt &w, hls::stream<sjob_t> &jobs, hls::stream<sreq_t> &
             }
         }
     }
+    // ---- buffer update (outside the phase decode; holds when up / left / got are false, i.e. in phase 0 / 1)
+    win_t n0 = w.A0, n1 = w.A1, n2 = w.A2;
+    if (left) { n0 = w.A1; n1 = w.A2; }
+    if (up) { n0 <<= 4; n1 <<= 4; n2 <<= 4; }
+    if (got)
+    {
+        if (nvc == 0) n0 = ain;
+        else if (nvc == 1) n1 = ain;
+        else n2 = ain;
+    }
+    w.A0 = n0; w.A1 = n1; w.A2 = n2;
+    w.nv = nclr ? (ap_uint<2>)0 : (got ? (ap_uint<2>)(nvc + 1) : nvc);
     return busy;
 }
 
