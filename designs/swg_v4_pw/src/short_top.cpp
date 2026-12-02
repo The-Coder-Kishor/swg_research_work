@@ -652,7 +652,10 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
 #endif
         }
         st.pwv[g] = st.rp2[top];
-        st.pws[g] = s2;
+        // swg_v4_pw: s2 is the same for every bank, so HLS merged the SNBK pws copies into one register that fanned out
+        // to all store BRAMs. pws is read only when pwv (= rp2[top] of this group) is set, so forcing it to 1 on an
+        // invalid column is harmless and makes each bank's copy a distinct function (its own register, own fan-out).
+        st.pws[g] = s2 | (ap_uint<1>)(!st.rp2[top]);
         st.pwa[g] = ((ap_uint<SL_LOG + 2>)pc << SL_LOG) | (ap_uint<SL_LOG + 2>)c;
         st.pww[g] = w;
 #ifndef __SYNTHESIS__
