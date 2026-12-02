@@ -617,7 +617,11 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
         {
             const bool tkn = (i == 0) ? in_tok : st.tk1[i - 1];
             const char_t rn = (i == 0) ? in_r : st.r1[i - 1];
+#ifdef PROBE_NOQ
+            const qv_t qn = (qv_t)(4 | (i & 3)); // PROBE: constant query (rings / staging chain trimmed)
+#else
             const qv_t qn = tkn ? ((i == 0) ? st.qa[0] : st.qn0[i]) : st.qc0[i];
+#endif
             constexpr int SMO = (int)SWG_FM - 2 * SC_OE, SXO = (int)SWG_FX - 2 * SC_OE; // s - 2 oe (s >= 2 oe - 1)
             const vs_t s = ((char_t)qn.range(1, 0) == rn) ? (vs_t)(SMO > 0 ? SMO : 0) : (vs_t)(SXO > 0 ? SXO : 0);
 #ifdef PROBE_NOSP

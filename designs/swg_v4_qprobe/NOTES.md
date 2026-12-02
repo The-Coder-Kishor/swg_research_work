@@ -22,3 +22,4 @@ Walkers 1.33-1.44k each, unchanged by the probes.
   are at most 4.9k (26 %).
 - nohold (-DMUT=8: the left state v / x / fI takes every column, no hold-on-invalid mux): job 145683.
   Result: FillTask 18,310 LUT (base 18,492): the hold muxes cost only ~0.2k (0.7 LUT/PE); not worth a change. CU 31.9k, 388 MHz.
+- noq (PROBE_NOQ: constant per-PE query, so the query rings and staging chain go; s' compare stays): job 145684.
