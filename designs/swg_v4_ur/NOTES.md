@@ -46,7 +46,12 @@ Base: swg_v4_qr (on the U50: 16 engines, 237.3 MHz, 944.6 GCUPS, EXACT). Its NOT
   bank mux -> FIFO path is feed-forward, so HLS pipelines it. Removes it.3's speculation / rewind. csim aborts on an
   overflow (`SWG_WORDS_OVERFLOW`).
 - csim PASS (46 runs, mutants caught, 145606); cosim PASS (145607, 0 mismatches). Cycle probe 145608: full 559,231 /
-  adv 555,424 / mix 562,022 (+0.5 / +0.6 / +0.8 % vs v4_qr); slow walkers 874,313 / 576,575 / 850,556. OOC pending.
+  adv 555,424 / mix 562,022 (+0.5 / +0.6 / +0.8 % vs v4_qr); slow walkers 874,313 / 576,575 / 850,556.
+- OOC 145610: **326 MHz**, 28.24k LUT/engine (+6 %: FillTask 20.3k vs 19.1k in it.3), WNS -0.466, **40,321** failing
+  endpoints. FillLoop II 1, depth 3 (same as before). The worst paths are no longer URAM: walker shifter (w_r -> n1),
+  fill staging (a_col -> s688), metas full_n: a broad placement / routing loss, not one path. Reports: _it4.
+- Noise check (same RTL, a second placement sample at VCLK 2.7): v4_qr 145620 and v4_ur it.4 145621. Decides whether
+  the 324-354 MHz spread of it.1-it.4 against v4_qr's 372 is the URAM store or run-to-run placement.
 # swg_v4_qr: swg_v4_dsfo + registered query-staging shift (one change)
 v4_dsfo NB4 OOC (144021, 26.85k LUT/engine, 342 MHz, ~876 GCUPS): worst FillTask path a_qfull_rep -> st_qb (-0.244 ns,
 80 % route): the staging shift enable qsh = !qfull && more && qleft > 0 is combinational from the stream state and
