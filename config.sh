@@ -71,11 +71,13 @@ case $PRESET in
     DESIGN=swg_v4_nw; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_it)     # v4_qr + FillTask in_tok fan-out cut (in_tok ~756 loads/engine, most routed PIPs on the chip)
     DESIGN=swg_v4_it; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_pw)     # v4_qr + store phase st_pws really split per bank (HLS merged v4_fo's identical copies; worst OOC path of v4_qc)
+    DESIGN=swg_v4_pw; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_qprobe) # OOC ablation probes of v4_qr (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only (PLAN_2TCUPS A1)
     DESIGN=swg_v4_qprobe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_probe)  # OOC ablation probes of v4_nh (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only, not a design
     DESIGN=swg_v4_probe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it)"; return 2 2>/dev/null || exit 2 ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it|v4_pw)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}; PLACE=${PLACE_OVERRIDE:-$PLACE}
 KERNEL_NAME=seq_align_multiple_static
