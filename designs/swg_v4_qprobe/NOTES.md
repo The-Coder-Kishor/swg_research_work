@@ -23,3 +23,8 @@ Walkers 1.33-1.44k each, unchanged by the probes.
 - nohold (-DMUT=8: the left state v / x / fI takes every column, no hold-on-invalid mux): job 145683.
   Result: FillTask 18,310 LUT (base 18,492): the hold muxes cost only ~0.2k (0.7 LUT/PE); not worth a change. CU 31.9k, 388 MHz.
 - noq (PROBE_NOQ: constant per-PE query, so the query rings and staging chain go; s' compare stays): job 145684.
+  Result: FillTask 18,194 LUT (base 18,492): query rings + staging cost only ~0.3k LUT (1.2 LUT/PE) but 5.4k FF
+  (27,249 vs 32,651). Not a LUT lever. CU 31.0k, 386 MHz.
+- **Conclusion of A1:** carry 0.6k, pointers 1.9k, s' 2.5k, hold 0.2k, query 0.3k. The remaining ~13.3k (~52 LUT/PE)
+  is the V/U/X/Y recurrence itself (adders, max trees, C-slow state muxes). A real PE shrink has to restructure that
+  arithmetic (A5: 2 rows per PE sharing state, or narrower score fields), not trim the surroundings.
