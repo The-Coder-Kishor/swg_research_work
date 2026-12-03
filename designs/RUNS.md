@@ -1,5 +1,6 @@
 # Run registry (by experiment thread)
 
+Detailed change / mechanism for each thread: designs/RUNS_EXPLAINED.md.
 Every slurm job or pipeline appears once here and also in its experiment's own notes (**notes** line of each thread).
 Within a thread, stages are listed in order; `→` means "next stage of", `⟲` means "rerun of" (same inputs).
 Status: RUNNING / WAITING / DONE (result) / LOST (quota, 2026-12-03) / FAILED / CANCELLED.
