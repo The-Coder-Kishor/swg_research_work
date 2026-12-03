@@ -7,3 +7,4 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
   merged pws register driving all 64 store BRAM enables), so on chip they can add up. v4_qn is the control.
 - csim 146022, cosim 146023, OOC 146024 (out/ooc/swg_v4_qx_nb4_v2.6). Chip build 146026 (afterok csim + cosim,
   SAVE_DCP=1) -> run/build_rw_card.sh (logs/pipe_swg_v4_qx.log) -> RapidWright -> card.
+- csim **CSIM_PASS (46 runs)**, mutants caught; cosim **COSIM_PASS** (PE64 mix n50). Chip build running.

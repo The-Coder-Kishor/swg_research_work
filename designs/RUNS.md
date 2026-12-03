@@ -134,10 +134,10 @@ design, then go to the chip build and card.
 
 | stage | v4_qn job | v4_qx job | what | result |
 |---|---|---|---|---|
-| 1 | 146019 | 146022 | csim, bit-exact vs swg_ref.py, mutants | RUNNING |
-| 2 | 146020 | 146023 | cosim (RTL) | RUNNING |
+| 1 | 146019 | 146022 | csim, bit-exact vs swg_ref.py, mutants | PASS / PASS (46 runs each) |
+| 2 | 146020 | 146023 | cosim (RTL) | PASS / PASS |
 | 3 | 146021 | 146024 | OOC CU timing / LUT | RUNNING |
-| 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | PENDING |
+| 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | RUNNING |
 | 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | WAITING |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
 
