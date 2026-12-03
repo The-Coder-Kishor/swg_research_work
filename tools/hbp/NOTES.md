@@ -81,3 +81,8 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   vs control 295.3). Worst path: WalkTask_0_1 ap_CS_fsm_reg → itself, 1 LUT, 4.6 ns of route (97.6 %). The pblocks
   (1.21-1.38× capacity) are too tight: the router detours around full regions and the walker FSM, which talks to
   shared CU logic outside the pblock, gets stretched. Pblock arm DROPPED; the no-pblock hbp arm (146082) remains.
+- 2026-12-04 **v++ relink with hard-block placement 146044 DONE: kernel 292.7 MHz** (v4_qc 262.6, impx 271.1 for
+  the same XO). The 19,456 fixed RAMB/DSP locations keep each engine within 4-8 clock regions, and Vivado placed the
+  rest around them. This is a real v++ implementation (shell timing closed), unlike the bench. hbm_aclk at +0.022
+  (450 MHz kept, as in the impx build that tripped the firewall), so the card run decides. If exact and clean:
+  ~1,165 GCUPS for v4_qc, and the same flow should be applied to v4_qx.
