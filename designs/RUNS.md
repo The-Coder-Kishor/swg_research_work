@@ -41,7 +41,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 | 5 → 4 | 145934 | salvage: copy and bundle the finished link (run/salvage_link.sh) | DONE |
 | 6 → 5 | card run (2nd try; 1st was killed with my shell after the kernel reps) | U50 throughput + exactness | **1,043.8 GCUPS EXACT** |
 | 7 → 4 | **145950** | relink of the same XO, AggressiveExplore phys_opt / route / post-route phys_opt (thread B settings on v4_qc) | RUNNING → card |
-| 8 → 7 | hbp chain | hard-block placement relink (thread H) | WAITING for 145950 |
+| 8 → 7 | 146044 | hard-block placement relink (thread H) | RUNNING |
 - notes: designs/swg_v4_qc/NOTES.md
 
 ## Thread B: implementation settings only, same v4_qr XO (no design change). Lever C
@@ -141,6 +141,39 @@ design, then go to the chip build and card.
 | 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | WAITING |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
 
+## Thread K: pointer store out of BRAM (URAM) → v4_ur, v4_un, v4_uh. Lever C + E
+- **Change:** the traceback pointer store moves from 64 RAMB36 per engine to URAM: all of it (v4_ur, v4_un) or half
+  (v4_uh: banks 0-3 URAM, 4-7 BRAM).
+- **Mechanism:** BRAM at 99 % scatters every engine over 7-13 clock regions (chip clock 0.64-0.73 of OOC). Freeing it
+  lets engines be placed compactly (clock), and BRAM no longer caps the engine count at 16 (engines). Cost seen in
+  OOC: URAM clock-to-out and URAM columns cost 6-9 % OOC clock. Only the chip shows the net effect.
+- Why not tiling (URAM backing + BRAM cache): every pointer is written once at 1,024 b/cycle/engine and read at most
+  once, so a cache has no reuse and URAM must absorb the full write rate anyway.
+
+| stage | job | what | result |
+|---|---|---|---|
+| 1 | 145574-145621 | v4_ur it.1-4 csim / cosim / OOC (designs/swg_v4_ur/NOTES.md) | exact; OOC 326-354 MHz; parked |
+| 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | RUNNING |
+| 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS; cosim, OOC RUNNING |
+| 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | PENDING (afterok csim + cosim) |
+| 5 → 3 | 146038 cancelled ⟲ **146041** | v4_un18 chip build, 18 engines (NB6 × NK3) → card | PENDING (afterok csim + cosim) |
+| 6 → 3 | agent | v4_uh half-URAM store: csim / cosim / OOC | RUNNING |
+- notes: designs/swg_v4_ur/NOTES.md, designs/swg_v4_un/NOTES.md, designs/swg_v4_uh/NOTES.md
+
+## Thread L: placer directive sweep on the v4_qc OOC CU (tcl/hbp_run.tcl, aggressive phys_opt / route). Lever C
+- **Change:** only `place_design -directive`; control = SSI_SpreadLogic_high, 378.9 MHz (145957).
+- **Mechanism:** different placer cost functions (net delay weighting, spreading, block-first placement). A winner
+  goes to a chip relink of v4_qc.
+
+| job | directive | output | result |
+|---|---|---|---|
+| 146045-146049 | (cancelled by mistake, resubmitted unchanged) | | |
+| 146050 | ExtraNetDelay_high | out/pdir/qc_ExtraNetDelay_high | RUNNING |
+| 146051 | AltSpreadLogic_high | out/pdir/qc_AltSpreadLogic_high | RUNNING |
+| 146052 | Explore | out/pdir/qc_Explore | RUNNING |
+| 146053 | ExtraTimingOpt | out/pdir/qc_ExtraTimingOpt | RUNNING |
+| 146054 | EarlyBlockPlacement | out/pdir/qc_EarlyBlockPlacement | RUNNING |
+
 ## Thread H: hard-block placement, RapidLayout method (tools/hbp). Lever C
 - **Change:** fix each fill engine's 64 BRAMs + 128 DSPs into a compact region of its die (recursive bisection; inside
   each engine, Vivado's relative arrangement is kept via optimal assignment). Vivado places everything else.
@@ -153,9 +186,10 @@ design, then go to the chip build and card.
 | 1 | 145956 | export hard blocks + sites (v4_qc OOC CU) | 0 cascades. Span 7-11 → 5-8 clock regions per engine |
 | 2a → 1 | **145957** | OOC A/B: control (Vivado only, aggressive settings) | DONE: 378.9 MHz (standard OOC flow gave 360) |
 | 2b → 1 | **145958** | OOC A/B: with hard-block placement | DONE: **349.5 MHz (−7.8 %)**: worst path store BRAM → bank mux → FIFO got longer |
-| 3 → A7 (145950 routed.dcp) | chain | chip export + placer for both dies | WAITING |
-| 4 → 3 | chain | chip test bench control vs hbp | WAITING |
-| 5 → 3 | chain | relink v4_qc XO with FLOORPLAN=hbp → card | WAITING |
+| 3 → A7 (145950 routed.dcp) | 146031 + placer | chip export + placer for both dies | DONE: engines 5-12 → 4-8 clock regions (chain first stopped on a wrong log name; fixed, export reused) |
+| 4 → 3 | **146042** ctrl / **146043** hbp | chip test bench control vs hbp | RUNNING |
+| 5 → 3 | **146044** | relink v4_qc XO (from build_params) with FLOORPLAN=hbp + the same impx settings → card | RUNNING |
+| 6 → 3 | agent | per-engine logic pblocks on top of hbp (option 2), chip test bench | RUNNING |
 - notes: tools/hbp/NOTES.md
 
 ## Thread I: DREAMPlaceFPGA (analytical placer, via RapidWright). Lever C

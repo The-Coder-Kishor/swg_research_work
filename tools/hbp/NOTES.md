@@ -25,3 +25,4 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   MHz vs 360 MHz from the standard OOC flow on the same netlist (+5 %): supports threads A7 / B.
   Ideas if continuing: place only the BRAMs and leave DSPs free; shape each engine region as a narrow strip along the
   BRAM columns with the FIFO end in the middle; v4_nw (1-bank packets) removes the bk[g-1] half of this mux.
+- 2026-12-03 chip chain: export 146031 OK (chain stopped: looked for logs/swg_vtcl-<id>.out, but -J hbp_exp names it hbp_exp-<id>.out; fixed, export reused). Placer: per-engine spans 5-12 → 4-8 clock regions. Chip A/B 146042 ctrl / 146043 hbp. Relink 146044 uses the source's reused XO (from build_params.txt) and the same impx VPP_LINK_EXTRA, so hbp is the only difference.

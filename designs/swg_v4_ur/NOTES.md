@@ -93,3 +93,8 @@ csim list = v4_dsfo's (copy).
 - Context (survey 145569 on the routed v4_qr DCP): the dynamic region has 516 + 512 RAMB36; 16 engines x 64 use 1,024,
   so BRAM is 99 % full and is the hard 16-engine ceiling; it also forces each engine's BRAMs across the whole SLR.
   Per-CU pblocks (C1, relink 145562) failed DRC for this reason (right halves: 168 / 180 RAMB36 < 256).
+
+## 2026-12-03: first chip build of it.4 (un-parked)
+- OOC can't show the BRAM-scatter loss that the URAM store removes (chip/OOC ratio 0.64-0.73 with BRAM at 99 %), so
+  the chip decides. Chip build **146039** (swg_v4_ur_pe256_nb4_nk4_L256, SAVE_DCP=1) -> RapidWright -> card
+  (logs/pipe_swg_v4_ur_pe256_nb4_nk4_L256.log). 146036 cancelled (stale BUILD_NAME). Follow-ups: designs/swg_v4_un.
