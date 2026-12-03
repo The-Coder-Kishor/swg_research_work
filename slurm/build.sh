@@ -6,7 +6,8 @@
 # patched platform copy from tools/make_u50_platform_2025.sh (2025.1 cannot decrypt the stock platform's 2019.1-encrypted
 # clk_metadata_adapter; the copy uses AMD's plain-text version of that wire). U50_PLATFORM_REPO overrides the platform repo.
 # VPP_LINK_EXTRA='<v++ -l options>': extra link options (e.g. impl directives for relink experiments).
-# FLOORPLAN=<name>: PLACE_DESIGN pre-hook tcl/floorplan_<name>.tcl (e.g. cu: one pblock per CU).
+# FLOORPLAN=<name>: PLACE_DESIGN pre-hook tcl/floorplan_<name>.tcl (e.g. cu: one pblock per CU; hbp: hard-block
+# placement file HBP_LOCS=<locs.tcl> from tools/hbp_place.py).
 #SBATCH -J swg_build
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
