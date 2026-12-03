@@ -51,3 +51,7 @@ csim list = v4_dsfo's (copy).
 - Chip build 145705 (2025.1, patched platform, SAVE_DCP=1, swg_v4_qc_pe256_nb4_nk4_L256_v251u); pipeline
   run/build_rw_card.sh -> RapidWright -> node08 U50 card run (logs/pipe_swg_v4_qc_v251u.log). Keep if the card is
   EXACT and > 944.6 GCUPS (chip clock > 237.3 MHz).
+- Chip build 145705: link completed, kernel clock auto-scaled 300 -> **262.6 MHz** (v4_qr chip 237.3, +10.7 %); hbm_aclk 426.8.
+  The wrapper exited after v++ because /home hit its quota (tee to the slurm log failed), so the post-link steps were
+  redone by run/salvage_link.sh (slurm job on node06). RapidWright not run (routed.dcp was not saved, same reason).
+  Card run on node08 U50: correct_mix / adv / edge / affedge EXACT; tput pending (logs/card_swg_v4_qc_v251u.log).
