@@ -26,3 +26,45 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   Ideas if continuing: place only the BRAMs and leave DSPs free; shape each engine region as a narrow strip along the
   BRAM columns with the FIFO end in the middle; v4_nw (1-bank packets) removes the bk[g-1] half of this mux.
 - 2026-12-03 chip chain: export 146031 OK (chain stopped: looked for logs/swg_vtcl-<id>.out, but -J hbp_exp names it hbp_exp-<id>.out; fixed, export reused). Placer: per-engine spans 5-12 → 4-8 clock regions. Chip A/B 146042 ctrl / 146043 hbp. Relink 146044 uses the source's reused XO (from build_params.txt) and the same impx VPP_LINK_EXTRA, so hbp is the only difference.
+- **Engine logic pblocks (2026-12-03, `tools/hbp_place.py --pblock SLACK`, default off = unchanged output).** On top of
+  the BRAM/DSP LOCs, each engine's logic gets a child pblock `hbp_cu<k>_e<e>` (PARENT = `pblock_dynamic_SLR<s>`, so
+  the kernel cells already in the SLR pblocks are accepted). Members: every non-RAMB/DSP/URAM primitive of
+  `FillTask_<e>_U0`, `WalkTask_<e>_{0,1}_U0` and the FIFOs between them: `words/jobs/req_<e>_{0,1}_U`,
+  `crd/done_{2e,2e+1}_U` (the HLS flat index; index 0 is `crd_U` / `done_U`; checked in the XO's KPN.v).
+  Region: the BRAM leaf boxes are no use for logic. On the chip every cut is along x, so the leaves are full-height
+  strips, and where two BRAM columns sit together (x 1240-1344) an engine gets a strip only a couple of SLICE columns
+  wide. The Tcl instead re-cuts the **same bisection tree** (same axes, same engine order) by **SLICE count** of
+  the parent pblock: a half-open partition, disjoint by construction, inside the die and out of the static shell
+  (only the parent pblock's SLICEs are used, as per-column runs merged into rectangles). Inside its leaf, an engine's
+  rectangle starts at the bounding box of its new BRAM/DSP sites and grows 2 % per side per step until it holds
+  (1+SLACK) x need, where need = max(LUT/8, FF/16) SLICEs (LUTRAM weighted by its LUT count). Per-engine lines
+  `HBP_PB ...` go to `<outdir>/pblocks.txt`, `pblock_util_preplace.rpt` is written when the file is sourced, and
+  hbp_run.tcl writes `pblock_util.rpt` after routing. Each pblock command is caught (`HBP_PB_ERR`), not fatal.
+  New `tcl/hbp_pbcheck.tcl` = quick check (open, record baseline, unplace, source, report; no place).
+- **Bug found: 12 DSP sites are "loc is blocked"** for place_cell although they are unused, not PROHIBIT, not
+  reserved: DSP48E2_X24 Y122/123/129/130/132/137/138/139/143/145/147/153 (SLR1, CR X5Y5-Y6; Vivado's own placement
+  never uses X24 Y87-155 either; probably locked static routing). The old locs.tcl put CU2 engine 0 DSPs there, so
+  **chip hbp 146043 FAILED at `source locs.tcl` after 15 min**. The v++ relink 146044 (FLOORPLAN=hbp, same locs.tcl)
+  was NOT affected: its pre-hook sourced the file fine (floorplan_hbp.log: 19456 fixed cells), so the blocking only
+  exists in a reopened routed checkpoint (static routing locked), not at link time. Fix: hbp_place.py skips the sites in
+  `<export>/blocked.tsv` (now these 12), and the generated Tcl places each batch of 200 with place_cell; when a batch
+  fails it places those cells one at a time, logs `HBP_PLACE_ERR` per cell, leaves misses to the placer and fixes the rest.
+  Tolerant locs with no pblocks for a rerun of the hbp arm: out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_exp/locs_tol.tcl.
+- **pblock validation on the chip export** (tcl/hbp_pbcheck.tcl, `--pblock 0.2`). Job 146060 hit the blocked DSPs
+  (found 10 of them); 146064 found that a `-filter IS_PLACED` fix line returned nothing; 146069 failed in the pblock
+  Tcl because `PRIMITIVE_GROUP == LUT` is empty (on US+ LUTs are group CLB; now counted by REF_NAME) and found 2 more
+  blocked DSPs. **146077 passed:** `HBP_PLACE fixed 3072 cells, 0 left to the placer`, 16 pblocks created, PARENT
+  pblock_dynamic_SLR0/1 accepted, cells added, no HBP_PB_ERR. (Its last step showed that
+  `report_utilization -pblocks` takes one pblock in 2025.1; now looped with -append.) Per engine (out/hbp/
+  swg_v4_qc_pe256_nb4_nk4_L256_impx_pbcheck/pblocks.txt): ~67k primitives (FillTask 59k, walkers 2x2.5k,
+  words FIFOs 2x1.3k; jobs/req/crd/done 14-75 each), 30.1-31.2k LUT-equivalents, 35.1-35.4k FF,
+  need = 3.77-3.90k SLICEs. The SLICE-balanced leaves hold 5.15-5.64k SLICEs each. The pblocks hold **4.56-5.31k
+  SLICEs (cap/need 1.21-1.38; 1.38 = CU1 e0, whose hard-block bbox alone is already that big)**, full die height
+  (240 rows), 3-14 sub-ranges each (columns are split around the parent's holes). Baseline: in the source routed DCP
+  (SSI_SpreadLogic_high) the same engines (Fill+walkers+words) cover **5.3-8.9k SLICEs in 9-18 clock regions**
+  (baseline.txt). So the fence is ~0.6-0.9x the area Vivado spreads them over: a real squeeze; watch for congestion.
+- **Chip A/B, B arm submitted:** `hbp_chip_pb` **146078** (tcl/hbp_run.tcl, routed impx DCP ->
+  out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_run_hbppb, locs_pb.tcl). Earlier submissions 146065 / 146070 were
+  cancelled while pending (locs bugs above). The A arm is the control 146042. The no-pblock hbp arm (146043) needs a
+  rerun with locs_tol.tcl if wanted.
+- 146043 rerun as **146082** with locs_tol.tcl (blocked sites skipped) -> out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_run_hbp2. 145950 (impx source) closed at 271.1 MHz.

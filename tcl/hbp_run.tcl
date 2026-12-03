@@ -4,6 +4,8 @@
 # Un-places every non-fixed cell (in the U50 link checkpoint the static shell is locked, so this is the dynamic
 # region, as in the v++ impl run), applies <locs.tcl> (place_cell lines from tools/hbp_place.py; "none" = control),
 # then place / phys_opt / route / post-route phys_opt with the same directives as the impx relinks.
+# A locs file made with tools/hbp_place.py --pblock also creates one child pblock per engine (logic fence); it writes
+# $out/pblocks.txt + pblock_util_preplace.rpt when sourced, and pblock_util.rpt is written after routing.
 # Result line: HBP_RESULT kernel_clock period_ns wns_ns fmax_mhz
 lassign $argv dcp out locs pat pdir
 if {$pat eq ""} { set pat "*seq_align_multiple_static*" }
@@ -28,6 +30,9 @@ report_timing_summary -max_paths 20 -file $out/timing_summary.rpt
 report_timing -max_paths 50 -sort_by slack -group $ck -file $out/kernel_worst.rpt
 report_utilization -hierarchical -hierarchical_depth 6 -file $out/util_hier.rpt
 report_design_analysis -congestion -file $out/congestion.rpt
+if {[llength [get_pblocks -quiet hbp_cu*]]} {   ;# engine logic pblocks from tools/hbp_place.py --pblock
+  foreach p [get_pblocks hbp_cu*] { catch { report_utilization -pblocks $p -append -file $out/pblock_util.rpt } e }
+}
 set p [get_timing_paths -max_paths 1 -setup -group $ck]
 set per [get_property PERIOD $ck]; set wns [get_property SLACK $p]
 set f [expr {1000.0 / ($per - $wns)}]
