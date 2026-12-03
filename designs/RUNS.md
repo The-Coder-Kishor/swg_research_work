@@ -158,7 +158,7 @@ design, then go to the chip build and card.
 | 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | RUNNING |
 | 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9 | RUNNING |
 | 5b → 3 | **146101** | v4_un20, 20 engines (NB4 × NK5) → card | RUNNING |
-| 6 → 3 | agent | v4_uh half-URAM store: csim / cosim / OOC | RUNNING |
+| 6 → 3 | 146056 / 146057 / 146058 | v4_uh half-URAM store (SWG_UH_NURAM = SNBK/2): csim / cosim / OOC | DONE: CSIM_PASS (46), COSIM_PASS; OOC 360 MHz, 25.32k LUT/engine, 28 RAMB36 + 4 RAMB18 + 8 URAM/engine |
 - notes: designs/swg_v4_ur/NOTES.md, designs/swg_v4_un/NOTES.md, designs/swg_v4_uh/NOTES.md
 
 ## Thread L: placer directive sweep on the v4_qc OOC CU (tcl/hbp_run.tcl, aggressive phys_opt / route). Lever C
