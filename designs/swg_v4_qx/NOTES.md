@@ -17,3 +17,7 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
 - OOC had qx (359) below qn (379), but on the chip qx wins by 21.7 MHz: the walker-phase (F) and per-bank pws (G)
   fan-out splits pay off only once engines are spread over many clock regions, as predicted.
 - Next: relink qx with the impx / AltSpreadLogic_high settings.
+- Relinks of the same XO (2026-12-04): 146109 `_alts` (AltSpreadLogic_high placer + impx settings) and 146110 `_impx`
+  (impx settings only). Mechanism: same netlist, only Vivado's physical choices change; the OOC sweep gave
+  AltSpreadLogic_high +2 %, and impx gave v4_qc +3.2 % on the chip (but that build tripped the firewall, so every card
+  run of these is checked for a trip).

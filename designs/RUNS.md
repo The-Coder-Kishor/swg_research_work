@@ -139,6 +139,8 @@ design, then go to the chip build and card.
 | 3 | 146021 | 146024 | OOC CU timing / LUT | qn **379 MHz**, 23.76k LUT/eng; qx 359 MHz, 23.91k (wp + pw add nothing in OOC) |
 | 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | qn **251.6 MHz** (below qc 262.6); qx **273.3 MHz** |
 | 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | qn 1,004.0 GCUPS EXACT (−3.8 %, dropped); **qx 1,082.8 GCUPS EXACT, new best (+3.7 %)**, all 5 sets exact, no firewall trip |
+| 6 → 4 | | **146109** | v4_qx relink (same XO): AltSpreadLogic_high + impx (AggressiveExplore phys_opt / route + post-route phys_opt), swg_v4_qx_pe256_nb4_nk4_L256_alts → card | RUNNING |
+| 7 → 4 | | **146110** | v4_qx relink: impx only (placer SSI_SpreadLogic_high), swg_v4_qx_pe256_nb4_nk4_L256_impx → card; firewall check | RUNNING |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
 
 ## Thread K: pointer store out of BRAM (URAM) → v4_ur, v4_un, v4_uh. Lever C + E
