@@ -5,7 +5,7 @@ Target set by the user on 2026-12-01, after the first on-device result. Same gat
 aln/s × 256² / 1e9 on full 256×256 pairs (no banding, no X-drop: those raise aln/s, not cell updates).
 
 ## Where we are
-v4_qr on the U50: **16 engines × 256 PEs, 237.3 MHz, 944.6 GCUPS, EXACT**. Fill efficiency 0.972 (measured).
+v4_qr on the U50: **16 engines × 256 PEs, 237.3 MHz, 944.6 GCUPS, EXACT**. **2026-12-03: v4_qc (C2, credit words FIFO) 262.6 MHz, 1,043.8 GCUPS, EXACT: new best, chip/OOC ratio 0.73.** Fill efficiency 0.972 (measured).
 OOC (NB4 CU): 26.53k LUT/engine, 372 MHz. Chip/OOC clock ratio 0.638.
 
 Per engine, from `out/ooc/swg_v4_qr_nb4_v2.6/util_hier.rpt` (CU = 106.1k LUT, 4 engines):
@@ -51,7 +51,7 @@ Two more resource limits appear above 18 engines:
 | # | lever | evidence | test |
 |---|---|---|---|
 | C1 | **Per-CU pblocks**: CU k → one half (clock-region columns X0-3 / X4-7) of its SLR's dynamic region (`tcl/floorplan_cu.tcl`) | RapidWright on 145360: fill engines spread over up to 13 clock regions | relink the v4_qr XO (no recompile), compare with 237.3 MHz |
-| C2 | Register the words-FIFO `full_n` into the fill | chip worst path, −0.881 ns @ 300 | csim + cosim + OOC, then chip |
+| C2 | **DONE (v4_qc): chip 237.3 -> 262.6 MHz, 1,043.8 GCUPS** Register the words-FIFO `full_n` into the fill | chip worst path, −0.881 ns @ 300 | csim + cosim + OOC, then chip |
 | C3 | Replicate / pipeline WalkTask `w_phase` | fanout 1,007, longest net class on the chip | same |
 | C4 | Per-engine pblocks inside the CU pblock | follows C1 if the CU box is still too spread | relink |
 

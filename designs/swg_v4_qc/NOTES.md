@@ -55,3 +55,6 @@ csim list = v4_dsfo's (copy).
   The wrapper exited after v++ because /home hit its quota (tee to the slurm log failed), so the post-link steps were
   redone by run/salvage_link.sh (slurm job on node06). RapidWright not run (routed.dcp was not saved, same reason).
   Card run on node08 U50: correct_mix / adv / edge / affedge EXACT; tput pending (logs/card_swg_v4_qc_v251u.log).
+- **Card run (node08 U50 0000:02:00.1, 2026-12-03): tput 200k full 256x256 pairs EXACT, 15.93 M aln/s = 1043.8 GCUPS
+  kernel (v4_qr 944.6, +10.5 %)**; correct_mix / adv / edge / affedge EXACT. Per-call CU time 0.0125 s vs v4_qr 0.0139.
+  First run (13:43) was killed with its parent shell after the kernel reps; rerun detached (setsid). KEPT: new best.
