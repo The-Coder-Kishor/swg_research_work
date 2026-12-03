@@ -7,3 +7,4 @@ applied; the credit code and the window width are independent). csim list copied
 - csim 146019, cosim 146020, OOC 146021 (out/ooc/swg_v4_qn_nb4_v2.6). Chip build 146025 (afterok csim + cosim,
   SAVE_DCP=1) -> run/build_rw_card.sh (logs/pipe_swg_v4_qn.log) -> RapidWright -> card.
 - csim **CSIM_PASS (46 runs)**, mutants caught; cosim **COSIM_PASS** (PE64 mix n50). Chip build running.
+- OOC 146021: CU 95.0k LUT = **23.76k/engine**, **379 MHz** (v4_qc 360 / 364). Chip build 146025 running.

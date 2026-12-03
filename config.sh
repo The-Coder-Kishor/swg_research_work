@@ -81,8 +81,10 @@ case $PRESET in
     DESIGN=swg_v4_un; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_uh)     # v4_un with half the pointer-store banks in URAM (0..SNBK/2-1), half in BRAM: ~32 RAMB36 + 8 URAM/engine
     DESIGN=swg_v4_uh; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
-  v4_un18)   # v4_un at 18 engines (6 per CU x 3 CUs): BRAM no longer caps the engine count
-    DESIGN=swg_v4_un; NB=6; NK=3; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_un18)   # v4_un at 18 engines (2 per CU x 9 CUs; NB must be a power of two for FAST_TBOUT=3): BRAM no longer caps the engine count
+    DESIGN=swg_v4_un; NB=2; NK=9; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_un20)   # v4_un at 20 engines (4 per CU x 5 CUs)
+    DESIGN=swg_v4_un; NB=4; NK=5; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_qprobe) # OOC ablation probes of v4_qr (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only (PLAN_2TCUPS A1)
     DESIGN=swg_v4_qprobe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_probe)  # OOC ablation probes of v4_nh (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only, not a design

@@ -8,3 +8,4 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
 - csim 146022, cosim 146023, OOC 146024 (out/ooc/swg_v4_qx_nb4_v2.6). Chip build 146026 (afterok csim + cosim,
   SAVE_DCP=1) -> run/build_rw_card.sh (logs/pipe_swg_v4_qx.log) -> RapidWright -> card.
 - csim **CSIM_PASS (46 runs)**, mutants caught; cosim **COSIM_PASS** (PE64 mix n50). Chip build running.
+- OOC 146024: CU 95.6k LUT = 23.91k/engine, **359 MHz** (v4_qn 379): wp + pw add nothing in OOC (noise ~3 %; chip build 146026 decides).

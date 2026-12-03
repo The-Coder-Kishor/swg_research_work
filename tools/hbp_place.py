@@ -132,7 +132,7 @@ proc hbp_pb1 {name par kpn subs bb} {
   set leaf $hbp_leaf($name)
   if {$par ne "" && [get_pblocks -quiet $par] eq ""} { puts "HBP_PB_ERR $name: parent $par not found"; return }
   if {![info exists hbp_kpn_cells($kpn)]} {
-    set hbp_kpn_cells($kpn) [get_cells -quiet -hier -filter "IS_PRIMITIVE && NAME =~ $kpn/* && REF_NAME !~ RAMB* && REF_NAME != DSP48E2 && REF_NAME !~ URAM*"]
+    set hbp_kpn_cells($kpn) [get_cells -quiet -hier -filter "IS_PRIMITIVE && NAME =~ $kpn/* && REF_NAME !~ RAMB* && REF_NAME != DSP48E2 && REF_NAME !~ URAM* && REF_NAME !~ BUFG*"]
   }
   set cnt {}; set ex {}
   foreach sub $subs {

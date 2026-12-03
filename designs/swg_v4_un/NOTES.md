@@ -9,3 +9,4 @@
 - Chip builds (afterok csim + cosim, SAVE_DCP=1, each -> run/build_rw_card.sh -> card):
   146040 v4_un (16 engines, swg_v4_un_pe256_nb4_nk4_L256); 146041 v4_un18 (18 engines = 6 per CU x 3 CUs,
   swg_v4_un_pe256_nb6_nk3_L256). (146037 / 146038 cancelled: submitted with a stale BUILD_NAME from my shell.)
+- cosim 146034 **COSIM_PASS**. 146041 (NB6 NK3) FAILED at compile: FAST_TBOUT=3 static_assert needs N_BLOCKS a power of two. 18 engines rebuilt as NB2 x NK9: **146100** (swg_v4_un_pe256_nb2_nk9_L256); 20 engines NB4 x NK5: **146101** (swg_v4_un_pe256_nb4_nk5_L256). Both -> card.

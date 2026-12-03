@@ -68,3 +68,4 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   cancelled while pending (locs bugs above). The A arm is the control 146042. The no-pblock hbp arm (146043) needs a
   rerun with locs_tol.tcl if wanted.
 - 146043 rerun as **146082** with locs_tol.tcl (blocked sites skipped) -> out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_run_hbp2. 145950 (impx source) closed at 271.1 MHz.
+- 146078 FAILED (DRC HDPR-18: phys_opt-inserted BUFGCE cells ap_enable_reg_pp0_iter2_BUFG_inst were added to engine pblocks, which have no BUFG range). Fixed: REF_NAME !~ BUFG* excluded in hbp_place.py and locs_pb.tcl; rerun **146099**.

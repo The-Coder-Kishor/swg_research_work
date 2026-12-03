@@ -1,11 +1,17 @@
-# swg_v4_un: v4_ur (pointer store in URAM, credit FIFO) + v4_nw (1-bank walker windows)
-- Why: with the store in BRAM, 16 engines use 1,024 of 1,028 kernel RAMB36 (99 %), so each engine's BRAMs are scattered
-  over 7-13 clock regions and the chip clock is only 0.64-0.73 of OOC. v4_ur moves the store to URAM (16 URAM/engine,
-  0 store RAMB36). Its OOC clock was 6-9 % lower (326-354 vs ~367 MHz), but OOC cannot show the scatter it removes: it
-  was parked without a chip build. v4_nw cuts 2.8k LUT/engine, so ~18 engines fit by LUT once BRAM no longer caps them.
-- Made by applying the v4_qr -> v4_nw diff to v4_ur it.4. One hunk (the fill's packet build) conflicted with v4_ur's
-  merged URAM read (`rq.g`, `mem[g][ad]`) and was applied by hand with the same 1-bank selection. csim list = v4_ur's.
-- csim 146033 **CSIM_PASS (46 runs)**; cosim 146034; OOC 146035 (out/ooc/swg_v4_un_nb4_v2.6).
-- Chip builds (afterok csim + cosim, SAVE_DCP=1, each -> run/build_rw_card.sh -> card):
-  146040 v4_un (16 engines, swg_v4_un_pe256_nb4_nk4_L256); 146041 v4_un18 (18 engines = 6 per CU x 3 CUs,
-  swg_v4_un_pe256_nb6_nk3_L256). (146037 / 146038 cancelled: submitted with a stale BUILD_NAME from my shell.)
+# swg_v4_uh: v4_un with half the pointer store in URAM, half in BRAM
+
+## 2026-12-03: it.1, split store (SWG_UH_NURAM banks in URAM)
+- Why: v4_qn (store all BRAM) uses 64 RAMB36/engine, BRAM 99 % full at 16 engines, engines scatter, chip clock ~0.7 x
+  OOC. v4_un (store all URAM, 16 URAM/engine) frees the BRAM but v4_ur measured -6-9 % OOC clock for the URAM store.
+  Hypothesis: half and half (~32 RAMB36 + 8 URAM per engine) relieves BRAM to ~50 % while keeping half the banks on
+  the faster BRAM.
+- Change (copy of swg_v4_un; csim list = list_swg_v4_un.txt unchanged): the store array `mem[SNBK][2*SDEPTH]` is
+  split into `memU[SWG_UH_NURAM][2*SDEPTH]` (ram_s2p, uram, latency 2) and `memB[SNBK-SWG_UH_NURAM][2*SDEPTH]`
+  (ram_s2p, bram, latency 2 = BRAM output register). Bank g < SWG_UH_NURAM goes to memU[g], else memB[g-NURAM].
+  Both halves keep v4_un's merged-set layout {set, slot, col} and read protocol (write set ph, read set s2 =
+  SWG_READ_ALT, credit FIFO, latency 2), so the walker / fill logic is unchanged: only the storage binding differs.
+  `-DSWG_UH_NURAM=n` (0..SNBK) is a compile-time switch, default SNBK/2 (4 of 8 at PE 256; 1 of 2 in the PE 64 cosim,
+  so cosim exercises both halves). A BRAM bank is 2048 x 128 b = 8 RAMB36 (merged sets), a URAM bank 2 URAM.
+- csim 146056: **CSIM_PASS (46 runs)** (abort = the expected mutant run).
+- cosim 146057: **COSIM_PASS** (50 pairs, 0 mismatches; memU and memB both instantiated at PE 64).
+- OOC 146058: pending.

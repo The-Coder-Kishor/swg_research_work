@@ -40,7 +40,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 | 4 → 3 | 145705 | chip build | link done: **262.6 MHz** (+10.7 %); wrapper died on the quota |
 | 5 → 4 | 145934 | salvage: copy and bundle the finished link (run/salvage_link.sh) | DONE |
 | 6 → 5 | card run (2nd try; 1st was killed with my shell after the kernel reps) | U50 throughput + exactness | **1,043.8 GCUPS EXACT** |
-| 7 → 4 | **145950** | relink of the same XO, AggressiveExplore phys_opt / route / post-route phys_opt (thread B settings on v4_qc) | RUNNING → card |
+| 7 → 4 | **145950** | relink of the same XO, AggressiveExplore phys_opt / route / post-route phys_opt (thread B settings on v4_qc) | chip **271.1 MHz** (+3.2 % on 262.6); card RUNNING |
 | 8 → 7 | 146044 | hard-block placement relink (thread H) | RUNNING |
 - notes: designs/swg_v4_qc/NOTES.md
 
@@ -136,7 +136,7 @@ design, then go to the chip build and card.
 |---|---|---|---|---|
 | 1 | 146019 | 146022 | csim, bit-exact vs swg_ref.py, mutants | PASS / PASS (46 runs each) |
 | 2 | 146020 | 146023 | cosim (RTL) | PASS / PASS |
-| 3 | 146021 | 146024 | OOC CU timing / LUT | RUNNING |
+| 3 | 146021 | 146024 | OOC CU timing / LUT | qn **379 MHz**, 23.76k LUT/eng; qx 359 MHz, 23.91k (wp + pw add nothing in OOC) |
 | 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | RUNNING |
 | 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | WAITING |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
@@ -154,9 +154,10 @@ design, then go to the chip build and card.
 |---|---|---|---|
 | 1 | 145574-145621 | v4_ur it.1-4 csim / cosim / OOC (designs/swg_v4_ur/NOTES.md) | exact; OOC 326-354 MHz; parked |
 | 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | RUNNING |
-| 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS; cosim, OOC RUNNING |
-| 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | PENDING (afterok csim + cosim) |
-| 5 → 3 | 146038 cancelled ⟲ **146041** | v4_un18 chip build, 18 engines (NB6 × NK3) → card | PENDING (afterok csim + cosim) |
+| 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS, cosim PASS; OOC RUNNING |
+| 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | RUNNING |
+| 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9 | RUNNING |
+| 5b → 3 | **146101** | v4_un20, 20 engines (NB4 × NK5) → card | RUNNING |
 | 6 → 3 | agent | v4_uh half-URAM store: csim / cosim / OOC | RUNNING |
 - notes: designs/swg_v4_ur/NOTES.md, designs/swg_v4_un/NOTES.md, designs/swg_v4_uh/NOTES.md
 
@@ -168,11 +169,12 @@ design, then go to the chip build and card.
 | job | directive | output | result |
 |---|---|---|---|
 | 146045-146049 | (cancelled by mistake, resubmitted unchanged) | | |
-| 146050 | ExtraNetDelay_high | out/pdir/qc_ExtraNetDelay_high | RUNNING |
-| 146051 | AltSpreadLogic_high | out/pdir/qc_AltSpreadLogic_high | RUNNING |
-| 146052 | Explore | out/pdir/qc_Explore | RUNNING |
-| 146053 | ExtraTimingOpt | out/pdir/qc_ExtraTimingOpt | RUNNING |
-| 146054 | EarlyBlockPlacement | out/pdir/qc_EarlyBlockPlacement | RUNNING |
+| 146050 | ExtraNetDelay_high | out/pdir/qc_ExtraNetDelay_high | 385.8 MHz (WNS +0.008) |
+| 146051 | AltSpreadLogic_high | out/pdir/qc_AltSpreadLogic_high | **386.8 MHz** (WNS +0.015), best |
+| 146052 | Explore | out/pdir/qc_Explore | 379.7 MHz |
+| 146053 | ExtraTimingOpt | out/pdir/qc_ExtraTimingOpt | 386.5 MHz (WNS +0.013) |
+| 146054 | EarlyBlockPlacement | out/pdir/qc_EarlyBlockPlacement | 383.3 MHz |
+| → chip | **146102** | v4_qc relink: AltSpreadLogic_high + impx settings (swg_v4_qc_pe256_nb4_nk4_L256_alts) → card | RUNNING |
 
 ## Thread H: hard-block placement, RapidLayout method (tools/hbp). Lever C
 - **Change:** fix each fill engine's 64 BRAMs + 128 DSPs into a compact region of its die (recursive bisection; inside
@@ -191,7 +193,7 @@ design, then go to the chip build and card.
 | 5 → 3 | **146044** | relink v4_qc XO (from build_params) with FLOORPLAN=hbp + the same impx settings → card | RUNNING |
 | 6a → 3 | 146060, 146063, 146064, 146069 | pblock check (tcl/hbp_pbcheck.tcl) of locs_pb.tcl from `hbp_place.py --pblock 0.2`; 146063 = PROHIBIT probe | FAILED, each on a bug: blocked DSP LOCs (not PROHIBIT: 0 sites), empty IS_PLACED filter, PRIMITIVE_GROUP; fixed in turn (blocked.tsv, per-cell fallback) |
 | 6b ⟲ 6a | **146077** | pblock check | DONE: 3072/3072 hard blocks placed, 16 child pblocks (PARENT pblock_dynamic_SLR0/1) of 4.56-5.31k SLICEs = 1.21-1.38x need (Vivado's own spread: 5.3-8.9k SLICEs) |
-| 6c → 6b | **146078** | chip test bench: hbp + engine logic pblocks (out/hbp/..._run_hbppb); 146065 / 146070 cancelled while pending | RUNNING |
+| 6c → 6b | 146078 FAILED ⟲ **146099** | chip test bench: hbp + engine logic pblocks (out/hbp/..._run_hbppb). 146078: DRC HDPR-18, phys_opt's BUFG cells were put in the engine pblocks (no BUFG range); BUFG* now excluded | RUNNING |
 - notes: tools/hbp/NOTES.md
 
 ## Thread I: DREAMPlaceFPGA (analytical placer, via RapidWright). Lever C
