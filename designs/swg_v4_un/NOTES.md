@@ -16,3 +16,5 @@
 - Chip build 146040 (16 engines): auto-scaled to **247.8 MHz**, below v4_qn (251.6, same walker, BRAM store) and
   v4_qx (273.3). Compact URAM placement does not offset the URAM read path (URAM DOUT → bank mux → FIFO) seen in
   OOC. At 16 engines the URAM store loses (~986 GCUPS est.); its only remaining case is more engines (v4_un20 146101).
+- Card (pipe_swg_v4_un_pe256_nb4_nk4_L256.log): tput **984.4 GCUPS EXACT**, all sets EXACT, no firewall trip.
+  Matches the 247.8 MHz estimate; −9 % vs v4_qx. URAM store not kept at 16 engines.

@@ -157,7 +157,7 @@ design, then go to the chip build and card.
 | 1 | 145574-145621 | v4_ur it.1-4 csim / cosim / OOC (designs/swg_v4_ur/NOTES.md) | exact; OOC 326-354 MHz; parked |
 | 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | RUNNING |
 | 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS, cosim PASS; OOC **362 MHz**, 25.24k LUT/engine (v4_qn 379) |
-| 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | chip **247.8 MHz** (v4_qn 251.6, v4_qx 273.3): freeing BRAM does not raise the 16-engine clock; card run queued in pipe |
+| 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | chip **247.8 MHz** (v4_qn 251.6, v4_qx 273.3): freeing BRAM does not raise the 16-engine clock; card **984.4 GCUPS EXACT** (all 5 sets exact, no firewall trip) |
 | 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9. 146100 FAILED at link: 9 CUs need more than the 33 HBM switch ports (`/hmss_0`) | FAILED, config dead |
 | 5b → 3 | **146101** | v4_un20, 20 engines (NB4 × NK5) → card | RUNNING |
 | 6 → 3 | 146056 / 146057 / 146058 | v4_uh half-URAM store (SWG_UH_NURAM = SNBK/2): csim / cosim / OOC | DONE: CSIM_PASS (46), COSIM_PASS; OOC 360 MHz, 25.32k LUT/engine, 28 RAMB36 + 4 RAMB18 + 8 URAM/engine |
@@ -195,7 +195,7 @@ design, then go to the chip build and card.
 | 5 → 3 | **146044** | relink v4_qc XO (from build_params) with FLOORPLAN=hbp + the same impx settings → card | RUNNING |
 | 6a → 3 | 146060, 146063, 146064, 146069 | pblock check (tcl/hbp_pbcheck.tcl) of locs_pb.tcl from `hbp_place.py --pblock 0.2`; 146063 = PROHIBIT probe | FAILED, each on a bug: blocked DSP LOCs (not PROHIBIT: 0 sites), empty IS_PLACED filter, PRIMITIVE_GROUP; fixed in turn (blocked.tsv, per-cell fallback) |
 | 6b ⟲ 6a | **146077** | pblock check | DONE: 3072/3072 hard blocks placed, 16 child pblocks (PARENT pblock_dynamic_SLR0/1) of 4.56-5.31k SLICEs = 1.21-1.38x need (Vivado's own spread: 5.3-8.9k SLICEs) |
-| 6c → 6b | 146078 FAILED ⟲ **146099** | chip test bench: hbp + engine logic pblocks (out/hbp/..._run_hbppb). 146078: DRC HDPR-18, phys_opt's BUFG cells were put in the engine pblocks (no BUFG range); BUFG* now excluded | RUNNING |
+| 6c → 6b | 146078 FAILED ⟲ **146099** | chip test bench: hbp + engine logic pblocks (out/hbp/..._run_hbppb). 146078: DRC HDPR-18, phys_opt's BUFG cells were put in the engine pblocks (no BUFG range); BUFG* now excluded | DONE: kernel WNS **−1.438** (209.6 bench MHz vs control 295.3): far worse. Worst path is a 1-LUT walker FSM loop with 4.6 ns of routing (pblock detour). DROPPED |
 - notes: tools/hbp/NOTES.md
 
 ## Thread I: DREAMPlaceFPGA (analytical placer, via RapidWright). Lever C

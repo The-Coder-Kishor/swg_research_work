@@ -77,3 +77,7 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   (2,015 hold failures) sit in shell clocks (dma_ip_axi_aclk, pipe_clk, GTY TXOUTCLK, PCIe user clock), which v++
   closes. So the bench's 295.3 MHz is optimistic against v++ (271.1 MHz for the same netlist and settings), and it
   only ranks the arms against each other. A winning arm still has to go through the v++ relink (146044) and the card.
+- 2026-12-04 chip A/B hbp + per-engine logic pblocks 146099 DONE (314 min): kernel WNS **−1.438** (209.6 bench MHz
+  vs control 295.3). Worst path: WalkTask_0_1 ap_CS_fsm_reg → itself, 1 LUT, 4.6 ns of route (97.6 %). The pblocks
+  (1.21-1.38× capacity) are too tight: the router detours around full regions and the walker FSM, which talks to
+  shared CU logic outside the pblock, gets stretched. Pblock arm DROPPED; the no-pblock hbp arm (146082) remains.
