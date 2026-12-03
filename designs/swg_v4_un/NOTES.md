@@ -13,3 +13,6 @@
 - v4_un18 (NB2 × NK9) 146100: link FAILED, "run out of port connections on /hmss_0. All 33 connections are used".
   9 CUs × their m_axi ports exceed the U50 HBM switch. 18 engines would need NB ≥ 4 per CU (not a power of two at 18);
   config dropped. v4_un20 (NB4 × NK5) 146101 still running.
+- Chip build 146040 (16 engines): auto-scaled to **247.8 MHz**, below v4_qn (251.6, same walker, BRAM store) and
+  v4_qx (273.3). Compact URAM placement does not offset the URAM read path (URAM DOUT → bank mux → FIFO) seen in
+  OOC. At 16 engines the URAM store loses (~986 GCUPS est.); its only remaining case is more engines (v4_un20 146101).
