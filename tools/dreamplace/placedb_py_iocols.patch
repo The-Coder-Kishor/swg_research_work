@@ -1,0 +1,55 @@
+--- /tmp/claude-2167/-home-adithya-kishor-swg-research-work/23c7172f-628d-43e2-871e-cf9dcd5b540a/scratchpad/PlaceDB.py.orig	2026-12-03 16:31:13.287759047 +0530
++++ PlaceDB.py	2026-12-03 16:31:13.409768592 +0530
+@@ -450,28 +450,30 @@
+             site_y = 0
+ 
+         # Odd points 
+-        io_sitemap[x_indices[1], 0, 12] = 'IOB_X1Y0'
+-        io_sitemap[x_indices[1], 0, 17] = 'IOB_X1Y1' 
+-        io_sitemap[x_indices[1], 0, 16] = 'IOB_X1Y2'
+-        io_sitemap[x_indices[1], 0, 21] = 'IOB_X1Y3'
+-        io_sitemap[x_indices[1], 0, 20] = 'IOB_X1Y4'
+-        io_sitemap[x_indices[1], 0, 25] = 'IOB_X1Y10'
+-        io_sitemap[x_indices[1], 0, 24] = 'IOB_X1Y11'
+-        io_sitemap[x_indices[1], 0, 29] = 'IOB_X1Y12' 
+-        io_sitemap[x_indices[1], 0, 28] = 'IOB_X1Y13'
+-        io_sitemap[x_indices[1], 0, 33] = 'IOB_X1Y14'
+-        io_sitemap[x_indices[1], 0, 32] = 'IOB_X1Y15'
+-        io_sitemap[x_indices[1], 0, 37] = 'IOB_X1Y16'
+-        io_sitemap[x_indices[1], 0, 36] = 'IOB_X1Y17'
+-        io_sitemap[x_indices[1], 0, 41] = 'IOB_X1Y18'
+-        io_sitemap[x_indices[1], 0, 9] = 'IOB_X1Y19'
+-        io_sitemap[x_indices[1], 0, 40] = 'IOB_X1Y20'
+-        io_sitemap[x_indices[1], 0, 45] = 'IOB_X1Y21'
+-        io_sitemap[x_indices[1], 0, 44] = 'IOB_X1Y22'
+-        io_sitemap[x_indices[1], 0, 49] = 'IOB_X1Y23'
+-        io_sitemap[x_indices[1], 0, 48] = 'IOB_X1Y24'
+-        io_sitemap[x_indices[1], 0, 13] = 'IOB_X1Y25'
+-        io_sitemap[x_indices[1], 30, 5] = 'IOB_X1Y26'
++        # [swg patch] the hard-coded points below assume a 2nd IOB column (xcvu3p); xcu50 has fewer
++        if len(x_indices) > 1:
++            io_sitemap[x_indices[1], 0, 12] = 'IOB_X1Y0'
++            io_sitemap[x_indices[1], 0, 17] = 'IOB_X1Y1' 
++            io_sitemap[x_indices[1], 0, 16] = 'IOB_X1Y2'
++            io_sitemap[x_indices[1], 0, 21] = 'IOB_X1Y3'
++            io_sitemap[x_indices[1], 0, 20] = 'IOB_X1Y4'
++            io_sitemap[x_indices[1], 0, 25] = 'IOB_X1Y10'
++            io_sitemap[x_indices[1], 0, 24] = 'IOB_X1Y11'
++            io_sitemap[x_indices[1], 0, 29] = 'IOB_X1Y12' 
++            io_sitemap[x_indices[1], 0, 28] = 'IOB_X1Y13'
++            io_sitemap[x_indices[1], 0, 33] = 'IOB_X1Y14'
++            io_sitemap[x_indices[1], 0, 32] = 'IOB_X1Y15'
++            io_sitemap[x_indices[1], 0, 37] = 'IOB_X1Y16'
++            io_sitemap[x_indices[1], 0, 36] = 'IOB_X1Y17'
++            io_sitemap[x_indices[1], 0, 41] = 'IOB_X1Y18'
++            io_sitemap[x_indices[1], 0, 9] = 'IOB_X1Y19'
++            io_sitemap[x_indices[1], 0, 40] = 'IOB_X1Y20'
++            io_sitemap[x_indices[1], 0, 45] = 'IOB_X1Y21'
++            io_sitemap[x_indices[1], 0, 44] = 'IOB_X1Y22'
++            io_sitemap[x_indices[1], 0, 49] = 'IOB_X1Y23'
++            io_sitemap[x_indices[1], 0, 48] = 'IOB_X1Y24'
++            io_sitemap[x_indices[1], 0, 13] = 'IOB_X1Y25'
++            io_sitemap[x_indices[1], 30, 5] = 'IOB_X1Y26'
+ 
+         # BUFGCE sites
+         buf_z_max = 120

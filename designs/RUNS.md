@@ -161,8 +161,16 @@ design, then go to the chip build and card.
 ## Thread I: DREAMPlaceFPGA (analytical placer, via RapidWright). Lever C
 - **Mechanism:** a global analytical (GPU-capable) placement of the whole CU instead of Vivado's. Useful only if its
   placement routes to a better WNS than Vivado's own.
-- 145964 build DREAMPlaceFPGA; 145963 convert the v4_qc OOC CU through RapidWright. Both RUNNING (agent). Next stage:
-  place, convert back, Vivado route and time vs a control.
+| stage | job / output | what | result |
+|---|---|---|---|
+| 1 | 145964 | build DREAMPlaceFPGA (CPU), 3 upstream fixes | DONE (~2.7 GB in ~/tools) |
+| 2 → 1 | 145963 + GNL benchmark | RapidWright conversion; bundled gnl_2_4_3_1 end to end | GNL placed 57 s, routed clean |
+| 3 → 2 | as shipped, v4_qc OOC CU | read our netlist | FAIL: 9.6 % of cells are unknown types (FDSE, SRL, MUXF7/8, CARRY8) |
+| 4 → 3 | out/dreamplace/cu_vivado | control: Vivado place + route of the same CU, 2.6 ns | WNS −0.073 (13 failing) |
+| 4b → 3 | out/dreamplace/cu_dpf | patched DPF: its 786 BRAM/DSP sites fixed, Vivado places the rest | WNS −0.118 (82 failing), route +40 % time. WORSE |
+| 4c → 3 | out/dreamplace/cu_dpf_place (146016 dpfall) | DPF also places 255.6k LUT/FF cells | stopped at 88 min with no progress (1.7 % refused). FAIL |
+- **Verdict: CLOSED.** It optimises wirelength only, with no xcu50 timing model, and can't legalise UltraScale+ slices
+  (SRL, LUTRAM, carry, MUXF). Kept: tools/dreamplace/pr_cu.tcl (CU re-place/route A/B harness, ~25 min per run).
 - notes: tools/dreamplace/NOTES.md
 
 ---
