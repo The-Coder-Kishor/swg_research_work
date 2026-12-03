@@ -29,3 +29,6 @@
   in BRAM does not buy back the OOC clock: the cost is the mux after the URAM bank read and the broad fill routing, not
   the store type per bank. Its value is only on the chip (BRAM ~47 % instead of 99 %, URAM 8/engine instead of 16), as a
   middle point between v4_qn and v4_un. Chip build not submitted (parent decides).
+- Decision 2026-12-04: no chip build. v4_un on the chip (247.8 MHz) lost to BRAM designs at 16 engines, and
+  v4_uh's OOC is no better than v4_un's (360 vs 362) with the same URAM-read path on top. Revisit only if
+  v4_un20 (146101) shows URAM engine count paying off.
