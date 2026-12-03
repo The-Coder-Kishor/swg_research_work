@@ -15,3 +15,13 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
 - Chip chain (run/hbp_chain.sh swg_v4_qc_pe256_nb4_nk4_L256_impx v4_qc swg_v4_qc_pe256_nb4_nk4_L256_hbp):
   waiting for the routed.dcp of relink 145950; then export, chip test bench (ctrl / hbp) and relink with FLOORPLAN=hbp
   -> card. Log logs/hbp_chain_swg_v4_qc_hbp.log.
+- **OOC A/B result (2026-12-03):** control 145957 WNS -0.039 @ 2.6 ns = **378.9 MHz**; hbp 145958 WNS -0.261 = **349.5 MHz
+  (-7.8 %)**. Both worst paths: store BRAM read (CLKBWRCLK) -> 16-array bank mux (LUT6 + MUXF7) -> words FIFO
+  LUTRAM write; route 1.50 ns (ctrl) vs 1.70 ns (hbp). All 64 store BRAMs of an engine funnel into one FIFO, and the
+  squarer compact region put the funnel farther from part of the BRAMs than Vivado's own strip-shaped placement.
+  => In OOC (one CU on an empty die) the compaction does not help; Vivado's placement is already compact there.
+  The chip case differs (16 engines competing for 99 % of BRAM), so the chip A/B in the chain still runs, but expect
+  little. Side result: the control flow itself (AggressiveExplore phys_opt + route + post-route phys_opt) gave 378.9
+  MHz vs 360 MHz from the standard OOC flow on the same netlist (+5 %): supports threads A7 / B.
+  Ideas if continuing: place only the BRAMs and leave DSPs free; shape each engine region as a narrow strip along the
+  BRAM columns with the FIFO end in the middle; v4_nw (1-bank packets) removes the bk[g-1] half of this mux.

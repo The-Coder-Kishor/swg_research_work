@@ -135,8 +135,8 @@ design, then go to the chip build and card.
 | stage | job | what | result |
 |---|---|---|---|
 | 1 | 145956 | export hard blocks + sites (v4_qc OOC CU) | 0 cascades. Span 7-11 → 5-8 clock regions per engine |
-| 2a → 1 | **145957** | OOC A/B: control (Vivado only) | RUNNING |
-| 2b → 1 | **145958** | OOC A/B: with hard-block placement | RUNNING |
+| 2a → 1 | **145957** | OOC A/B: control (Vivado only, aggressive settings) | DONE: 378.9 MHz (standard OOC flow gave 360) |
+| 2b → 1 | **145958** | OOC A/B: with hard-block placement | DONE: **349.5 MHz (−7.8 %)**: worst path store BRAM → bank mux → FIFO got longer |
 | 3 → A7 (145950 routed.dcp) | chain | chip export + placer for both dies | WAITING |
 | 4 → 3 | chain | chip test bench control vs hbp | WAITING |
 | 5 → 3 | chain | relink v4_qc XO with FLOORPLAN=hbp → card | WAITING |
