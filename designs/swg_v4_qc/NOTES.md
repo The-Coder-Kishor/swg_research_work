@@ -65,3 +65,10 @@ csim list = v4_dsfo's (copy).
 - **Relink hbp** (hard-block placement, FLOORPLAN=hbp): queued by run/hbp_chain.sh after 145950 (build
   swg_v4_qc_pe256_nb4_nk4_L256_hbp; logs/hbp_chain_swg_v4_qc_hbp.log).
 - OOC 145935 (VCLK 2.7): 27.23k LUT/engine, **364 MHz** (WNS −0.046). With 145682 (360): v4_qc ≈ v4_qr in OOC; its gain is chip-only.
+- impx relink 145950: chip **271.1 MHz** (+3.2 %; post-route WNS -0.355 @ 3.333, WHS +0.001, hbm_aclk met). Card: all
+  4 correctness sets EXACT, but the tput step crashed twice in the host **after** the 11 kernel-timed passes, at the first
+  end-to-end pass (try 1: Bus error; try 2: xrt_core::system_error "unable to sync BO: Invalid argument"). The kernel
+  output of try 1 (200,000 pairs) compares EXACT (0 mismatches). Kernel pass time 12.1 ms vs 12.5 ms for the 1,043.8 run
+  -> **~1,078 GCUPS (estimate, ±0.8 %)**, matching the clock ratio (1,077.6). Not recorded as a result until a clean run.
+- Control: the v4_qc v251u build re-run right after on the same card: **1,044.3 GCUPS EXACT**, no crash. So the card is
+  healthy and the failure follows the impx build. Try 3 with a firewall / error / dmesg dump: logs/fwcheck_qc_impx.log.
