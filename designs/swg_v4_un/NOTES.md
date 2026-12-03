@@ -5,7 +5,7 @@
   was parked without a chip build. v4_nw cuts 2.8k LUT/engine, so ~18 engines fit by LUT once BRAM no longer caps them.
 - Made by applying the v4_qr -> v4_nw diff to v4_ur it.4. One hunk (the fill's packet build) conflicted with v4_ur's
   merged URAM read (`rq.g`, `mem[g][ad]`) and was applied by hand with the same 1-bank selection. csim list = v4_ur's.
-- csim 146033 **CSIM_PASS (46 runs)**; cosim 146034; OOC 146035 (out/ooc/swg_v4_un_nb4_v2.6).
+- csim 146033 **CSIM_PASS (46 runs)**; cosim 146034; OOC 146035 (out/ooc/swg_v4_un_nb4_v2.6). OOC result: **362 MHz**, 25.24k LUT/engine (v4_qn 379: URAM costs ~4.5 % OOC clock; chip decides).
 - Chip builds (afterok csim + cosim, SAVE_DCP=1, each -> run/build_rw_card.sh -> card):
   146040 v4_un (16 engines, swg_v4_un_pe256_nb4_nk4_L256); 146041 v4_un18 (18 engines = 6 per CU x 3 CUs,
   swg_v4_un_pe256_nb6_nk3_L256). (146037 / 146038 cancelled: submitted with a stale BUILD_NAME from my shell.)

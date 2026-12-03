@@ -69,3 +69,7 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   rerun with locs_tol.tcl if wanted.
 - 146043 rerun as **146082** with locs_tol.tcl (blocked sites skipped) -> out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_run_hbp2. 145950 (impx source) closed at 271.1 MHz.
 - 146078 FAILED (DRC HDPR-18: phys_opt-inserted BUFGCE cells ap_enable_reg_pp0_iter2_BUFG_inst were added to engine pblocks, which have no BUFG range). Fixed: REF_NAME !~ BUFG* excluded in hbp_place.py and locs_pb.tcl; rerun **146099**.
+- 2026-12-04 chip A/B control 146042 DONE: kernel clock WNS −0.053 ns at 3.333 ns → 295.3 MHz (367 min,
+  out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_run_ctrl). This bench re-places and re-routes the kernel inside the
+  routed impx DCP with the impx settings; its number is higher than the v++ result (271.1) and is only the
+  baseline for the hbp (146082) and hbp+pblock (146099) arms.

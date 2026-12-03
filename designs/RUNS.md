@@ -156,7 +156,7 @@ design, then go to the chip build and card.
 |---|---|---|---|
 | 1 | 145574-145621 | v4_ur it.1-4 csim / cosim / OOC (designs/swg_v4_ur/NOTES.md) | exact; OOC 326-354 MHz; parked |
 | 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | RUNNING |
-| 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS, cosim PASS; OOC RUNNING |
+| 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS, cosim PASS; OOC **362 MHz**, 25.24k LUT/engine (v4_qn 379) |
 | 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | RUNNING |
 | 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9. 146100 FAILED at link: 9 CUs need more than the 33 HBM switch ports (`/hmss_0`) | FAILED, config dead |
 | 5b → 3 | **146101** | v4_un20, 20 engines (NB4 × NK5) → card | RUNNING |
@@ -191,7 +191,7 @@ design, then go to the chip build and card.
 | 2a → 1 | **145957** | OOC A/B: control (Vivado only, aggressive settings) | DONE: 378.9 MHz (standard OOC flow gave 360) |
 | 2b → 1 | **145958** | OOC A/B: with hard-block placement | DONE: **349.5 MHz (−7.8 %)**: worst path store BRAM → bank mux → FIFO got longer |
 | 3 → A7 (145950 routed.dcp) | 146031 + placer | chip export + placer for both dies | DONE: engines 5-12 → 4-8 clock regions (chain first stopped on a wrong log name; fixed, export reused) |
-| 4 → 3 | **146042** ctrl / **146043** hbp | chip test bench control vs hbp | ctrl RUNNING; hbp ⟲ **146082** (locs_tol.tcl) PENDING; 146043 **FAILED** at `source locs.tcl`: DSP48E2_X24Y129 "loc is blocked" in the reopened routed DCP (12 such sites, see row 6) |
+| 4 → 3 | **146042** ctrl / **146043** hbp | chip test bench control vs hbp | ctrl DONE: kernel WNS −0.053 @ 3.333 ns (295.3 MHz, bench number, only comparable to the hbp arms; 367 min); hbp ⟲ **146082** (locs_tol.tcl) PENDING; 146043 **FAILED** at `source locs.tcl`: DSP48E2_X24Y129 "loc is blocked" in the reopened routed DCP (12 such sites, see row 6) |
 | 5 → 3 | **146044** | relink v4_qc XO (from build_params) with FLOORPLAN=hbp + the same impx settings → card | RUNNING |
 | 6a → 3 | 146060, 146063, 146064, 146069 | pblock check (tcl/hbp_pbcheck.tcl) of locs_pb.tcl from `hbp_place.py --pblock 0.2`; 146063 = PROHIBIT probe | FAILED, each on a bug: blocked DSP LOCs (not PROHIBIT: 0 sites), empty IS_PLACED filter, PRIMITIVE_GROUP; fixed in turn (blocked.tsv, per-cell fallback) |
 | 6b ⟲ 6a | **146077** | pblock check | DONE: 3072/3072 hard blocks placed, 16 child pblocks (PARENT pblock_dynamic_SLR0/1) of 4.56-5.31k SLICEs = 1.21-1.38x need (Vivado's own spread: 5.3-8.9k SLICEs) |
