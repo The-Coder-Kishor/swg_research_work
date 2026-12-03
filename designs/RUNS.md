@@ -40,7 +40,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 | 4 → 3 | 145705 | chip build | link done: **262.6 MHz** (+10.7 %); wrapper died on the quota |
 | 5 → 4 | 145934 | salvage: copy and bundle the finished link (run/salvage_link.sh) | DONE |
 | 6 → 5 | card run (2nd try; 1st was killed with my shell after the kernel reps) | U50 throughput + exactness | **1,043.8 GCUPS EXACT** |
-| 7 → 4 | **145950** | relink of the same XO, AggressiveExplore phys_opt / route / post-route phys_opt (thread B settings on v4_qc) | chip **271.1 MHz** (+3.2 % on 262.6); card RUNNING |
+| 7 → 4 | **145950** | relink of the same XO, AggressiveExplore phys_opt / route / post-route phys_opt (thread B settings on v4_qc) | chip **271.1 MHz** (+3.2 %); card: exact, kernel ~1,078 GCUPS (est.), but the **AXI firewall trips** (DATA_H2C BRESP) at the end-to-end step 3/3 runs: build NOT usable |
 | 8 → 7 | 146044 | hard-block placement relink (thread H) | RUNNING |
 - notes: designs/swg_v4_qc/NOTES.md
 

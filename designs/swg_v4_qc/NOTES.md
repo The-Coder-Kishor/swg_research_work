@@ -72,3 +72,13 @@ csim list = v4_dsfo's (copy).
   -> **~1,078 GCUPS (estimate, ±0.8 %)**, matching the clock ratio (1,077.6). Not recorded as a result until a clean run.
 - Control: the v4_qc v251u build re-run right after on the same card: **1,044.3 GCUPS EXACT**, no crash. So the card is
   healthy and the failure follows the impx build. Try 3 with a firewall / error / dmesg dump: logs/fwcheck_qc_impx.log.
+- impx try 3 (logs/card_swg_v4_qc_impx_try3.log + logs/fwcheck_qc_impx.log): same crash (Bus error at the first
+  end-to-end pass). Card status right after: **firewall trip, Level 5 DATA_H2C: ERRS_RID|ERRS_BRESP** (host->card DMA
+  write path to HBM got an unexpected write / read response), mailbox "Firewall trip: 4". 3 of 3 runs fail at the same
+  point; v251u on the same card is clean. Timing per build (post-route): impx kernel -0.355 / hbm_aclk +0.001 (stays at
+  450 MHz) / WHS 0.001; the clean builds have hbm_aclk -0.121 (v4_qc v251u), -0.013 (v4_qr impx), -0.122 (v4_qr v251u),
+  so their HBM clock was auto-scaled below 450. Hypothesis (unproven): this implementation's dynamic-region HBM
+  interconnect is marginal at a full 450 MHz in silicon. Verdict: **build not usable** (the firewall protects the
+  shell; a deployment can't rely on it). Its kernel numbers (exact, ~1,078 GCUPS) show the impx gain is real; the
+  next implementations of the same settings (146102 alts relink, hbp relink 146044) decide whether it is reproducible
+  cleanly.
