@@ -32,3 +32,11 @@ csim list = v4_dsfo's (copy).
 - Context (survey 145569 on the routed v4_qr DCP): the dynamic region has 516 + 512 RAMB36; 16 engines x 64 use 1,024,
   so BRAM is 99 % full and is the hard 16-engine ceiling; it also forces each engine's BRAMs across the whole SLR.
   Per-CU pblocks (C1, relink 145562) failed DRC for this reason (right halves: 168 / 180 RAMB36 < 256).
+
+## 2026-12-02/03: relinks of the v4_qr chip XO (builds/swg_v4_qr_pe256_nb4_nk4_L256_v251u) and HLS-clock OOC probes
+- Relink **impx** 145761 (phys_opt / route / post-route phys_opt AggressiveExplore): died in route when /home hit its
+  quota. Rerun **145942** (swg_v4_qr_pe256_nb4_nk4_L256_impx), running; pipeline logs/pipe_swg_v4_qr_impx.log -> card.
+- Relink **pend** 145763 (PLACE_OVERRIDE=ExtraNetDelay_high; 145762 was a mis-submission without the override,
+  cancelled): routed WNS -0.806 @ 300 -> ~242 MHz (+2 % on 237.3), then hung 8 h after the quota hit; cancelled, not repeated.
+- OOC with the HLS clock at 350 MHz (HLS_PERIOD=2.857, OOC_TAG=h350) and 400 MHz (2.5, h400): 145765 / 145766 lost to
+  the quota; reruns **145936** (out/ooc/swg_v4_qr_nb4_v2.6_h350) and **145937** (..._h400), running.

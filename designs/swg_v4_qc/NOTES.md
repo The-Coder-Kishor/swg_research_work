@@ -58,3 +58,9 @@ csim list = v4_dsfo's (copy).
 - **Card run (node08 U50 0000:02:00.1, 2026-12-03): tput 200k full 256x256 pairs EXACT, 15.93 M aln/s = 1043.8 GCUPS
   kernel (v4_qr 944.6, +10.5 %)**; correct_mix / adv / edge / affedge EXACT. Per-call CU time 0.0125 s vs v4_qr 0.0139.
   First run (13:43) was killed with its parent shell after the kernel reps; rerun detached (setsid). KEPT: new best.
+- OOC noise sample at VCLK 2.7: 145764 lost to the quota incident; rerun **145935** (out/ooc/swg_v4_qc_nb4_v2.7), running.
+- **Relink impx** (placement/route only, same XO as 145705): **145950**, build swg_v4_qc_pe256_nb4_nk4_L256_impx,
+  VPP_LINK_EXTRA = phys_opt / route / post-route phys_opt AggressiveExplore, SAVE_DCP=1; pipeline logs/pipe_swg_v4_qc_impx.log
+  -> RapidWright -> card. Its routed.dcp also feeds the hard-block placement chain (tools/hbp/NOTES.md).
+- **Relink hbp** (hard-block placement, FLOORPLAN=hbp): queued by run/hbp_chain.sh after 145950 (build
+  swg_v4_qc_pe256_nb4_nk4_L256_hbp; logs/hbp_chain_swg_v4_qc_hbp.log).

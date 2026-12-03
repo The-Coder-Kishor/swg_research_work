@@ -19,3 +19,4 @@
 - cosim 145774 (PE64, 2 groups): **COSIM_PASS**, 50/50 pairs, 0 mismatches; FillLoop Final II = 1, depth 3 (same 12
   HLS 200-887 words-FIFO warnings as v4_qr's cosim log).
 - OOC NB4 145782 submitted (pending).
+- OOC 145782 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145939** (out/ooc/swg_v4_it_nb4_v2.6), running.

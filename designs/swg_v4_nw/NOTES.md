@@ -18,3 +18,4 @@ It restarts on a move up from rr == 0 (v4_qr: rr == 1 of 64). sreq_t.g is a 5-bi
 - csim 145772: **CSIM_PASS (46 runs)**, MUT runs all fail as required.
 - cosim 145775 and OOC 145776 submitted by parent in parallel with csim 145772 (OOC result counts only if csim + cosim pass).
 - cosim 145775: COSIM_PASS (PE64 mix n50). OOC 145776 pending.
+- OOC 145776 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145938** (out/ooc/swg_v4_nw_nb4_v2.6), running.

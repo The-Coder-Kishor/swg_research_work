@@ -17,3 +17,4 @@
 - WalkLoop: II = 1 and depth 2 (same as v4_qr). The HLS WalkLoop estimate rose from 5.09 ns to 6.24 ns
   (icmp se -> w.phase store; phase == 0 -> n1), at a 3.333 ns target where both versions already miss, so OOC decides.
 - OOC NB4 145787: pending.
+- OOC 145787 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145940** (out/ooc/swg_v4_wp_nb4_v2.6), running.

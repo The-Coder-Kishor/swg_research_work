@@ -16,3 +16,4 @@
   st_pws_fu_1190, st_pws_46..52_fu_*, each `<= (st_rp2_<top_g>_reg ^ 1) | s2_reg_318402_pp0_iter1_reg` with its own
   group's rp2 register (2840, 2872, ..., 3064 = PE 31, 63, ..., 255), and each used only in its own bank's two store
   predicates (pwv & pws == 0 / == 1). Before: one st_pws_reg_39860 for all banks. s2 itself now fans out to just 8 ORs.
+- OOC 145793 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145941** (out/ooc/swg_v4_pw_nb4_v2.6), running.
