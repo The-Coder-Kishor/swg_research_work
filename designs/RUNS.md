@@ -51,7 +51,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 
 | stage | job | settings | result |
 |---|---|---|---|
-| B1 → thread 0 XO | 145761 LOST ⟲ **145942** | impx: AggressiveExplore ×3 | RUNNING → card |
+| B1 → thread 0 XO | 145761 LOST ⟲ **145942** | impx: AggressiveExplore ×3 | chip **243.1 MHz** (+2.4 % on 237.3); card **964.6 GCUPS EXACT** (+2.1 % on 944.6). KEPT as setting |
 | B2 → thread 0 XO | 145762 CANCELLED (mis-submission: preset overrode the place directive; fixed with PLACE_OVERRIDE) ⟲ 145763 | pend: place ExtraNetDelay_high | routed WNS −0.806 ns @ 300 → ~242 MHz (+2 %); hung after quota, CANCELLED, not repeated |
 - Applied to v4_qc as A7 (145950). B1 tells whether the settings help on their own.
 - notes: designs/swg_v4_qr/NOTES.md ("relinks")

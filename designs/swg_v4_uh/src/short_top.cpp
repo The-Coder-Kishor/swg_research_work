@@ -58,6 +58,13 @@ static_assert(SPE % SG == 0 && SNBK <= 16, "dphls_swg_short: PE_NUM must be a mu
 static_assert(SL == 256 || SL == 128 || SL == 512, "dphls_swg_short: SL must be a power of two (slot addressing)");
 static_assert(SL % 64 == 0 && SPE % 64 == 0, "dphls_swg_short: 64-base words");
 #define SL_LOG (SL == 128 ? 7 : SL == 256 ? 8 : 9)
+// swg_v4_uh: pointer-store banks held in URAM (the rest in BRAM); default half.
+#ifndef SWG_UH_NURAM
+#define SWG_UH_NURAM (SNBK / 2)
+#endif
+static_assert(SWG_UH_NURAM >= 0 && SWG_UH_NURAM <= SNBK, "SWG_UH_NURAM must be in 0..SNBK");
+#define SWG_UH_NU_SZ (SWG_UH_NURAM > 0 ? SWG_UH_NURAM : 1)
+#define SWG_UH_NB_SZ (SNBK - SWG_UH_NURAM > 0 ? SNBK - SWG_UH_NURAM : 1)
 #define PE_LOG (SPE == 128 ? 7 : SPE == 256 ? 8 : SPE == 512 ? 9 : SPE <= 64 ? 6 : 9)
 #define RPB FAST_TB_ROWS_PER_BEAT
 #define CPW 16                                              // path codes (4 b) per 64-bit word
@@ -289,11 +296,20 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
     // Per cycle each bank sees 1 write (set ph, committed from last cycle's s2) and 1 read (set s2 = 1 - ph, see the
     // walker reads below), so one 2-port URAM pair (2 x 72 b >= 128 b, 2 x SDEPTH <= 4096 deep) holds a bank:
     // 16 URAM per engine instead of 64 RAMB36.
-    static bw_t mem[SNBK][2 * SDEPTH];
-#pragma HLS array_partition variable = mem type = complete dim = 1
-#pragma HLS bind_storage variable = mem type = ram_s2p impl = uram latency = 2
-#pragma HLS dependence variable = mem type = inter false
-#pragma HLS dependence variable = mem type = intra false
+    // swg_v4_uh: banks 0..SWG_UH_NURAM-1 in URAM (memU), banks SWG_UH_NURAM..SNBK-1 in BRAM (memB). Both halves keep
+    // the merged-set layout and v4_un's read protocol (1 write set ph + 1 read set s2 per cycle, read latency 2); only
+    // the storage binding differs. A BRAM bank is 2 x SDEPTH x 128 b in simple dual port, latency 2 = BRAM output
+    // register. Default SNBK / 2: at PE 256, 4 banks x 2 URAM + 4 banks x 8 RAMB36 per engine.
+    static bw_t memU[SWG_UH_NU_SZ][2 * SDEPTH];
+#pragma HLS array_partition variable = memU type = complete dim = 1
+#pragma HLS bind_storage variable = memU type = ram_s2p impl = uram latency = 2
+#pragma HLS dependence variable = memU type = inter false
+#pragma HLS dependence variable = memU type = intra false
+    static bw_t memB[SWG_UH_NB_SZ][2 * SDEPTH];
+#pragma HLS array_partition variable = memB type = complete dim = 1
+#pragma HLS bind_storage variable = memB type = ram_s2p impl = bram latency = 2
+#pragma HLS dependence variable = memB type = inter false
+#pragma HLS dependence variable = memB type = intra false
 #ifndef __SYNTHESIS__
     static int wc[2][NSLOT];  // csim store-completeness: valid words stored per (stream, slot) since the pair's token
     static int elr[2][NSLOT]; // csim: Lr of the pair in (stream, slot), latched at its eop column
@@ -660,7 +676,9 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
         // swg_v4_fo: commit last cycle's pending word, then register this cycle's
         if (st.pwv[g])
         {
-            mem[g][((ap_uint<SL_LOG + 3>)st.pws[g] << (SL_LOG + 2)) | (ap_uint<SL_LOG + 3>)st.pwa[g]] = st.pww[g];
+            const ap_uint<SL_LOG + 3> wa = ((ap_uint<SL_LOG + 3>)st.pws[g] << (SL_LOG + 2)) | (ap_uint<SL_LOG + 3>)st.pwa[g];
+            if (g < SWG_UH_NURAM) memU[g][wa] = st.pww[g];
+            else memB[g - SWG_UH_NURAM][wa] = st.pww[g];
 #ifndef __SYNTHESIS__
             if (st.pwt[g] && g == 0) wc[(int)st.pws[g]][st.pwp[g]] = 0;
             wc[(int)st.pws[g]][st.pwp[g]]++;
@@ -823,7 +841,7 @@ static bool FillIter(FillSt &st, hls::stream<scmd_t> &cmd, hls::stream<sw_t> (&q
             for (int g = 0; g < SNBK; g++)
             {
 #pragma HLS unroll
-                bk[g] = mem[g][ad];
+                bk[g] = (g < SWG_UH_NURAM) ? memU[g][ad] : memB[g - SWG_UH_NURAM][ad];
             }
             const ap_uint<5> h = rq.g; // window index: bank h / (SG / SWG_WR), part h % (SG / SWG_WR)
             spkt_t p;
