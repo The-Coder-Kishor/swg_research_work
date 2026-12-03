@@ -73,3 +73,7 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   out/hbp/swg_v4_qc_pe256_nb4_nk4_L256_impx_run_ctrl). This bench re-places and re-routes the kernel inside the
   routed impx DCP with the impx settings; its number is higher than the v++ result (271.1) and is only the
   baseline for the hbp (146082) and hbp+pblock (146099) arms.
+  Caveat found on inspection: the bench run is not a deployable implementation. Overall WNS −0.270 / WHS −0.320
+  (2,015 hold failures) sit in shell clocks (dma_ip_axi_aclk, pipe_clk, GTY TXOUTCLK, PCIe user clock), which v++
+  closes. So the bench's 295.3 MHz is optimistic against v++ (271.1 MHz for the same netlist and settings), and it
+  only ranks the arms against each other. A winning arm still has to go through the v++ relink (146044) and the card.
