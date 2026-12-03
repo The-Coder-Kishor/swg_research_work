@@ -19,3 +19,4 @@
 - OOC NB4 145787: pending.
 - OOC 145787 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145940** (out/ooc/swg_v4_wp_nb4_v2.6), running.
 - OOC 145940 (VCLK 2.6): 26.64k LUT/engine, **378 MHz** (WNS −0.049, 48 failing): +1.6 % on v4_qr's 372, inside the ~3 % noise; the walker no longer appears in the worst paths. Ported together with v4_nw.
+- Ported onto v4_qc: see designs/swg_v4_qx (RUNS.md thread J).

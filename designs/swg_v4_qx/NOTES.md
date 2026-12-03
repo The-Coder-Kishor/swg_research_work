@@ -1,0 +1,9 @@
+# swg_v4_qx: v4_qc + v4_nw + v4_wp + v4_pw (all OOC winners combined)
+v4_nw 383 MHz (-10.6 % LUT), v4_wp 378 MHz, v4_pw 376 MHz in OOC vs v4_qr 362-372 (v4_it 360 and the HLS clock
+targets were not winners). Applied the three v4_qr -> v4_x diffs to v4_qc. v4_nw and v4_pw applied by patch; two
+v4_wp hunks conflicted only on context lines changed by v4_nw (the window restart `w.nv = 0` and the `up` / `left` /
+`nvc` / `got` / `ain` declarations) and were applied by hand with the same edit. csim list copied from v4_qc.
+- Why combine: wp and pw are inside OOC noise alone; each targets a different chip net (w_phase fan-out 1,007, the
+  merged pws register driving all 64 store BRAM enables), so on chip they can add up. v4_qn is the control.
+- csim 146022, cosim 146023, OOC 146024 (out/ooc/swg_v4_qx_nb4_v2.6). Chip build 146026 (afterok csim + cosim,
+  SAVE_DCP=1) -> run/build_rw_card.sh (logs/pipe_swg_v4_qx.log) -> RapidWright -> card.

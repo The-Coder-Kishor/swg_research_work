@@ -125,6 +125,22 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 **Threads D-G next stage:** each one that helps in OOC is ported onto v4_qc. Those that help are combined into one
 design, then go to the chip build and card.
 
+## Thread J: port the OOC winners onto v4_qc → v4_qn, v4_qx. Lever C (+ E)
+- **Change:** v4_qn = v4_qc + D (1-bank windows). v4_qx = v4_qc + D + F (walker phase) + G (per-bank pws).
+  E (in_tok split) and C (HLS clock targets) gave nothing in OOC and are left out.
+- **Mechanism:** the credit FIFO fixed the chip's worst path. These changes shorten the next ones: D makes the
+  walker and FIFO half as wide (−2.8k LUT/engine), F removes the 1,007-load w_phase net, G gives each store bank its
+  own write-set register. v4_qn vs v4_qx shows whether F + G add anything on the chip.
+
+| stage | v4_qn job | v4_qx job | what | result |
+|---|---|---|---|---|
+| 1 | 146019 | 146022 | csim, bit-exact vs swg_ref.py, mutants | RUNNING |
+| 2 | 146020 | 146023 | cosim (RTL) | RUNNING |
+| 3 | 146021 | 146024 | OOC CU timing / LUT | RUNNING |
+| 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | PENDING |
+| 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | WAITING |
+- notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
+
 ## Thread H: hard-block placement, RapidLayout method (tools/hbp). Lever C
 - **Change:** fix each fill engine's 64 BRAMs + 128 DSPs into a compact region of its die (recursive bisection; inside
   each engine, Vivado's relative arrangement is kept via optimal assignment). Vivado places everything else.
