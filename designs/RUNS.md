@@ -1,59 +1,165 @@
-# Run registry
+# Run registry (by experiment thread)
 
-One row per slurm job or pipeline. Each run also has an entry in its experiment's own notes (column **notes**).
-Status: RUNNING / DONE (result) / LOST (quota) / FAILED / CANCELLED. Update the row when a run finishes.
+Every slurm job or pipeline appears once here and also in its experiment's own notes (**notes** line of each thread).
+Within a thread, stages are listed in order; `→` means "next stage of", `⟲` means "rerun of" (same inputs).
+Status: RUNNING / WAITING / DONE (result) / LOST (quota, 2026-12-03) / FAILED / CANCELLED.
 
-Current best: **v4_qc on the U50, 262.6 MHz, 1,043.8 GCUPS, EXACT** (build 145705, card run 2026-12-03).
+## How a change turns into GCUPS
+Kernel GCUPS = engines × 256 PEs × chip clock × fill efficiency (0.972) / 1000, on full 256×256 pairs.
+So a run can improve the value only through one of three levers:
+- **Clock (C):** a shorter worst path raises the chip clock that Vivado's auto-scaling settles on. GCUPS scales 1:1
+  with it. OOC Fmax predicts it: chip ≈ 0.64 × OOC for v4_qr, 0.73 for v4_qc.
+- **Engines (E):** fewer LUTs, BRAMs or DSPs per engine let more engines fit. GCUPS scales 1:1 with engine count.
+  Today BRAM caps us at 16 engines, so LUT savings pay off only once the pointer store also shrinks.
+- **Efficiency (F):** fewer stall cycles. Measured by the csim cycle model (`slot_probe`, "rounds"; lower is better).
 
-## Chip builds and relinks
-| job | build name | what | output | notes | status |
-|---|---|---|---|---|---|
-| 145360 | swg_v4_qr_pe256_nb4_nk4_L256_v251u | v4_qr chip build | dist/…v251u, results/card/…v251u | swg_v4_qr/NOTES.md | DONE: 237.3 MHz, 944.6 GCUPS EXACT |
-| 145705 | swg_v4_qc_pe256_nb4_nk4_L256_v251u | v4_qc chip build (credit words FIFO) | dist/…, results/card/… | swg_v4_qc/NOTES.md | DONE: 262.6 MHz, **1,043.8 GCUPS EXACT** (salvaged after quota) |
-| 145761 | swg_v4_qr_pe256_nb4_nk4_L256_impx | v4_qr XO relink, AggressiveExplore phys_opt/route/post-route | — | swg_v4_qr/NOTES.md | LOST (died in route, quota) |
-| 145762 | swg_v4_qr_pe256_nb4_nk4_L256_pend | mis-submission (PLACE override ignored) | — | swg_v4_qr/NOTES.md | CANCELLED |
-| 145763 | swg_v4_qr_pe256_nb4_nk4_L256_pend | v4_qr XO relink, place ExtraNetDelay_high | — | swg_v4_qr/NOTES.md | CANCELLED (hung after quota; routed ~242 MHz) |
-| 145942 | swg_v4_qr_pe256_nb4_nk4_L256_impx | rerun of 145761 | builds/…impx → card | swg_v4_qr/NOTES.md | RUNNING |
-| 145950 | swg_v4_qc_pe256_nb4_nk4_L256_impx | v4_qc XO relink, AggressiveExplore; routed.dcp feeds hbp chain | builds/…impx → card | swg_v4_qc/NOTES.md | RUNNING |
-| (chain) | swg_v4_qc_pe256_nb4_nk4_L256_hbp | v4_qc XO relink with hard-block placement (FLOORPLAN=hbp) | builds/…hbp → card | tools/hbp/NOTES.md | WAITING for 145950 |
+**Current best:** v4_qc on the U50 at 262.6 MHz, **1,043.8 GCUPS, EXACT** (thread A).
+That's +10.5 % over the v4_qr baseline, 944.6 GCUPS at 237.3 MHz (thread 0).
 
-## OOC (single CU, NB4 unless noted)
-| job | output dir (out/ooc/) | what | notes | status |
-|---|---|---|---|---|
-| 145682 | swg_v4_qc_nb4_v2.6 | v4_qc | swg_v4_qc/NOTES.md | DONE: 360 MHz, 27.26k LUT/engine |
-| 145764 → **145935** | swg_v4_qc_nb4_v2.7 | v4_qc second sample (noise) | swg_v4_qc/NOTES.md | LOST → RUNNING |
-| 145765 → **145936** | swg_v4_qr_nb4_v2.6_h350 | v4_qr, HLS clock 350 MHz | swg_v4_qr/NOTES.md | LOST → RUNNING |
-| 145766 → **145937** | swg_v4_qr_nb4_v2.6_h400 | v4_qr, HLS clock 400 MHz | swg_v4_qr/NOTES.md | LOST → RUNNING |
-| 145776 → **145938** | swg_v4_nw_nb4_v2.6 | v4_nw: 32-row walker windows (A3) | swg_v4_nw/NOTES.md | LOST → RUNNING |
-| 145782 → **145939** | swg_v4_it_nb4_v2.6 | v4_it: in_tok split per 32-PE group | swg_v4_it/NOTES.md | LOST → RUNNING |
-| 145787 → **145940** | swg_v4_wp_nb4_v2.6 | v4_wp: walker phase fan-out (C3) | swg_v4_wp/NOTES.md | LOST → RUNNING |
-| 145793 → **145941** | swg_v4_pw_nb4_v2.6 | v4_pw: st_pws as 8 per-bank registers | swg_v4_pw/NOTES.md | LOST → RUNNING |
+---
 
-## csim / cosim / cycle-model (all on v4_qr base)
-| design | csim | cosim | slot_probe | status |
-|---|---|---|---|---|
-| v4_qc | 145680 | 145681 | — | PASS / PASS |
-| v4_nw | 145772 | 145775 (+ duplicate 145781) | 145770 (WR32), 145771 (WR16) | PASS / PASS; rounds +0.02-0.04 % |
-| v4_it | 145773 | 145774 | — | PASS / PASS |
-| v4_wp | 145778 (rejected try: 145768) | 145779 (rejected try: 145769) | — | PASS / PASS |
-| v4_pw | 145784 | 145785 | — | PASS / PASS |
+## Thread 0: v4_qr baseline (reference for everything below)
+Change: the existing design, 16 engines × 256 PEs; it went to the chip build without modification.
+- 145360 chip build → card run node08 → **237.3 MHz, 944.6 GCUPS, EXACT**. OOC 144150: 372 MHz, 26.53k LUT/engine
+  (⟲ 145620 at VCLK 2.7: 362 MHz, so the run-to-run noise is about 3 %).
+- notes: designs/swg_v4_qr/NOTES.md
 
-## Placement experiments
-| job | what | output | notes | status |
-|---|---|---|---|---|
-| 145956 | hbp export of v4_qc OOC CU | out/hbp/ooc_qc | tools/hbp/NOTES.md | DONE: 0 cascades |
-| 145957 | hbp OOC A/B: control (Vivado only) | out/hbp/ooc_qc_run_ctrl | tools/hbp/NOTES.md | RUNNING |
-| 145958 | hbp OOC A/B: hard-block placement | out/hbp/ooc_qc_run_hbp | tools/hbp/NOTES.md | RUNNING |
-| 145963, 145964 | DREAMPlaceFPGA: RapidWright conversion of the CU; build | tools/dreamplace/ | tools/dreamplace/NOTES.md | RUNNING (agent) |
+## Thread A: credit-based words FIFO (PLAN C2) → v4_qc. Lever C. **KEPT, new best**
+- **Change:** the fill tracks credits for the walker FIFO (8 at power-on; the walker returns one credit per packet
+  consumed) instead of reading the FIFO's `full_n`.
+- **Mechanism:** on the v4_qr chip, the worst path (−0.881 ns at 300 MHz) ran from `full_n` over a long route into the
+  fill's column counter. Credits are local registers, so that path disappears. Cost: +0.7k LUT/engine.
 
-## Card runs (node08 U50 0000:02:00.1)
-| build | log | status |
+| stage | job | what it adds | result |
+|---|---|---|---|
+| 1 | 145680 | csim, bit-exact vs swg_ref.py, mutants | PASS (46 runs) |
+| 2 → 1 | 145681 | cosim (RTL) | PASS |
+| 3 → 2 | 145682 | OOC CU timing / LUT | 360 MHz, 27.26k LUT/engine. Within noise of v4_qr (OOC can't see the chip-only route) |
+| 3b ⟲ 3 | 145764 LOST ⟲ **145935** | second OOC sample at VCLK 2.7 (noise) | RUNNING |
+| 4 → 3 | 145705 | chip build | link done: **262.6 MHz** (+10.7 %); wrapper died on the quota |
+| 5 → 4 | 145934 | salvage: copy and bundle the finished link (run/salvage_link.sh) | DONE |
+| 6 → 5 | card run (2nd try; 1st was killed with my shell after the kernel reps) | U50 throughput + exactness | **1,043.8 GCUPS EXACT** |
+| 7 → 4 | **145950** | relink of the same XO, AggressiveExplore phys_opt / route / post-route phys_opt (thread B settings on v4_qc) | RUNNING → card |
+| 8 → 7 | hbp chain | hard-block placement relink (thread H) | WAITING for 145950 |
+- notes: designs/swg_v4_qc/NOTES.md
+
+## Thread B: implementation settings only, same v4_qr XO (no design change). Lever C
+- **Mechanism:** more Vivado effort (AggressiveExplore physical optimisation and routing, plus a post-route physical
+  optimisation pass) or a pessimistic placement mode (ExtraNetDelay_high: assumes long wires are slower, so it keeps
+  logic tighter). A shorter worst path means a higher auto-scaled clock. No risk to exactness (same netlist).
+
+| stage | job | settings | result |
+|---|---|---|---|
+| B1 → thread 0 XO | 145761 LOST ⟲ **145942** | impx: AggressiveExplore ×3 | RUNNING → card |
+| B2 → thread 0 XO | 145762 CANCELLED (mis-submission: preset overrode the place directive; fixed with PLACE_OVERRIDE) ⟲ 145763 | pend: place ExtraNetDelay_high | routed WNS −0.806 ns @ 300 → ~242 MHz (+2 %); hung after quota, CANCELLED, not repeated |
+- Applied to v4_qc as A7 (145950). B1 tells whether the settings help on their own.
+- notes: designs/swg_v4_qr/NOTES.md ("relinks")
+
+## Thread C: tighter HLS scheduling clock (v4_qr, OOC only). Lever C
+- **Mechanism:** HLS pipelines more deeply when told the clock is 350 / 400 MHz instead of 300. That gives shorter
+  logic per stage (higher Fmax), at some cost in FFs and LUTs. If OOC Fmax rises ≥ 5 % for acceptable LUTs, it's
+  worth a chip build.
+
+| job | HLS clock | output | result |
+|---|---|---|---|
+| 145765 LOST ⟲ **145936** | 350 MHz (HLS_PERIOD 2.857) | out/ooc/swg_v4_qr_nb4_v2.6_h350 | RUNNING |
+| 145766 LOST ⟲ **145937** | 400 MHz (HLS_PERIOD 2.5) | out/ooc/swg_v4_qr_nb4_v2.6_h400 | RUNNING |
+- notes: designs/swg_v4_qr/NOTES.md
+
+## Thread D: narrower walker windows (PLAN A3) → v4_nw. Lever E (+ C)
+- **Change:** a window packet carries 1 bank (32 rows, 128 b) instead of 2 banks (64 rows, 256 b). A walker step only
+  ever moves up or left, so rows below the current one are never needed.
+- **Mechanism:** each words FIFO (~650 LUT read mux) and the walker's window registers and shifter halve in width.
+  Expected −0.6 to −1k LUT/engine, and a smaller walker that is easier to time. Costs at most one extra re-request
+  per walk.
+
+| stage | job | what | result |
+|---|---|---|---|
+| 1 | 145770 / 145771 | cycle model, WR 32 / 16 rows | +0.02-0.04 % / +0.24-0.43 % rounds. WR32 chosen (WR16 +20 % if walkers slow down) |
+| 2 → 1 | 145772 | csim | PASS |
+| 3 → 2 | 145775 (dup 145781) | cosim | PASS |
+| 4 → 3 | 145776 LOST ⟲ **145938** | OOC: measures the LUT saving and clock | RUNNING |
+- notes: designs/swg_v4_nw/NOTES.md
+
+## Thread E: fill `in_tok` fan-out split → v4_it. Lever C
+- **Change:** the query-ring load enable comes from 8 distinct per-32-PE-group registers `qe[g]` instead of one
+  `in_tok` register. The load moved one cycle later, with cycle-for-cycle identical behaviour.
+- **Mechanism:** in_tok drove ~756 loads per engine, with the most routed wire of any net on the chip (~4,000-4,500
+  PIPs). Splitting it gives ~96 loads each, placed near their group, so a shorter net delay.
+
+| stage | job | result |
 |---|---|---|
-| swg_v4_qr_pe256_nb4_nk4_L256_v251u | results/card/…/card.log | EXACT, 944.6 GCUPS |
-| swg_v4_qc_pe256_nb4_nk4_L256_v251u | logs/card_swg_v4_qc_v251u.log (first try killed: …_killed.log) | EXACT, **1,043.8 GCUPS** |
+| 1 | 145773 csim | PASS |
+| 2 → 1 | 145774 cosim | PASS (II = 1) |
+| 3 → 2 | 145782 LOST ⟲ **145939** OOC | RUNNING |
+- notes: designs/swg_v4_it/NOTES.md
+
+## Thread F: walker `w_phase` fan-out (PLAN C3) → v4_wp. Lever C
+- **Change:** the window / accumulator updates moved out of the phase branch, so phase drives a few flags instead of
+  gating ~1,000 register enables.
+- **Mechanism:** a fan-out of 1,007 per walker was the largest kernel net on the chip, so cutting it shortens that
+  path. Risk: the HLS estimate for the walker loop got worse (6.24 vs 5.09 ns). OOC decides.
+
+| stage | job | result |
+|---|---|---|
+| 0 | 145768 / 145769 | first attempt: PASS, but HLS chained stream ops (7.04 ns). Rejected, reverted |
+| 1 → 0 | 145778 csim | PASS |
+| 2 → 1 | 145779 cosim | PASS (II = 1) |
+| 3 → 2 | 145787 LOST ⟲ **145940** OOC | RUNNING |
+- notes: designs/swg_v4_wp/NOTES.md
+
+## Thread G: store-phase `st_pws` per-bank split → v4_pw. Lever C
+- **Change:** `st.pws[g] = s2 | !rp2[top_g]`, which is harmless because it's read only when that bank writes. This
+  makes the 8 per-bank copies distinct functions, so HLS and Vivado can't merge them back into one register.
+- **Mechanism:** the single merged register selected the write set of all 64 store BRAMs. The worst OOC paths of
+  v4_qr and v4_qc start there. 8 local copies give shorter nets to each bank.
+
+| stage | job | result |
+|---|---|---|
+| 1 | 145784 csim | PASS |
+| 2 → 1 | 145785 cosim | PASS (II = 1); RTL shows 8 distinct registers |
+| 3 → 2 | 145793 LOST ⟲ **145941** OOC | RUNNING |
+- notes: designs/swg_v4_pw/NOTES.md
+
+**Threads D-G next stage:** each one that helps in OOC is ported onto v4_qc. Those that help are combined into one
+design, then go to the chip build and card.
+
+## Thread H: hard-block placement, RapidLayout method (tools/hbp). Lever C
+- **Change:** fix each fill engine's 64 BRAMs + 128 DSPs into a compact region of its die (recursive bisection; inside
+  each engine, Vivado's relative arrangement is kept via optimal assignment). Vivado places everything else.
+- **Mechanism:** RapidWright found single engines spread over up to 13 clock regions. That's the long wires that make
+  the chip clock only 0.64-0.73 of OOC. Compact engines mean shorter nets and a higher clock. Logic is unchanged, so
+  results stay exact.
+
+| stage | job | what | result |
+|---|---|---|---|
+| 1 | 145956 | export hard blocks + sites (v4_qc OOC CU) | 0 cascades. Span 7-11 → 5-8 clock regions per engine |
+| 2a → 1 | **145957** | OOC A/B: control (Vivado only) | RUNNING |
+| 2b → 1 | **145958** | OOC A/B: with hard-block placement | RUNNING |
+| 3 → A7 (145950 routed.dcp) | chain | chip export + placer for both dies | WAITING |
+| 4 → 3 | chain | chip test bench control vs hbp | WAITING |
+| 5 → 3 | chain | relink v4_qc XO with FLOORPLAN=hbp → card | WAITING |
+- notes: tools/hbp/NOTES.md
+
+## Thread I: DREAMPlaceFPGA (analytical placer, via RapidWright). Lever C
+- **Mechanism:** a global analytical (GPU-capable) placement of the whole CU instead of Vivado's. Useful only if its
+  placement routes to a better WNS than Vivado's own.
+- 145964 build DREAMPlaceFPGA; 145963 convert the v4_qc OOC CU through RapidWright. Both RUNNING (agent). Next stage:
+  place, convert back, Vivado route and time vs a control.
+- notes: tools/dreamplace/NOTES.md
+
+---
+
+## Earlier threads (closed)
+- **Pointer store in URAM (M2) → v4_ur** (lever E: frees BRAM for >16 engines): it.1-4 OOC, ⟲ 145621 at VCLK 2.7;
+  cycle model 145573 (+0.5-0.8 % rounds). Exact, but −6 to −9 % OOC clock → **parked** until engines are small
+  enough for >17 to fit. notes: designs/swg_v4_ur/NOTES.md
+- **Per-CU pblocks (C1):** survey 145569, dry run 145561, relink 145562 → FAILED DRC (BRAM 99 % used; halves hold
+  168/180 < 256 RAMB36). Its successor is thread H (hard blocks instead of rectangles).
+- **Fill LUT breakdown (A1) → v4_qprobe** (decides which LUT cuts can pay, lever E): probes 145636 / 145640-145643
+  (base / nocarry / notb / nosp), 145683 (nohold), 145684 (noq). Carry 0.6k, pointers 1.9k, s' 2.5k, hold 0.2k,
+  query rings 0.3k; the V/U/X/Y core is ~13.3k (~52 LUT/PE). notes: designs/swg_v4_qprobe/NOTES.md
 
 ## Housekeeping
-| job | what | status |
-|---|---|---|
-| 145934 | salvage v4_qc bundle on node06 (run/salvage_link.sh) | DONE |
-| 145943-145947 | delete stale build scratch on node03/06/07 | 145944/145945/145946 DONE, 145943/145947 PENDING |
+- 145934 salvage of the v4_qc bundle (thread A stage 5).
+- 145943-145947: delete stale build scratch on node03/06/07 (145944-145946 DONE; 145943, 145947 PENDING).
