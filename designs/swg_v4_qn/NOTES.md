@@ -8,3 +8,8 @@ applied; the credit code and the window width are independent). csim list copied
   SAVE_DCP=1) -> run/build_rw_card.sh (logs/pipe_swg_v4_qn.log) -> RapidWright -> card.
 - csim **CSIM_PASS (46 runs)**, mutants caught; cosim **COSIM_PASS** (PE64 mix n50). Chip build running.
 - OOC 146021: CU 95.0k LUT = **23.76k/engine**, **379 MHz** (v4_qc 360 / 364). Chip build 146025 running.
+
+## Chip + card (2026-12-04)
+- Chip build 146025: auto-scaled to **251.6 MHz** (v4_qc 262.6). Card (pipe_swg_v4_qn.log): tput **1,004.0 GCUPS EXACT**,
+  all correctness sets EXACT. Slower than v4_qc on the chip despite +4 % OOC: the 1-bank window alone does not
+  survive placement noise. Dropped; v4_qx (same + wp + pw) is the keeper.

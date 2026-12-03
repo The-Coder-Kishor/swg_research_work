@@ -14,7 +14,7 @@ So a run can improve the value only through one of three levers:
   Today BRAM caps us at 16 engines, so LUT savings pay off only once the pointer store also shrinks.
 - **Efficiency (F):** fewer stall cycles. Measured by the csim cycle model (`slot_probe`, "rounds"; lower is better).
 
-**Current best:** v4_qc on the U50 at 262.6 MHz, **1,043.8 GCUPS, EXACT** (thread A).
+**Current best:** v4_qx on the U50 at 273.3 MHz, **1,082.8 GCUPS, EXACT** (thread J; was v4_qc 1,043.8, thread A).
 That's +10.5 % over the v4_qr baseline, 944.6 GCUPS at 237.3 MHz (thread 0).
 
 ---
@@ -137,8 +137,8 @@ design, then go to the chip build and card.
 | 1 | 146019 | 146022 | csim, bit-exact vs swg_ref.py, mutants | PASS / PASS (46 runs each) |
 | 2 | 146020 | 146023 | cosim (RTL) | PASS / PASS |
 | 3 | 146021 | 146024 | OOC CU timing / LUT | qn **379 MHz**, 23.76k LUT/eng; qx 359 MHz, 23.91k (wp + pw add nothing in OOC) |
-| 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | RUNNING |
-| 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | WAITING |
+| 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | qn **251.6 MHz** (below qc 262.6); qx **273.3 MHz** |
+| 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | qn 1,004.0 GCUPS EXACT (−3.8 %, dropped); **qx 1,082.8 GCUPS EXACT, new best (+3.7 %)**, all 5 sets exact, no firewall trip |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
 
 ## Thread K: pointer store out of BRAM (URAM) → v4_ur, v4_un, v4_uh. Lever C + E
@@ -156,7 +156,7 @@ design, then go to the chip build and card.
 | 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | RUNNING |
 | 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS, cosim PASS; OOC RUNNING |
 | 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | RUNNING |
-| 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9 | RUNNING |
+| 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9. 146100 FAILED at link: 9 CUs need more than the 33 HBM switch ports (`/hmss_0`) | FAILED, config dead |
 | 5b → 3 | **146101** | v4_un20, 20 engines (NB4 × NK5) → card | RUNNING |
 | 6 → 3 | 146056 / 146057 / 146058 | v4_uh half-URAM store (SWG_UH_NURAM = SNBK/2): csim / cosim / OOC | DONE: CSIM_PASS (46), COSIM_PASS; OOC 360 MHz, 25.32k LUT/engine, 28 RAMB36 + 4 RAMB18 + 8 URAM/engine |
 - notes: designs/swg_v4_ur/NOTES.md, designs/swg_v4_un/NOTES.md, designs/swg_v4_uh/NOTES.md

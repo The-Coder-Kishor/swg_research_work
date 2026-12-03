@@ -10,3 +10,6 @@
   146040 v4_un (16 engines, swg_v4_un_pe256_nb4_nk4_L256); 146041 v4_un18 (18 engines = 6 per CU x 3 CUs,
   swg_v4_un_pe256_nb6_nk3_L256). (146037 / 146038 cancelled: submitted with a stale BUILD_NAME from my shell.)
 - cosim 146034 **COSIM_PASS**. 146041 (NB6 NK3) FAILED at compile: FAST_TBOUT=3 static_assert needs N_BLOCKS a power of two. 18 engines rebuilt as NB2 x NK9: **146100** (swg_v4_un_pe256_nb2_nk9_L256); 20 engines NB4 x NK5: **146101** (swg_v4_un_pe256_nb4_nk5_L256). Both -> card.
+- v4_un18 (NB2 × NK9) 146100: link FAILED, "run out of port connections on /hmss_0. All 33 connections are used".
+  9 CUs × their m_axi ports exceed the U50 HBM switch. 18 engines would need NB ≥ 4 per CU (not a power of two at 18);
+  config dropped. v4_un20 (NB4 × NK5) 146101 still running.

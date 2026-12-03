@@ -1,0 +1,9 @@
+[card] 2026-12-04T01:44:24+05:30 swg_v4_qn_pe256_nb4_nk4_L256 on node08 U50 0000:02:00.1
+[card] host node08 XRT /home/XRT/opt/xilinx/xrt  U50 0000:02:00.1
+== swg_v4_qn_pe256_nb4_nk4_L256  (DESIGN=swg_v4_qn engines=16 PE=256 L=256)  card 0000:02:00.1  pen [2 -3 -2 -1]
+correct_mix    EXACT         9,755,117 aln/s     639.3 GCUPS  0.639 TCUPS
+correct_adv    EXACT         8,509,161 aln/s     557.7 GCUPS  0.558 TCUPS
+correct_edge   EXACT           182,398 aln/s      12.0 GCUPS  0.012 TCUPS
+correct_affedge EXACT         4,161,655 aln/s     272.7 GCUPS  0.273 TCUPS
+tput           EXACT        15,319,213 aln/s    1004.0 GCUPS  1.004 TCUPS
+results: /home/adithya.kishor/swg_research_work/results/card/swg_v4_qn_pe256_nb4_nk4_L256/run/*.json   headline = tput (full-length 256x256 pairs, kernel time, fill + traceback)

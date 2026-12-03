@@ -9,3 +9,11 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
   SAVE_DCP=1) -> run/build_rw_card.sh (logs/pipe_swg_v4_qx.log) -> RapidWright -> card.
 - csim **CSIM_PASS (46 runs)**, mutants caught; cosim **COSIM_PASS** (PE64 mix n50). Chip build running.
 - OOC 146024: CU 95.6k LUT = 23.91k/engine, **359 MHz** (v4_qn 379): wp + pw add nothing in OOC (noise ~3 %; chip build 146026 decides).
+
+## Chip + card (2026-12-04): NEW BEST
+- Chip build 146026: auto-scaled to **273.3 MHz** (+4.1 % over v4_qc 262.6).
+- Card (pipe_swg_v4_qx.log, results/card/swg_v4_qx_pe256_nb4_nk4_L256/): tput **1,082.8 GCUPS EXACT** (+3.7 %);
+  correct_mix / adv / edge / affedge all EXACT; end-to-end step completed, no firewall trip.
+- OOC had qx (359) below qn (379), but on the chip qx wins by 21.7 MHz: the walker-phase (F) and per-bank pws (G)
+  fan-out splits pay off only once engines are spread over many clock regions, as predicted.
+- Next: relink qx with the impx / AltSpreadLogic_high settings.
