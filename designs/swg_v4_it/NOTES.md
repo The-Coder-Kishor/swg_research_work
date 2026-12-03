@@ -20,3 +20,4 @@
   HLS 200-887 words-FIFO warnings as v4_qr's cosim log).
 - OOC NB4 145782 submitted (pending).
 - OOC 145782 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145939** (out/ooc/swg_v4_it_nb4_v2.6), running.
+- OOC 145939 (VCLK 2.6): 26.80k LUT/engine, **360 MHz** (WNS −0.178, 274 failing): no gain vs v4_qr (362-372). The worst paths now start at replicated pipeline enables (ap_enable_reg_pp0_iter2_rep). CLOSED, not ported.

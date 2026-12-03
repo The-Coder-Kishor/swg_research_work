@@ -17,3 +17,4 @@
   group's rp2 register (2840, 2872, ..., 3064 = PE 31, 63, ..., 255), and each used only in its own bank's two store
   predicates (pwv & pws == 0 / == 1). Before: one st_pws_reg_39860 for all banks. s2 itself now fans out to just 8 ORs.
 - OOC 145793 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145941** (out/ooc/swg_v4_pw_nb4_v2.6), running.
+- OOC 145941 (VCLK 2.6): 26.54k LUT/engine, **376 MHz** (WNS −0.062, 17 failing): small gain inside noise; pws is no longer the worst start point. Ported together with v4_nw.

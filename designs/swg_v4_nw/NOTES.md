@@ -19,3 +19,4 @@ It restarts on a move up from rr == 0 (v4_qr: rr == 1 of 64). sreq_t.g is a 5-bi
 - cosim 145775 and OOC 145776 submitted by parent in parallel with csim 145772 (OOC result counts only if csim + cosim pass).
 - cosim 145775: COSIM_PASS (PE64 mix n50). OOC 145776 pending.
 - OOC 145776 lost to the /home quota incident (reports 0 bytes). Rerun **OOC 145938** (out/ooc/swg_v4_nw_nb4_v2.6), running.
+- OOC 145938 (VCLK 2.6): CU 94.9k LUT = **23.72k/engine (−2.8k, −10.6 % vs v4_qr 26.53k)**, walker 1.58k → 0.82k; **383 MHz** (WNS −0.012, 2 failing endpoints; v4_qr 362-372). Worst path now st_alive (fill), not the walker. Best OOC result so far → port onto v4_qc.

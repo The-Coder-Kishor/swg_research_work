@@ -64,3 +64,4 @@ csim list = v4_dsfo's (copy).
   -> RapidWright -> card. Its routed.dcp also feeds the hard-block placement chain (tools/hbp/NOTES.md).
 - **Relink hbp** (hard-block placement, FLOORPLAN=hbp): queued by run/hbp_chain.sh after 145950 (build
   swg_v4_qc_pe256_nb4_nk4_L256_hbp; logs/hbp_chain_swg_v4_qc_hbp.log).
+- OOC 145935 (VCLK 2.7): 27.23k LUT/engine, **364 MHz** (WNS −0.046). With 145682 (360): v4_qc ≈ v4_qr in OOC; its gain is chip-only.

@@ -40,3 +40,4 @@ csim list = v4_dsfo's (copy).
   cancelled): routed WNS -0.806 @ 300 -> ~242 MHz (+2 % on 237.3), then hung 8 h after the quota hit; cancelled, not repeated.
 - OOC with the HLS clock at 350 MHz (HLS_PERIOD=2.857, OOC_TAG=h350) and 400 MHz (2.5, h400): 145765 / 145766 lost to
   the quota; reruns **145936** (out/ooc/swg_v4_qr_nb4_v2.6_h350) and **145937** (..._h400), running.
+- HLS clock OOCs: h350 145936 **366 MHz** (26.97k LUT/eng), h400 145937 **368 MHz** (27.23k). No gain over 362-372; worst path st_alive is a loop-carried recurrence HLS can't split. CLOSED.

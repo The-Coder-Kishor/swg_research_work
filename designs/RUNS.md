@@ -36,7 +36,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 | 1 | 145680 | csim, bit-exact vs swg_ref.py, mutants | PASS (46 runs) |
 | 2 → 1 | 145681 | cosim (RTL) | PASS |
 | 3 → 2 | 145682 | OOC CU timing / LUT | 360 MHz, 27.26k LUT/engine. Within noise of v4_qr (OOC can't see the chip-only route) |
-| 3b ⟲ 3 | 145764 LOST ⟲ **145935** | second OOC sample at VCLK 2.7 (noise) | RUNNING |
+| 3b ⟲ 3 | 145764 LOST ⟲ **145935** | second OOC sample at VCLK 2.7 (noise) | 364 MHz (WNS −0.046), 27.23k LUT/engine. Two samples 360 / 364: v4_qc ≈ v4_qr in OOC, as expected |
 | 4 → 3 | 145705 | chip build | link done: **262.6 MHz** (+10.7 %); wrapper died on the quota |
 | 5 → 4 | 145934 | salvage: copy and bundle the finished link (run/salvage_link.sh) | DONE |
 | 6 → 5 | card run (2nd try; 1st was killed with my shell after the kernel reps) | U50 throughput + exactness | **1,043.8 GCUPS EXACT** |
@@ -63,8 +63,8 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 
 | job | HLS clock | output | result |
 |---|---|---|---|
-| 145765 LOST ⟲ **145936** | 350 MHz (HLS_PERIOD 2.857) | out/ooc/swg_v4_qr_nb4_v2.6_h350 | RUNNING |
-| 145766 LOST ⟲ **145937** | 400 MHz (HLS_PERIOD 2.5) | out/ooc/swg_v4_qr_nb4_v2.6_h400 | RUNNING |
+| 145765 LOST ⟲ **145936** | 350 MHz (HLS_PERIOD 2.857) | out/ooc/swg_v4_qr_nb4_v2.6_h350 | 366 MHz, 26.97k LUT/engine. No gain (v4_qr 362-372). CLOSED |
+| 145766 LOST ⟲ **145937** | 400 MHz (HLS_PERIOD 2.5) | out/ooc/swg_v4_qr_nb4_v2.6_h400 | 368 MHz, 27.23k LUT/engine. No gain; worst path is the loop-carried `st_alive` recurrence, which HLS can't split. CLOSED |
 - notes: designs/swg_v4_qr/NOTES.md
 
 ## Thread D: narrower walker windows (PLAN A3) → v4_nw. Lever E (+ C)
@@ -79,7 +79,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 | 1 | 145770 / 145771 | cycle model, WR 32 / 16 rows | +0.02-0.04 % / +0.24-0.43 % rounds. WR32 chosen (WR16 +20 % if walkers slow down) |
 | 2 → 1 | 145772 | csim | PASS |
 | 3 → 2 | 145775 (dup 145781) | cosim | PASS |
-| 4 → 3 | 145776 LOST ⟲ **145938** | OOC: measures the LUT saving and clock | RUNNING |
+| 4 → 3 | 145776 LOST ⟲ **145938** | OOC: measures the LUT saving and clock | **383 MHz** (WNS −0.012, 2 failing), **23.72k LUT/engine (−2.8k, −10.6 %)**; walker 1.58k → 0.82k LUT. WIN → port to v4_qc |
 - notes: designs/swg_v4_nw/NOTES.md
 
 ## Thread E: fill `in_tok` fan-out split → v4_it. Lever C
@@ -92,7 +92,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 |---|---|---|
 | 1 | 145773 csim | PASS |
 | 2 → 1 | 145774 cosim | PASS (II = 1) |
-| 3 → 2 | 145782 LOST ⟲ **145939** OOC | RUNNING |
+| 3 → 2 | 145782 LOST ⟲ **145939** OOC | 360 MHz (WNS −0.178), 26.80k LUT/engine. No gain (below v4_qr 362-372): the extra pipeline-enable replicas became the worst path. CLOSED |
 - notes: designs/swg_v4_it/NOTES.md
 
 ## Thread F: walker `w_phase` fan-out (PLAN C3) → v4_wp. Lever C
@@ -106,7 +106,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 | 0 | 145768 / 145769 | first attempt: PASS, but HLS chained stream ops (7.04 ns). Rejected, reverted |
 | 1 → 0 | 145778 csim | PASS |
 | 2 → 1 | 145779 cosim | PASS (II = 1) |
-| 3 → 2 | 145787 LOST ⟲ **145940** OOC | RUNNING |
+| 3 → 2 | 145787 LOST ⟲ **145940** OOC | 378 MHz (WNS −0.049), 26.64k LUT/engine. Small gain (+1.6 % on 372, inside noise); walker no longer the worst path. Port with D |
 - notes: designs/swg_v4_wp/NOTES.md
 
 ## Thread G: store-phase `st_pws` per-bank split → v4_pw. Lever C
@@ -119,7 +119,7 @@ Change: the existing design, 16 engines × 256 PEs; it went to the chip build wi
 |---|---|---|
 | 1 | 145784 csim | PASS |
 | 2 → 1 | 145785 cosim | PASS (II = 1); RTL shows 8 distinct registers |
-| 3 → 2 | 145793 LOST ⟲ **145941** OOC | RUNNING |
+| 3 → 2 | 145793 LOST ⟲ **145941** OOC | 376 MHz (WNS −0.062, 17 failing), 26.54k LUT/engine. Small gain (inside noise); `pws` no longer the worst start point. Port with D |
 - notes: designs/swg_v4_pw/NOTES.md
 
 **Threads D-G next stage:** each one that helps in OOC is ported onto v4_qc. Those that help are combined into one
