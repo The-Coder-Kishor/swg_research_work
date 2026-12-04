@@ -92,3 +92,9 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
   state problem (MSI-X after a hot reset), fixed by a driver reload or a node power cycle, both root-only.
 - This may also bear on the earlier crashes (every one surfaced as a failed BO sync), but those happened before any
   reset, so it does not by itself explain them.
+- Retries, same day: vadd at 16 M elements (logs/vadd_try2.log) and at 1,024 elements, one 4 KB descriptor
+  (logs/vadd_try3_n1024.log). Both fail the same way:
+  - the H2C status is 0x6 (completed) and completed_desc_count matches the transfer;
+  - channel_int_pending = 1, then "Wait for request timed out".
+  No driver reload or reboot had happened (node08 uptime 2 d 18 h, xocl / xclmgmt still loaded since boot). The
+  fault does not depend on transfer size: every DMA completion interrupt is lost.
