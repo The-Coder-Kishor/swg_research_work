@@ -229,3 +229,9 @@ design, then go to the chip build and card.
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).
 - 145943-145947: delete stale build scratch on node03/06/07 (145944-145946 DONE; 145943, 145947 PENDING).
+
+## Board check after the U50 power/thermal shutdown (2026-12-04)
+- Board reset by an admin around 05:40 UTC: firewall GOOD, FPGA 33 °C, 11.7 W idle.
+| job | what | result |
+|---|---|---|
+| **146140** | tools/vadd: minimal vector add (1 CU, HBM[0..2]) build, then run on the U50 (tools/vadd/run.sh) with power / temperature / firewall before and after | RUNNING |
