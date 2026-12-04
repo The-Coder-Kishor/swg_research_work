@@ -29,7 +29,7 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
 ## The most consistent explanation: the card's power/clock protection fires under full load
 1. **What a clock shutdown stops:** the card management controller (CMC) stops the ULP clocks when power or
    temperature crosses its critical limit. In this shell the HBM clock generator (clkwiz_hbm) sits inside the same
-   ulp_ucs clock block as the kernel clocks. With hbm_aclk stopped, a host DMA into HBM gets no write response,
+   ulp_ucs clock block as the kernel clocks (seen in the power report hierarchy). If the shutdown also gates it (not yet confirmed from AMD docs), then with hbm_aclk stopped a host DMA into HBM gets no write response,
    which is exactly the DATA_H2C BRESP/RID firewall error of the impx crash. With the kernel clock stopped, all CUs
    stall together, which is the hbp crash. Then xclmgmt's 5 s health check marks the card for reset: the host's
    mapped buffers die (SIGBUS, sync errors).
