@@ -98,3 +98,15 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
 - Test after reset (scratchpad hbmtest2.sh, logs/card_after_reset_<build>.log): (1) v4_qx rerun = card health check,
   (2) hbp xclbin with hbm_aclk patched 450 → 400 MHz in CLOCK_FREQ_TOPOLOGY (xclbinutil --replace-section;
   dist/swg_v4_qc_pe256_nb4_nk4_L256_hbp_hbm400.tar.gz; lowering a clock is timing-safe), (3) hbp unchanged, try 3.
+- **Root cause found (node08 dmesg, xclmgmt 0000:02:00.0):** repeated "clock_wiz_status_check: **Critical temperature
+  or power event, kernel clocks have been stopped**" + "health_check_cb: Card requires pci hot reset". The card's
+  own protection stopped the kernel clocks during the long tput run: that is the 0.5 s pass, the failed BO sync and
+  the DATA_H2C firewall trip. So the failures of the impx and hbp builds are power/thermal limit hits under sustained
+  load (U50: 75 W max, passive cooling), not a logic or timing fault; the faster builds draw more.
+- After the user-PF hot reset all three post-reset runs (v4_qx health check, hbp_hbm400, hbp) failed at xclbin load
+  ("failed to load xclbin: Connection timed out"); xbutil shows no sensors and 0 W (management controller down).
+  The card needs a management-PF reset (root: `xbmgmt reset -d 0000:02:00.0`) or a node08 power cycle. All card runs
+  are blocked until then; the failed attempts are kept as results/card/<build>/card_after_reset_loadfail.log.
+- Next once the card is back: log power/temperature (xbutil examine -r electrical thermal) every few seconds during
+  tput to measure the margin, and if needed cap power (fewer back-to-back runs, or a lower kernel clock via the
+  xclbin clock section, which is timing-safe) to pick the fastest build that stays inside the limit.
