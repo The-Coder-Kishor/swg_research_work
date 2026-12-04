@@ -33,3 +33,6 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
   dist/swg_v4_qx_pe256_nb4_nk4_L256_hbp.tar.gz made by hand with the same steps. Card run waits for the vadd
   board check; it will be run with power/temperature logging (the 292.7 MHz v4_qc hbp build hit the card's
   power/thermal protection).
+- hbp build card run at a capped 250 MHz (clock lowered in the xclbin): EXACT, tput 1,005.1 GCUPS. Draws +5 W over
+  plain v4_qx at the same clock, so under the U50 slot-power limit it cannot beat v4_qx's 1,082.8
+  (designs/CARD_FAILURE.md).

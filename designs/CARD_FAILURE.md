@@ -163,3 +163,12 @@ Board power and the 12 V slot current are as reported by xbutil (CMC).
   this design.
 - Further gains need less switching per cell-update (e.g. clock-gating idle engines, narrower datapaths, fewer
   toggling registers), not faster logic.
+
+## v4_qx hbp build held at 250 MHz (logs/card_qx_hbp250.log)
+- Card run of swg_v4_qx_pe256_nb4_nk4_L256_hbp_clk250: all 4 correctness sets EXACT, **tput 1,005.1 GCUPS EXACT**.
+  Guard peak during the run: 56.3 W, 12 V 4.48 A, 57 C. Card parked on vadd afterwards.
+- Sustained power: 200 MHz 56.5 W / 4.47 A; 230 MHz 62.7 W / 4.98 A.
+  - That is **+5 W over plain v4_qx at the same clock** (51.4 / 57.6 W): the hard-block + impx implementation costs
+    power, likely from the impx replication and denser routing.
+  - So at the slot limit it would have to run *slower* than plain v4_qx. The timing gain of hbp is unusable on the
+    U50 at 16 engines.
