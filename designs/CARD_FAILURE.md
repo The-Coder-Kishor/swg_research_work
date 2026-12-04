@@ -98,3 +98,7 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
   - channel_int_pending = 1, then "Wait for request timed out".
   No driver reload or reboot had happened (node08 uptime 2 d 18 h, xocl / xclmgmt still loaded since boot). The
   fault does not depend on transfer size: every DMA completion interrupt is lost.
+- Try 4 (logs/vadd_try4.log): same failure; node08 not rebooted, drivers not reloaded. /proc/interrupts on node08:
+  every xocl MSI-X vector (IRQ 102-121…) has a count of **0**. No interrupt from the card has reached the host since
+  the vectors were registered after the reset. This confirms that interrupt delivery is broken; it needs root
+  (driver reload or power cycle).
