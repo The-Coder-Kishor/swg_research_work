@@ -1,0 +1,48 @@
+{
+ "host": "host_gl_fast_evloop",
+ "io": "fast_io",
+ "mode": "evloop",
+ "pin": "2",
+ "verify_passes": 1,
+ "verify_bad": 0,
+ "verify_bad_raw": 1,
+ "verify_mode": "parsed",
+ "pairs": 2000,
+ "batches": 8,
+ "kb": 64,
+ "kb_req": 64,
+ "nk": 5,
+ "nb": 4,
+ "inflight": 8,
+ "reps": 1,
+ "kernel_s": [
+  0.002042
+ ],
+ "e2e_s": [
+  0.004055
+ ],
+ "cu_spread_kernel_s": [
+  0.001
+ ],
+ "kernel_median_s": 0.002042,
+ "e2e_median_s": 0.004055,
+ "aligns_per_s_kernel": 979233.4,
+ "aligns_per_s_e2e": 493234.4,
+ "gcups_kernel": 282.8983,
+ "gcups_e2e": 142.4943,
+ "pairs_checked": 2000,
+ "mismatches": 0,
+ "oracle": "semiglobal_ref.py --tie dphls (score ignored)",
+ "kernel": "semi_global_linear_short_long",
+ "penalties": [
+  2,
+  -3,
+  -1
+ ],
+ "build": "sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px",
+ "kind": "sgtie",
+ "seed": 5,
+ "host_args": "--reps 1 --inflight 8 --mode evloop --pin 2 --kb 64",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px/sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_fast_evloop_kb_nb4_L2048_lt"
+}

@@ -1,0 +1,47 @@
+{
+ "host": "host_la_evloop_short",
+ "kernel": "local_affine",
+ "penalties": [
+  2,
+  -3,
+  -2,
+  -1
+ ],
+ "io": "fast_io",
+ "mode": "evloop",
+ "pin": "2",
+ "pairs": 23,
+ "batches": 3,
+ "kb": 4,
+ "nk": 5,
+ "nb": 2,
+ "inflight": 8,
+ "reps": 1,
+ "verify_passes": 1,
+ "verify_bad": 0,
+ "verify_mode": "parsed",
+ "kernel_s": [
+  0.000124
+ ],
+ "e2e_s": [
+  0.000819
+ ],
+ "cu_spread_kernel_s": [
+  0.0001
+ ],
+ "kernel_median_s": 0.000124,
+ "e2e_median_s": 0.000819,
+ "aligns_per_s_kernel": 184955.9,
+ "aligns_per_s_e2e": 28088.5,
+ "gcups_kernel": 2.1642,
+ "gcups_e2e": 0.3287,
+ "pairs_checked": 23,
+ "mismatches": 0,
+ "oracle": "swg_ref.py --pe 160 (score ignored)",
+ "build": "la_bin_pe160_nb2_nk5_L192_swg150",
+ "kind": "edge",
+ "seed": 32,
+ "host_args": "--reps 1 --kb 4 --inflight 8 --mode evloop --pin 2",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/la_bin_pe160_nb2_nk5_L192_swg150/la_bin_pe160_nb2_nk5_L192_swg150.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_la_evloop_kb_swgs_nb2_L192"
+}

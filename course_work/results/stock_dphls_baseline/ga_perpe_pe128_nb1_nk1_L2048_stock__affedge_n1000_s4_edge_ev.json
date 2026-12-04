@@ -1,0 +1,68 @@
+{
+ "kernel": "global_affine",
+ "penalties": [
+  2,
+  -3,
+  -2,
+  -1
+ ],
+ "host": "host_kern_lp_overlap_idle",
+ "pin": 2,
+ "scan_window": 16,
+ "pairs": 1000,
+ "batches": 1000,
+ "nk": 1,
+ "nb": 1,
+ "inflight": 64,
+ "reps": 1,
+ "kernel_s": [
+  0.468927
+ ],
+ "e2e_s": [
+  0.469972
+ ],
+ "overlap_s": [
+  0.468951
+ ],
+ "overlap_kernel_part_s": [
+  0.468942
+ ],
+ "fallback_serial_s": [],
+ "kernel_median_s": 0.468927,
+ "e2e_median_s": 0.469972,
+ "overlap_median_s": 0.468951,
+ "overlap_kernel_part_median_s": 0.468942,
+ "overflow_pairs": 0,
+ "overflow_rate": 0.0,
+ "sentinel_anomalies": 0,
+ "overlap_detect_mismatch": 0,
+ "fb_missing": 0,
+ "fallback_threads": 38,
+ "fallback_s": 0.0,
+ "fallback_cpu_ms_mean": 0.0,
+ "fallback_cpu_ms_max": 0.0,
+ "fb_verify_pairs": 0,
+ "fb_verify_mismatches": 0,
+ "aligns_per_s_kernel_incl_fallback": 2132.5,
+ "aligns_per_s_kernel_overlap_fallback": 2132.5,
+ "aligns_per_s_overlap_measured": 2132.4,
+ "aligns_per_s_kernel": 2132.5,
+ "aligns_per_s_e2e": 2127.8,
+ "gcups_kernel": 5.9819,
+ "gcups_e2e": 5.9686,
+ "pairs_checked": 1000,
+ "mismatches": 0,
+ "overflow_excluded": 0,
+ "exact_match": 1000,
+ "optimal_path": 1000,
+ "null_steps": 5219,
+ "oracle": "affine_ref.py check",
+ "build": "ga_perpe_pe128_nb1_nk1_L2048_stock",
+ "kind": "affedge",
+ "seed": 4,
+ "host_args": "--match 2 --mismatch -3 --open -2 --extend -1 --reps 1 --inflight 64 --pin 2",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/ga_perpe_pe128_nb1_nk1_L2048_stock/ga_perpe_pe128_nb1_nk1_L2048_stock.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_galp_ovl_idle_nb1_L2048_lt",
+ "host_prefix": "",
+ "oracle_mismatches": 0
+}

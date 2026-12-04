@@ -45,6 +45,7 @@ _x/
 
 # Python
 __pycache__/
+<<<<<<< HEAD
 *.pyc
 
 # Local agent / editor state
@@ -73,3 +74,7 @@ results/card/*/run/*.kernel.txt.gz
 results/card/*/build/impl/*.gz
 results/card/*/build/impl/worst_unique_200.rpt
 *.gz
+=======
+.claude/worktrees/
+platforms/
+>>>>>>> 553b5371270cdfc21509ad20d33ab1e453ecd74a

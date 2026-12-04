@@ -59,5 +59,9 @@ throughput from a run that is not EXACT.
 - `tools/swg_ref.py`: bit-exact reference (gen / oracle / compare)
 - `host/`: XRT event-loop host
 - `tcl/`: post-route report hook, chip-build HLS options
+<<<<<<< HEAD
 - `reports/`: write-ups of on-device results; `results/card/<build>/`: card measurements (JSON, compare verdicts), build reports and logs (bitstreams and generated data stay out of git, see `.gitignore`)
+=======
+- `reports/`: write-ups of on-device results; `results/card/<build>/`: the raw card results, build reports and logs
+>>>>>>> 553b5371270cdfc21509ad20d33ab1e453ecd74a
 - `slurm/`, `run/`: the pipeline scripts

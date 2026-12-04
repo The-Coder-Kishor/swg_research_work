@@ -2,6 +2,8 @@
 
 **Latest on-device result:** v4_qr, 16 engines, 237.3 MHz, **944.6 GCUPS kernel, bit-exact** (2026-12-01): see [reports/U50_v4_qr_2026-12-01.md](../reports/U50_v4_qr_2026-12-01.md).
 
+**Latest on-device result:** v4_qr, 16 engines, 237.3 MHz, **944.6 GCUPS kernel, bit-exact** (2026-12-01): see [reports/U50_v4_qr_2026-12-01.md](../reports/U50_v4_qr_2026-12-01.md).
+
 | preset | design | LUT/engine | OOC Fmax | engines fit | projected GCUPS | status |
 |---|---|---|---|---|---|---|
 | proven | swg_short3cs_a | ~60k (est.) | — | 8 (built) | 523 (measured) | measured baseline |

@@ -1,0 +1,24 @@
+[submit] host=node06.local job=144567 cpus=1 start=2026-11-30T18:20:53+05:30
+[submit] cmd: bash /home/aditya.shankar/genomic_ternary_packing_idea/notes/reloc/card_wait_then.sh bash /home/aditya.shankar/genomic_ternary_packing_idea/notes/sg_diff/sg_card.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px
+card idle 18:22:59
+[card 18:22:59] host /home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_fast_evloop_kb_nb4_L2048_lt
+[step 18:22:59] env KEEP_KERNEL=1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_sg_ev.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px map 10000 2 corr_evkb --reps 1 --inflight 8 --mode evloop --pin 2 --kb 64
+pairs=10000 other_lines=10000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 679257.7, "aligns_per_s_e2e": 412613.2, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+[step 18:23:20] env KEEP_KERNEL=1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_sg_ev.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px sgtie 2000 5 tie_evkb --reps 1 --inflight 8 --mode evloop --pin 2 --kb 64
+pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 979233.4, "aligns_per_s_e2e": 493234.4, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 2000}
+[step 18:23:30] env KEEP_KERNEL=1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_sg_ev.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px sgedge 0 1 edge_evkb --reps 1 --inflight 8 --mode evloop --pin 2 --kb 16
+pairs=28 other_lines=28 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 99470.7, "aligns_per_s_e2e": 24733.0, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 28}
+[step 18:23:39] env KEEP_KERNEL=1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_sg_ev.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px mix 10000 2 corrmix_evkb --reps 1 --inflight 8 --mode evloop --pin 2 --kb 64
+pairs=10000 other_lines=10000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 427894.3, "aligns_per_s_e2e": 300587.3, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+[step 18:23:52] env KEEP_KERNEL=1 HOST_CU_TIMES=1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_sg_ev.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px full 20000 3 tput_evkb --reps 11 --inflight 8 --mode evloop --pin 2 --kb 64 --idle-wait 20
+pairs=20000 other_lines=20000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 418867.0, "aligns_per_s_e2e": 303738.1, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[step 18:24:35] env REF_KERNEL=/home/aditya.shankar/genomic_ternary_packing_idea/results/sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px__full_n20000_s3_tput_evkb.kernel.txt.gz HOST_CU_TIMES=1 POWER=1 IDLE_PRE=20 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_sg_ev.sh sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px full 20000 3 pwr_evkb --reps 1 --duration 60 --inflight 8 --mode evloop --pin 2 --kb 64 --idle-wait 20
+REFIDENT lines=20000 ref=/home/aditya.shankar/genomic_ternary_packing_idea/results/sg_r3_pe256_nb4_nk5_L2048_fall3_ii3_diff_wf4_trim_tbwin_kb_dec3_chase3_p256cw_tap_pbcu_px__full_n20000_s3_tput_evkb.kernel.txt.gz
+{"aligns_per_s_kernel": 417930.2, "aligns_per_s_e2e": 310250.1, "sustain_aligns_per_s": 418910.8, "power_w_mean": 35.18572427906977, "power_w_idle_loaded_median": 22.14562, "power_w_idle_preload_median": 22.133381, "aligns_per_joule": 11905.703480123873, "mismatches": 0, "pairs_checked": 20000}
+[done 18:26:29]
+[submit] end=2026-11-30T18:26:29+05:30 rc=0

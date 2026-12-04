@@ -1,0 +1,17 @@
+== [08:58:59] full 200000 3 kb5000bal /home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_io_evloop_nb8_L256_pk11 
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 36512527.8, "aligns_per_s_e2e": 17233193.5, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+== [08:59:41] full 200000 3 kb1250bal /home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_io_evloop_nb8_L256_pk11 
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 36231418.0, "aligns_per_s_e2e": 17403149.1, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+== [09:00:15] full 200000 3 kb250bal /home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_io_evloop_nb8_L256_pk11 
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 34816129.1, "aligns_per_s_e2e": 17139330.8, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+CARD_DONE
+== [09:00:50] mix 10000 2 io_pk11_corr_kb64 --reps 1 --pipe-reps 2 --kb 64
+pairs=10000 kernel_lines=10000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 21159722.0, "aligns_per_s_e2e": 8527191.9, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+== [09:00:59] edge 2000 4 io_pk11_edge_kb16 --reps 1 --pipe-reps 2 --kb 16
+pairs=15 kernel_lines=15 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 171558.0, "aligns_per_s_e2e": 21731.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 15}
+CARD_DONE

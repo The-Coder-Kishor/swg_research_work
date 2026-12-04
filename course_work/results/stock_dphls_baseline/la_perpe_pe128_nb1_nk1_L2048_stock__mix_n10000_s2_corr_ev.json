@@ -1,0 +1,43 @@
+{
+ "host": "host_la_evloop",
+ "io": "stock_io",
+ "mode": "evloop",
+ "pin": "2",
+ "kernel": "local_affine",
+ "penalties": [
+  2,
+  -3,
+  -2,
+  -1
+ ],
+ "pairs": 10000,
+ "batches": 10000,
+ "nk": 1,
+ "nb": 1,
+ "inflight": 64,
+ "reps": 1,
+ "kernel_s": [
+  4.605523
+ ],
+ "e2e_s": [
+  4.616823
+ ],
+ "cu_spread_kernel_s": [
+  0.0
+ ],
+ "kernel_median_s": 4.605523,
+ "e2e_median_s": 4.616823,
+ "aligns_per_s_kernel": 2171.3,
+ "aligns_per_s_e2e": 2166.0,
+ "gcups_kernel": 5.786,
+ "gcups_e2e": 5.7719,
+ "pairs_checked": 10000,
+ "mismatches": 0,
+ "oracle": "swg_ref.py --pe 128 (score ignored)",
+ "build": "la_perpe_pe128_nb1_nk1_L2048_stock",
+ "kind": "mix",
+ "seed": 2,
+ "host_args": "--reps 1 --inflight 64 --mode evloop --pin 2",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/la_perpe_pe128_nb1_nk1_L2048_stock/la_perpe_pe128_nb1_nk1_L2048_stock.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_la_evloop_nb1_L2048_lt"
+}

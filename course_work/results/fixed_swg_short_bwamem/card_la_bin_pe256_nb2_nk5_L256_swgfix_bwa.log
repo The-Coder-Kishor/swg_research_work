@@ -1,0 +1,47 @@
+[campaign] la_bin_pe256_nb2_nk5_L256_swgfix_bwa fixed scoring 1 -4 -6 -1 host /home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_la_evloop_kb_swgfix_nb2_L256_p1_-4_-6_-1
+== [05:50:12] PEN=1 -4 -6 -1 mix 10000 2 corr_kb64 --reps 1 --kb 64
+pairs=10000 other_lines=10000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 7569948.2, "aligns_per_s_e2e": 3481269.9, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__mix_n10000_s2_corr_kb64 exact, no drop flag
+[clk 05:50:30]   DATA_CLK (Data)        : 291 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+== [05:50:33] PEN=1 -4 -6 -1 full 200000 3 tput_kb256 --reps 11 --kb 256
+pairs=200000 other_lines=200000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 10481186.0, "aligns_per_s_e2e": 4979029.8, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__full_n200000_s3_tput_kb256 exact, no drop flag
+== [05:50:47] PEN=1 -4 -6 -1 edge 0 32 edge_kb4 --reps 1 --kb 4
+pairs=23 other_lines=23 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 215232.9, "aligns_per_s_e2e": 37180.2, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 23}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__edge_n0_s32_edge_kb4 exact, no drop flag
+== [05:50:57] PEN=1 -4 -6 -1 sw 5000 5 sw_kb64 --reps 1 --kb 64
+pairs=5000 other_lines=5000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 6466339.5, "aligns_per_s_e2e": 2729640.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 5000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__sw_n5000_s5_sw_kb64 exact, no drop flag
+== [05:51:07] PEN=1 -4 -6 -1 adv 5000 7 adv_kb64 --reps 1 --kb 64
+pairs=5000 other_lines=5000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 6534136.9, "aligns_per_s_e2e": 2731242.0, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 5000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__adv_n5000_s7_adv_kb64 exact, no drop flag
+== [05:51:17] PEN=1 -4 -6 -1 affedge 2000 4 affedge_kb16 --reps 1 --kb 16
+pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 3093786.6, "aligns_per_s_e2e": 1534868.8, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 2000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__affedge_n2000_s4_affedge_kb16 exact, no drop flag
+== [05:51:27] PEN=1 -4 -6 -1 pbsim 5000 7 pbsim_kb64 --reps 1 --kb 64
+pairs=5000 other_lines=5000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 6523438.1, "aligns_per_s_e2e": 2848279.0, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 5000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__pbsim_n5000_s7_pbsim_kb64 exact, no drop flag
+== [05:51:37] PEN=1 -4 -6 -1 mix 20000 5 corr_kb250 --reps 1 --kb 250
+pairs=20000 other_lines=20000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 9615967.1, "aligns_per_s_e2e": 4576851.7, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__mix_n20000_s5_corr_kb250 exact, no drop flag
+== [05:51:47] PEN=1 -4 -6 -1 mix 3001 9 corr_kb3 --reps 1 --kb 3
+pairs=3001 other_lines=3001 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 708860.9, "aligns_per_s_e2e": 599959.1, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 3001}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__mix_n3001_s9_corr_kb3 exact, no drop flag
+== [05:51:56] PEN=1 -4 -6 -1 full 200000 3 tput_kb1250 --reps 11 --kb 1250
+pairs=200000 other_lines=200000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 11063840.2, "aligns_per_s_e2e": 5085743.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+[check] la_bin_pe256_nb2_nk5_L256_swgfix_bwa__full_n200000_s3_tput_kb1250 exact, no drop flag
+[clk 05:52:10]   DATA_CLK (Data)        : 291 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+== [05:52:14] power
+pairs=200000 other_lines=200000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 10479446.2, "aligns_per_s_e2e": 4987818.7, "sustain_aligns_per_s": 10471518.6, "power_w_mean": 43.001598230769225, "power_w_idle_loaded_median": 38.475476, "power_w_idle_preload_median": 38.38736, "aligns_per_joule": 243514.6373817158, "mismatches": 0, "pairs_checked": 200000}
+CARD_DONE

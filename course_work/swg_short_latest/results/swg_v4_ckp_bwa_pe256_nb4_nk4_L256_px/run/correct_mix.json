@@ -1,0 +1,43 @@
+{
+ "host": "host_la_evloop_short",
+ "kernel": "local_affine",
+ "penalties": [
+  1,
+  -4,
+  -6,
+  -1
+ ],
+ "io": "fast_io",
+ "mode": "evloop",
+ "pin": "2",
+ "pairs": 10000,
+ "batches": 40,
+ "kb": 64,
+ "nk": 4,
+ "nb": 4,
+ "inflight": 8,
+ "reps": 1,
+ "kernel_s": [
+  0.000969
+ ],
+ "e2e_s": [
+  0.002279
+ ],
+ "cu_spread_kernel_s": [
+  0.0001
+ ],
+ "kernel_median_s": 0.000969,
+ "e2e_median_s": 0.002279,
+ "verify_passes": 2,
+ "verify_bad": 0,
+ "verify_bad_kernel": 0,
+ "verify_mode": "parsed+poison",
+ "aligns_per_s_kernel": 10320450.0,
+ "aligns_per_s_e2e": 4387829.7,
+ "gcups_kernel": 676.3610112,
+ "gcups_e2e": 181.2502,
+ "mismatches": 0,
+ "drop_flags": 0,
+ "tcups_kernel": 0.6763610112,
+ "power_w_mean": 21.368336
+}

@@ -1,0 +1,47 @@
+{
+ "host": "host_la_evloop_short",
+ "kernel": "local_affine",
+ "penalties": [
+  1,
+  -4,
+  -6,
+  -1
+ ],
+ "io": "fast_io",
+ "mode": "evloop",
+ "pin": "2",
+ "pairs": 5000,
+ "batches": 40,
+ "kb": 64,
+ "nk": 5,
+ "nb": 2,
+ "inflight": 8,
+ "reps": 1,
+ "verify_passes": 1,
+ "verify_bad": 0,
+ "verify_mode": "parsed",
+ "kernel_s": [
+  0.000773
+ ],
+ "e2e_s": [
+  0.001832
+ ],
+ "cu_spread_kernel_s": [
+  0.0001
+ ],
+ "kernel_median_s": 0.000773,
+ "e2e_median_s": 0.001832,
+ "aligns_per_s_kernel": 6466339.5,
+ "aligns_per_s_e2e": 2729640.6,
+ "gcups_kernel": 179.9264,
+ "gcups_e2e": 75.9525,
+ "pairs_checked": 5000,
+ "mismatches": 0,
+ "oracle": "swg_ref.py --pe 256 (score ignored)",
+ "build": "la_bin_pe256_nb2_nk5_L256_swgfix_bwa",
+ "kind": "sw",
+ "seed": 5,
+ "host_args": "--reps 1 --kb 64 --inflight 8 --mode evloop --pin 2",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/la_bin_pe256_nb2_nk5_L256_swgfix_bwa/la_bin_pe256_nb2_nk5_L256_swgfix_bwa.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_la_evloop_kb_swgfix_nb2_L256_p1_-4_-6_-1"
+}
