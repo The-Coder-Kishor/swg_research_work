@@ -229,9 +229,9 @@ design, then go to the chip build and card.
 ## Thread L: ideas from course_work (designs/COURSE_WORK_REVIEW.md), 2026-12-05
 | stage | job | build / output | what | status |
 |---|---|---|---|---|
-| L1 | 146171 / 146172 / 146173 / **146177** | swg_v4_qg (csim / cosim / OOC / chip build after csim+cosim) | v4_qx + store read gated to the one needed bank (power) | csim PASS (46 runs) |
-| L2 | 146174 / 146175 / 146176 / **146178** | swg_v4_qf (csim / cosim / OOC / chip) | v4_qx + FillLoop pipeline style=frp (worst path = fill enable) | csim PASS (46 runs) |
-| L3 | 146179 / 146180 / 146181 / **146182** | swg_v4_rl (csim / cosim / OOC / chip) | v4_qx + bin flag relocation, 3-bit pointers, 48 RAMB36/engine | submitted |
+| L1 | 146171 / 146172 / 146173 / **146177** | swg_v4_qg (csim / cosim / OOC / chip build after csim+cosim) | v4_qx + store read gated to the one needed bank (power) | csim PASS (46), cosim PASS; OOC + chip running |
+| L2 | 146174 / 146175 / 146176 / **146178** | swg_v4_qf (csim / cosim / OOC / chip) | v4_qx + FillLoop pipeline style=frp (worst path = fill enable) | csim PASS (46), cosim PASS; OOC + chip running |
+| L3 | 146179 / 146180 / 146181 / **146182** | swg_v4_rl (csim / cosim / OOC / chip) | v4_qx + bin flag relocation, 3-bit pointers, 48 RAMB36/engine | csim PASS (46, mutants still caught), cosim PASS; OOC + chip running |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

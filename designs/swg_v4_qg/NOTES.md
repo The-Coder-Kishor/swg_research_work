@@ -2,5 +2,5 @@ swg_v4_qg: v4_qx + store read gated to the needed bank
 - Hypothesis: qx reads all SNBK=8 banks (32 RAMB36) of a set per walker packet and keeps bank h; gating each bank's
   read to g == h cuts store read activity ~8x -> lower BRAM dynamic power (card is slot-power bound).
 - Change: src/short_top.cpp FillIter read: loop with if (hb == g) bw = mem[s][g][ad]. Nothing else.
-- csim 146171 CSIM_PASS (46 runs). cosim 146172, OOC 146173, chip 146177 (after csim+cosim) running.
+- csim 146171 CSIM_PASS (46 runs). cosim 146172 COSIM_PASS, OOC 146173, chip 146177 (after csim+cosim) running.
 - Keep if: OOC clock not worse and card power at a fixed clock lower (tools/power_sweep.sh vs qx's table).
