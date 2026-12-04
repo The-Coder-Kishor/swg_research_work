@@ -18,3 +18,6 @@
   OOC. At 16 engines the URAM store loses (~986 GCUPS est.); its only remaining case is more engines (v4_un20 146101).
 - Card (pipe_swg_v4_un_pe256_nb4_nk4_L256.log): tput **984.4 GCUPS EXACT**, all sets EXACT, no firewall trip.
   Matches the 247.8 MHz estimate; −9 % vs v4_qx. URAM store not kept at 16 engines.
+- 2026-12-04: v4_un20 146101 **CANCELLED** (user request) at 19:10 elapsed. Vivado sat in place_design "Phase 3.4 Place
+  Remaining" from 07:17 to 18:30 with no progress (20 engines over-fill the die); it would have timed out at 24 h. No
+  xclbin. Even if routed, the 12 V slot power limit (designs/CARD_FAILURE.md) would cap its clock. Thread closed.
