@@ -1,0 +1,64 @@
+# Why two v4_qc builds crash the U50 while the others run (analysis, 2026-12-04)
+
+## The evidence
+| build (XO) | link settings | kernel MHz | hbm_aclk | card |
+|---|---|---|---|---|
+| v4_qr impx (qr XO) | impx | 243.1 | 450, WNS −0.077 | clean, 964.6 GCUPS |
+| v4_qc v251u (qc XO) | default | 262.6 | 426, WNS −0.121 | clean, 1,043.8 / 1,044.3 |
+| v4_un (un XO) | default | 247.8 | 389 | clean, 984.4 |
+| v4_qx (qx XO) | default | 273.3 | 450, WNS +0.001 | clean, 1,082.8 |
+| **v4_qc impx** (qc XO) | impx | 271.1 | 450, +0.001 | **3/3 crash** |
+| **v4_qc hbp** (qc XO) | impx + hbp | 292.7 | 450, +0.022 | **crash, card latched** |
+
+Ruled out:
+- **HBM clock at 450 MHz:** v4_qx runs it at 450 with +0.001 ns and is clean.
+- **Clock-crossing timing:** every kernel↔HBM↔DMA inter-clock path has ≥0.7 ns slack in all builds.
+- **The impx link settings alone:** v4_qr impx is clean.
+- **Logic errors:** all correctness sets of both failing builds are EXACT, so the logic computes right.
+
+How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only passes → 11 × [sync_in, pass, sync_out]):
+- **impx:** warm-up + 11 passes complete at the normal 12.1 ms. The crash is at the first end-to-end sync_in (host→HBM
+  DMA): SIGBUS / "unable to sync BO". Firewall: DATA_H2C ERRS_RID|ERRS_BRESP, i.e. the DMA's writes into HBM got no
+  valid response.
+- **hbp:** the warm-up pass, the first sustained full load, takes 0.5095 s on all 4 CUs at once (normal 0.0121 s),
+  then "unable to sync BO: Input/output error". Afterwards xclmgmt logged "Critical temperature or power event, kernel
+  clocks have been stopped", latched until an admin reset.
+- **Correctness runs pass in both:** they are short (kb 64, < 1 ms of kernel time per call). The crashes need the
+  tput load: kb 3125, all 16 engines busy back to back.
+
+## The most consistent explanation: the card's power/clock protection fires under full load
+1. **What a clock shutdown stops:** the card management controller (CMC) stops the ULP clocks when power or
+   temperature crosses its critical limit. In this shell the HBM clock generator (clkwiz_hbm) sits inside the same
+   ulp_ucs clock block as the kernel clocks. With hbm_aclk stopped, a host DMA into HBM gets no write response,
+   which is exactly the DATA_H2C BRESP/RID firewall error of the impx crash. With the kernel clock stopped, all CUs
+   stall together, which is the hbp crash. Then xclmgmt's 5 s health check marks the card for reset: the host's
+   mapped buffers die (SIGBUS, sync errors).
+2. **It fits the ordering by power, not by clock alone:**
+   - qc and qx are the same engine count, but qc's walkers are twice as wide: 2-bank 256-bit windows (768 register
+     bits per walker vs 384), 256-bit FIFOs, and the 1,007-load walker-phase net and the shared store-write-set
+     register, both removed in qx. That is ~2.8k more LUT per engine, much of it switching every cycle.
+   - So qc at 271 MHz plausibly draws more than qx at 273. The impx relink also replicates high-fanout drivers,
+     which adds switching.
+   - Order: qc@262.6 passes, qc-impx@271 trips at the end of the burst, qc-hbp@292.7 trips within the first pass.
+     A power limit between qc@262.6 and qc@271 explains all three. qx@273 passing says qx is under that limit too.
+3. **Why it is sudden, not thermal:** the hbp trip came within ~0.5 s of load start, too fast for temperature. That
+   points to a current limit: a 12 V slot-current or VCCINT regulator over-current, as 4,096 PEs start switching at
+   once.
+4. **What it does not explain yet:**
+   - The critical-event lines we saw are from after my retries and a user-side hot reset (the kernel log had wrapped,
+     and kern.log is root-only). The first trigger is inferred, not seen.
+   - The impx crash shows no 0.5 s stall, so its trip would have come at the end of the burst.
+   - Confirming needs the power numbers below, or `sudo grep -B5 "Critical temperature" /var/log/kern.log*` on node08.
+
+## What decides it (running)
+- Vivado power estimates (tcl/power_report.tcl), vectorless at 12.5 % toggle, kernel at 300 MHz: qx 44.9 W on-chip,
+  qx-hbp 47.0 W (4 kernels ~26 W, HBM subsystem ~9 W, clocks 5.6 W). The systolic array toggles well above 12.5 %;
+  jobs 146143 / 146144 rerun qx-hbp at 25 % / 40 % toggle, and 146145 does qc v251u for the qc-vs-qx difference.
+- Measured sustained power vs clock: run/card_ramp.sh → tools/power_sweep.sh. Each run is: xclbin loaded idle 3 s,
+  then 5 s of back-to-back kernel passes, sampled by run/card_guard.sh.
+  - v4_qx at 150/200/230/250 MHz and v4_qc at 200/230/250 MHz, all below anything that has failed.
+  - Clocks are lowered in the xclbin's clock section, which is timing-safe.
+  - A straight-line fit of power vs clock then predicts qc@271, qc@292.7, qx@273 and qx@300 before any of them
+    runs again.
+- If qx@300 is predicted over the limit, it runs at the highest clock that is under it. Lowering the clock is
+  timing-safe, so that build is still usable.
