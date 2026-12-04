@@ -2,8 +2,10 @@
 # Runs ON node08 beside a card run: samples the U50 every ~0.5 s and stops the host program before the card's own
 # critical power/temperature protection fires (that protection stops the kernel clocks and latches until a root
 # management reset, see tools/hbp/NOTES.md). Usage: card_guard.sh <bdf> <csv> &   (stop it with kill)
+# On a trip: kill the host, then load SAFE_XCLBIN (default builds/vadd/vadd.xclbin) to stop the CUs, and exit.
 # Env: PMAX (W, default 66 = PCIe slot 12 V budget 5.5 A), I12MAX (A, 5.2), TMAX (FPGA C, 85). HOSTPAT: what to kill.
 BDF=${1:?bdf}; CSV=${2:?csv}; PMAX=${PMAX:-66}; I12MAX=${I12MAX:-5.2}; TMAX=${TMAX:-85}; HOSTPAT=${HOSTPAT:-/run/host_nb|vadd_host}
+SAFE_XCLBIN=${SAFE_XCLBIN:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)/builds/vadd/vadd.xclbin}
 echo "t_s power_w i12_a fpga_c vccint_a" > $CSV
 while :; do
   o=$(xbutil examine -d $BDF -r electrical thermal 2>/dev/null)
@@ -13,6 +15,10 @@ while :; do
   if awk -v p="${p:-0}" -v i="${i:-0}" -v t="${t:-0}" -v P=$PMAX -v I=$I12MAX -v T=$TMAX 'BEGIN{exit !(p>P || i>I || t>T)}'; then
     echo "GUARD_TRIP power=$p W i12=$i A fpga=$t C (limits $PMAX W / $I12MAX A / $TMAX C) $(date -Is)" | tee -a $CSV >&2
     pkill -f "$HOSTPAT"; sleep 2; pkill -9 -f "$HOSTPAT"
+    # killing the host does NOT stop running CUs (seen 2026-12-04: 57 W / 76 C with no host until reprogrammed):
+    # load the low-power vadd xclbin, which replaces the dynamic region and stops every CU
+    [ -s "${SAFE_XCLBIN:-}" ] && xbutil program -d $BDF -u $SAFE_XCLBIN 2>&1 | tail -1 | sed 's/^/GUARD_RELOAD /' | tee -a $CSV >&2
+    exit 9
   fi
   sleep 0.3
 done

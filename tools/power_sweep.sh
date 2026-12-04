@@ -16,7 +16,7 @@ for F in $FL; do
     bash $REPO/run/card_guard.sh $BDF $O/$F.csv & G=\$!; \
     HOST_CU_TIMES=0 $HOST --xclbin $X --bdf $BDF --pairs $DATA --out $O/$F.kernel.txt --nk 4 --match 2 --mismatch -3 --open -2 --extend -1 \
       --kb 3125 --reps 1 --inflight 8 --mode evloop --pin 2 --idle-wait 3 --duration $D > $O/$F.json 2> $O/$F.err; echo rc=\$? > $O/$F.rc; \
-    sleep 2; kill \$G'" > /dev/null 2>&1
+    sleep 2; kill \$G; xbutil program -d $BDF -u $REPO/builds/vadd/vadd.xclbin >/dev/null 2>&1'" > /dev/null 2>&1
   python3 - $O $F <<'P'
 import json, sys
 o, f = sys.argv[1], sys.argv[2]

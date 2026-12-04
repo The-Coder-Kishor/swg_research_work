@@ -116,3 +116,50 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
     accepting writes. It was already set before these runs, so it is left over from the stuck period.
   - It is the same path (DATA_H2C into HBM) as the v4_qc impx crash, consistent with the HBM side stalling.
 - Card runs stay paused (user request) until a go-ahead; next would be the power sweeps (RAMP_SWEEP=1 run/card_ramp.sh).
+
+## Measured: sustained power vs kernel clock (tools/power_sweep.sh, 2026-12-04 15:30 IST)
+5 s of back-to-back kernel passes (kb 3125, 16 engines). The clock is lowered in the xclbin, which is timing-safe.
+Board power and the 12 V slot current are as reported by xbutil (CMC).
+
+| design | MHz | idle W | load W | 12 V A | VCCINT A | FPGA C |
+|---|---|---|---|---|---|---|
+| v4_qx | 150 | 23.6 | 41.9 | 3.28 | 29.3 | 39 |
+| v4_qx | 200 | 25.8 | 51.4 | 4.05 | 37.9 | 44 |
+| v4_qx | 230 | 27.3 | 57.6 | 4.55 | 43.1 | 49 |
+| v4_qx | 250 | 28.5 | 62.2 | 4.92 | 47.1 | 53 |
+| v4_qc | 200 | 27.2 | 54.7 | 4.32 | 40.6 | 56 |
+| v4_qc | 230 | 28.6 | 61.1 | 4.84 | 46.1 | 58 |
+| v4_qc | 250 | — | **65.7 → guard trip** | **5.21** | 49.9 | 59 |
+
+**Findings:**
+1. **Power is linear in the clock:** about 0.20 W/MHz for v4_qx and 0.22 W/MHz for v4_qc, about 0.018 A/MHz on 12 V.
+   - The design draws far more than Vivado's vectorless estimate (about 45 W at 300 MHz on-chip). Measured, it is
+     already 62 W at 250 MHz.
+2. **v4_qc draws about 3.3 W more than v4_qx at the same clock** (54.7 vs 51.4 W at 200, 61.1 vs 57.6 at 230). So
+   qc's wider walkers do cost power; the vectorless model missed it.
+3. **The crash threshold is the PCIe slot's 12 V limit** (CEM: 5.5 A = 66 W; the U50 takes all its power from the
+   slot). Extrapolating the 12 V fit, adding a little for the short tput bursts:
+
+   | build | 12 V A | card |
+   |---|---|---|
+   | v4_qx @ 273.3 | ≈ 5.35 | OK |
+   | v4_qc @ 262.6 | ≈ 5.43 | OK |
+   | v4_qc impx @ 271.1 | ≈ 5.58 | crashed |
+   | v4_qc hbp @ 292.7 | ≈ 5.97 | crashed fast |
+   | v4_qx @ 300 | ≈ 5.85 | would crash |
+
+   Every crash is above ~5.5 A and every clean run below it.
+4. **Killing the host does not stop running CUs.** After the guard trip the card stayed at 57 W, and the FPGA
+   heated from 59 to 76 °C with no host attached, until another xclbin was loaded (`xbutil program` with the vadd
+   xclbin: 17 W at once). This is probably how the hbp crash escalated to the latched critical shutdown.
+   - Fixed: the guard now loads the vadd xclbin after killing the host.
+   - card_remote.sh and power_sweep.sh park the card on vadd after every run (~15 W instead of 23-28 W idle with
+     the SWG xclbin).
+
+**Consequence: at 16 engines on the U50 the clock is capped by slot power, not by timing.**
+- To stay under ~5.3 A sustained, v4_qx can run at ~265-273 MHz and v4_qc at ~255 MHz.
+- The 279.8 / 292.7 / 300 MHz builds can't be used at their full clocks.
+- Throughput now scales with energy per cell, not Fmax. ~1,083 GCUPS (v4_qx @ 273.3) is at the power ceiling for
+  this design.
+- Further gains need less switching per cell-update (e.g. clock-gating idle engines, narrower datapaths, fewer
+  toggling registers), not faster logic.
