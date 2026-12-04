@@ -86,3 +86,15 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
   rest around them. This is a real v++ implementation (shell timing closed), unlike the bench. hbm_aclk at +0.022
   (450 MHz kept, as in the impx build that tripped the firewall), so the card run decides. If exact and clean:
   ~1,165 GCUPS for v4_qc, and the same flow should be applied to v4_qx.
+- 2026-12-04 card, hbp relink (pipe_swg_v4_qc_pe256_nb4_nk4_L256_hbp.log): correct_mix / adv / edge / affedge
+  **all EXACT** (mix 715.0 GCUPS vs v4_qx 688.5, i.e. the clock gain is real). tput (200,000 pairs) failed: first
+  kernel pass took 0.5095 s (normal 0.0121 s), then "unable to sync BO: Input/output error"; firewall afterwards
+  Level 5 DATA_H2C ERRS_RID|ERRS_BRESP (same signature as the v4_qc impx build). Try 2 (logs/card_swg_v4_qc_hbp_try2.log)
+  failed at once: card left in a bad state by try 1. Reloading another xclbin failed ("Invalid argument"; then
+  "failed to load xclbin: Resource deadlock avoided"), xbutil examine showed no xclbin, MIG not calibrated.
+  Recovered with `xbutil reset -d 0000:02:00.1 --force` (hot reset, OK).
+- hbm_aclk is NOT the discriminator: v4_qx (clean, 1,082.8) also runs hbm_aclk at 450 MHz. Common to both failing
+  builds: the impx link settings (AggressiveExplore phys_opt/route + post-route phys_opt) — but v4_qr impx was clean.
+- Test after reset (scratchpad hbmtest2.sh, logs/card_after_reset_<build>.log): (1) v4_qx rerun = card health check,
+  (2) hbp xclbin with hbm_aclk patched 450 → 400 MHz in CLOCK_FREQ_TOPOLOGY (xclbinutil --replace-section;
+  dist/swg_v4_qc_pe256_nb4_nk4_L256_hbp_hbm400.tar.gz; lowering a clock is timing-safe), (3) hbp unchanged, try 3.
