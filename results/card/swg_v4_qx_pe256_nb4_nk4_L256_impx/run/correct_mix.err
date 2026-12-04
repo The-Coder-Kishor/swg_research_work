@@ -1,0 +1,14 @@
+XRT build version: 2.14.384
+Build hash: 090bb050d570d2b668477c3bd0f979dc3a34b9db
+Build date: 2022-12-09 08:55:04
+Git branch: 2022.2
+PID: 547782
+UID: 2167
+[Fri Dec  4 02:11:26 2026 GMT]
+HOST: node08
+EXE: /home/adithya.kishor/swg_research_work/results/card/swg_v4_qx_pe256_nb4_nk4_L256_impx/run/host_nb4_L256
+[XRT] ERROR: Can't reach out to mgmt for xclbin downloading
+[XRT] ERROR: Is xclmgmt driver loaded? Or is MSD/MPD running?
+[XRT] ERROR: See dmesg log for details. err = -110
+terminate called after throwing an instance of 'xrt_core::system_error'
+  what():  failed to load xclbin: Connection timed out

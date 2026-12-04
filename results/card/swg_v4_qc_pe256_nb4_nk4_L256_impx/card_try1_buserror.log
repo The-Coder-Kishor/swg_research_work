@@ -1,0 +1,16 @@
+[card] 2026-12-03T20:54:42+05:30 swg_v4_qc_pe256_nb4_nk4_L256_impx on node08 U50 0000:02:00.1
+[card] host node08 XRT /home/XRT/opt/xilinx/xrt  U50 0000:02:00.1
+== swg_v4_qc_pe256_nb4_nk4_L256_impx  (DESIGN=swg_v4_qc engines=16 PE=256 L=256)  card 0000:02:00.1  pen [2 -3 -2 -1]
+  KERNEL_CLK (Kernel)    : 500 MHz
+correct_mix    EXACT        10,161,094 aln/s     665.9 GCUPS  0.666 TCUPS
+correct_adv    EXACT         9,401,695 aln/s     616.1 GCUPS  0.616 TCUPS
+correct_edge   EXACT           177,487 aln/s      11.6 GCUPS  0.012 TCUPS
+correct_affedge EXACT         4,441,237 aln/s     291.1 GCUPS  0.291 TCUPS
+/home/adithya.kishor/swg_research_work/results/card/swg_v4_qc_pe256_nb4_nk4_L256_impx/run_perf.sh: line 31: 457041 Bus error               (core dumped) HOST_CU_TIMES=1 $HOST --xclbin $XCL --bdf $BDF --pairs $d/pairs.txt --out $tag.kernel.txt --nk $NK $PA --kb $kb --reps $reps --inflight 8 --mode evloop --pin 2 ${KBBAL:+--kb-balance} > $tag.json 2> $tag.err
+cu_done_s 0.0121 0.0122 0.0123 0.0123
+cu_done_s 0.0124 0.0125 0.0126 0.0126
+cu_done_s 0.0121 0.0121 0.0121 0.0121
+cu_done_s 0.0121 0.0121 0.0121 0.0120
+cu_done_s 0.0121 0.0121 0.0121 0.0121
+cu_done_s 0.0121 0.0121 0.0121 0.0121
+cu_done_s 0.0121 0.0121 0.0121 0.0121

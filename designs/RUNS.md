@@ -229,9 +229,15 @@ design, then go to the chip build and card.
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).
 - 145943-145947: delete stale build scratch on node03/06/07 (145944-145946 DONE; 145943, 145947 PENDING).
+- 2026-12-04 cleanup (user request, nothing running): **146163-146169** one job per node01-07 deleting /scratch/$USER/swg
+  (freed node02 2.4G, node03 7.0G incl. cancelled un20, node06 14G, node07 43M; node01/04/05 had none).
+  /home: deleted routed .dcp/.edf/.xclbin in builds/ (kept v4_qx best + vadd park xclbin; xclbins remain in
+  dist/*.tar.gz), failed/aborted build dirs (un18, un20, ur, un NB6), extracted dist/ dirs, clock-lowered bundles
+  (regenerate: tools/xclbin_setclk.sh), out/ checkpoints, raw kernel dumps, csim/csynth/hlsdiag work dirs, and the
+  gitignored bulk of results/card/* except v4_qx (data, host binaries, bundle copies). Quota 91.6 -> 80.8 GB.
 
 ## Board check after the U50 power/thermal shutdown (2026-12-04)
 - Board reset by an admin around 05:40 UTC: firewall GOOD, FPGA 33 °C, 11.7 W idle.
 | job | what | result |
 |---|---|---|
-| **146140** | tools/vadd: minimal vector add (1 CU, HBM[0..2]) build, then run on the U50 (tools/vadd/run.sh) with power / temperature / firewall before and after | RUNNING |
+| **146140** | tools/vadd: minimal vector add (1 CU, HBM[0..2]) build, then run on the U50 (tools/vadd/run.sh) with power / temperature / firewall before and after | DONE: build OK; first runs lost the DMA interrupt, after the lab restart 1K and 16M PASS (see CARD_FAILURE.md) |
