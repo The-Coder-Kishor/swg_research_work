@@ -77,3 +77,18 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
 - **The model shows no qc-vs-qx difference** (45.3 vs 44.9 W at the same clock), which weakens point 2 above (qc draws
   more per MHz). Vectorless estimates miss data-dependent switching, so only the card measurement settles it.
 - **Hard-block placement costs about +2 W** (+1.9 W kernel), probably from denser local routing.
+
+## vadd board check after the admin reset (2026-12-04 12:20 IST): FAILED
+- tools/vadd (1 CU, c = a + b, 16 M elements, 64 MB per buffer), built 146140 with the same platform copy.
+  Before the run: 11.8 W, 34 C, firewall GOOD. After: 14.6 W, 39 C, firewall GOOD.
+- Host: "unable to sync BO: Input/output error" on the first host→card copy, before any kernel ran.
+- node08 driver log: `xdma_xfer_fastpath: Wait for request timed out`, then the H2C0 engine dump:
+  - status 0x6 = descriptor stopped + completed, completed_desc_count 0x840 = 2,112, i.e. all of the 64 MB
+    transfer's descriptors;
+  - channel_int_pending = 1.
+- **What that means:** the DMA engine finished the copy, but the driver never got (or never serviced) the completion
+  interrupt. It waited 10 s and failed the copy. No kernel, no load, no power involved, and the firewall stays GOOD.
+  So the card is not healthy yet: host↔card interrupt delivery is broken after the reset. That is a PCIe / driver
+  state problem (MSI-X after a hot reset), fixed by a driver reload or a node power cycle, both root-only.
+- This may also bear on the earlier crashes (every one surfaced as a failed BO sync), but those happened before any
+  reset, so it does not by itself explain them.
