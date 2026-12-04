@@ -139,8 +139,8 @@ design, then go to the chip build and card.
 | 3 | 146021 | 146024 | OOC CU timing / LUT | qn **379 MHz**, 23.76k LUT/eng; qx 359 MHz, 23.91k (wp + pw add nothing in OOC) |
 | 4 → 1, 2 | 146025 | 146026 | chip build (afterok csim + cosim; SAVE_DCP=1) | qn **251.6 MHz** (below qc 262.6); qx **273.3 MHz** |
 | 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | qn 1,004.0 GCUPS EXACT (−3.8 %, dropped); **qx 1,082.8 GCUPS EXACT, new best (+3.7 %)**, all 5 sets exact, no firewall trip |
-| 6 → 4 | | **146109** | v4_qx relink (same XO): AltSpreadLogic_high + impx (AggressiveExplore phys_opt / route + post-route phys_opt), swg_v4_qx_pe256_nb4_nk4_L256_alts → card | RUNNING |
-| 7 → 4 | | **146110** | v4_qx relink: impx only (placer SSI_SpreadLogic_high), swg_v4_qx_pe256_nb4_nk4_L256_impx → card; firewall check | RUNNING |
+| 6 → 4 | | **146109** | v4_qx relink (same XO): AltSpreadLogic_high + impx (AggressiveExplore phys_opt / route + post-route phys_opt), swg_v4_qx_pe256_nb4_nk4_L256_alts → card | chip **279.8 MHz** (+2.4 % vs qx 273.3); card BLOCKED (U50 down after the power/thermal event) |
+| 7 → 4 | | **146110** | v4_qx relink: impx only (placer SSI_SpreadLogic_high), swg_v4_qx_pe256_nb4_nk4_L256_impx → card; firewall check | chip **274.2 MHz** (+0.3 %); card BLOCKED |
 | 8 → 4 | | export **146118** → place → relink | v4_qx hard-block placement + impx settings (run/hbp_chain.sh, HBP_BENCH=0), swg_v4_qx_pe256_nb4_nk4_L256_hbp → card; log logs/hbp_chain_swg_v4_qx_pe256_nb4_nk4_L256_hbp.log | RUNNING |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
 
@@ -156,7 +156,7 @@ design, then go to the chip build and card.
 | stage | job | what | result |
 |---|---|---|---|
 | 1 | 145574-145621 | v4_ur it.1-4 csim / cosim / OOC (designs/swg_v4_ur/NOTES.md) | exact; OOC 326-354 MHz; parked |
-| 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | RUNNING |
+| 2 → 1 | 146036 cancelled ⟲ **146039** | v4_ur it.4 chip build (16 engines) → card | FAILED (10.8 h): not legally routed, 645 node overlaps (route congestion). Not rerun: v4_un (same store + nw) already lost at 247.8 MHz |
 | 3 → 1 | 146033 / 146034 / 146035 | v4_un = v4_ur + v4_nw: csim / cosim / OOC | csim PASS, cosim PASS; OOC **362 MHz**, 25.24k LUT/engine (v4_qn 379) |
 | 4 → 3 | 146037 cancelled ⟲ **146040** | v4_un chip build, 16 engines → card | chip **247.8 MHz** (v4_qn 251.6, v4_qx 273.3): freeing BRAM does not raise the 16-engine clock; card **984.4 GCUPS EXACT** (all 5 sets exact, no firewall trip) |
 | 5 → 3 | 146038 cancelled ⟲ 146041 FAILED ⟲ **146100** | v4_un18, 18 engines → card. NB6 × NK3 fails to compile (FAST_TBOUT=3 needs NB a power of two), so NB2 × NK9. 146100 FAILED at link: 9 CUs need more than the 33 HBM switch ports (`/hmss_0`) | FAILED, config dead |

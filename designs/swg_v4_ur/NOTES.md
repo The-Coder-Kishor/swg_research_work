@@ -98,3 +98,5 @@ csim list = v4_dsfo's (copy).
 - OOC can't show the BRAM-scatter loss that the URAM store removes (chip/OOC ratio 0.64-0.73 with BRAM at 99 %), so
   the chip decides. Chip build **146039** (swg_v4_ur_pe256_nb4_nk4_L256, SAVE_DCP=1) -> RapidWright -> card
   (logs/pipe_swg_v4_ur_pe256_nb4_nk4_L256.log). 146036 cancelled (stale BUILD_NAME). Follow-ups: designs/swg_v4_un.
+- Chip build 146039 (it.4, 16 engines) FAILED after 10.8 h: "Design is not legally routed, 645 node overlaps". Not
+  rerun: v4_un (the same URAM store plus the narrow walker) routed at 247.8 MHz and lost to BRAM designs.

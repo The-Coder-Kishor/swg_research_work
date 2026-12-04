@@ -110,3 +110,6 @@ arrangement inside each engine (compaction, not a new topology). No cascades in 
 - Next once the card is back: log power/temperature (xbutil examine -r electrical thermal) every few seconds during
   tput to measure the margin, and if needed cap power (fewer back-to-back runs, or a lower kernel clock via the
   xclbin clock section, which is timing-safe) to pick the fastest build that stays inside the limit.
+- Chip bench hbp arm 146082 (locs_tol.tcl) DONE: kernel WNS −0.195 (283.4 MHz) vs control −0.053 (295.3). The bench
+  ranks hbp worse, the opposite of the v++ result (292.7 with hbp vs 271.1 without, same XO and settings). Bench
+  closed: it re-implements without the shell constraints and does not predict v++.

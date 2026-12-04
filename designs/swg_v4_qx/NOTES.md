@@ -24,3 +24,6 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
 - Hard-block placement (thread H) on v4_qx, 2026-12-04: hbp relink of v4_qc reached 292.7 MHz on the chip, so the same
   flow runs on v4_qx: export 146118 of the qx routed DCP → tools/hbp_place.py → v++ relink of the qx XO with the
   fixed RAMB/DSP sites + impx settings (swg_v4_qx_pe256_nb4_nk4_L256_hbp) → card. Bench arms skipped (HBP_BENCH=0).
+- Relink results: 146109 `_alts` **279.8 MHz**, 146110 `_impx` 274.2 MHz (hbm_aclk 450 in both). Card runs failed at
+  xclbin load: the U50 is down after a critical temperature/power event (tools/hbp/NOTES.md); rerun when it is back,
+  with power logging.
