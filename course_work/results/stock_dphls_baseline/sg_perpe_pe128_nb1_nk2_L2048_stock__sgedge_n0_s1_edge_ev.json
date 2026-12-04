@@ -1,0 +1,42 @@
+{
+ "host": "host_gl_fast_evloop",
+ "io": "stock_io",
+ "mode": "evloop",
+ "pin": "2",
+ "pairs": 28,
+ "batches": 28,
+ "nk": 2,
+ "nb": 1,
+ "inflight": 64,
+ "reps": 1,
+ "kernel_s": [
+  0.003236
+ ],
+ "e2e_s": [
+  0.00354
+ ],
+ "cu_spread_kernel_s": [
+  0.0002
+ ],
+ "kernel_median_s": 0.003236,
+ "e2e_median_s": 0.00354,
+ "aligns_per_s_kernel": 8652.9,
+ "aligns_per_s_e2e": 7909.3,
+ "gcups_kernel": 10.382,
+ "gcups_e2e": 9.4899,
+ "pairs_checked": 28,
+ "mismatches": 0,
+ "oracle": "semiglobal_ref.py --tie dphls (score ignored)",
+ "kernel": "semi_global_linear_short_long",
+ "penalties": [
+  2,
+  -3,
+  -1
+ ],
+ "build": "sg_perpe_pe128_nb1_nk2_L2048_stock",
+ "kind": "sgedge",
+ "seed": 1,
+ "host_args": "--reps 1 --inflight 64 --mode evloop --pin 2",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/sg_perpe_pe128_nb1_nk2_L2048_stock/sg_perpe_pe128_nb1_nk2_L2048_stock.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_evloop_nb1_L2048_lt"
+}

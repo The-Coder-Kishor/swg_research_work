@@ -1,0 +1,7 @@
+== la_bin_pe256_nb2_nk4_L256_swgpes7b_f290
+pairs=200000 other_lines=200000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 8900552.6, "aligns_per_s_e2e": 4829280.0, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_p
+== la_bin_pe256_nb2_nk4_L256_swgpes7b
+pairs=200000 other_lines=200000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 8900578.7, "aligns_per_s_e2e": 4834740.9, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_p
+DONE

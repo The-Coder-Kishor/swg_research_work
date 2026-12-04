@@ -1,0 +1,10 @@
+== full 20000 3 tput_ev_kb64 --reps 11 --kb 64
+pairs=20000 kernel_lines=20000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 445212.1, "aligns_per_s_e2e": 322639.1, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": 22.262988, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+== mix 10000 2 corr_ev_kb64 --reps 1 --kb 64
+pairs=10000 kernel_lines=10000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 452221.0, "aligns_per_s_e2e": 312837.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": 22.615752, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+== edge 2000 4 edge_ev_kb16 --reps 1 --kb 16
+pairs=15 kernel_lines=15 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 19679.8, "aligns_per_s_e2e": 9120.8, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": 22.624704, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 15}
+CARD_DONE

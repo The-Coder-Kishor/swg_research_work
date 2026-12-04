@@ -1,0 +1,43 @@
+{
+ "host": "host_gl_fast_evloop",
+ "io": "fast_io",
+ "mode": "evloop",
+ "pin": "2",
+ "verify_passes": 1,
+ "verify_bad": 0,
+ "verify_bad_raw": 0,
+ "verify_mode": "parsed",
+ "pairs": 10000,
+ "batches": 20,
+ "kb": 64,
+ "kb_req": 64,
+ "nk": 5,
+ "nb": 8,
+ "inflight": 8,
+ "reps": 1,
+ "kernel_s": [
+  0.000452
+ ],
+ "e2e_s": [
+  0.002013
+ ],
+ "cu_spread_kernel_s": [
+  0.0001
+ ],
+ "kernel_median_s": 0.000452,
+ "e2e_median_s": 0.002013,
+ "aligns_per_s_kernel": 22133001.6,
+ "aligns_per_s_e2e": 4966851.2,
+ "gcups_kernel": 914.2586,
+ "gcups_e2e": 205.1681,
+ "pairs_checked": 10000,
+ "mismatches": 0,
+ "oracle_wrapped": 0,
+ "oracle": "nw_ref.py compare",
+ "build": "gl_bin_pe256_nb8_nk5_L256_short4clk",
+ "kind": "mix",
+ "seed": 2,
+ "host_args": "--reps 1 --kb 64 --inflight 8 --mode evloop --pin 2",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/gl_bin_pe256_nb8_nk5_L256_short4clk/gl_bin_pe256_nb8_nk5_L256_short4clk.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_fast_evloop_kb_nb8_L256"
+}

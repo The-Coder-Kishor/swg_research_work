@@ -1,0 +1,59 @@
+{
+ "host": "host_gl_fast_evloop",
+ "io": "stock_io",
+ "mode": "evloop",
+ "pin": "2",
+ "pairs": 20000,
+ "batches": 20000,
+ "nk": 2,
+ "nb": 1,
+ "inflight": 64,
+ "reps": 1,
+ "kernel_s": [
+  4.468678
+ ],
+ "e2e_s": [
+  4.486093
+ ],
+ "cu_spread_kernel_s": [
+  0.0004
+ ],
+ "kernel_median_s": 4.468678,
+ "e2e_median_s": 4.486093,
+ "idle_wait_s": 20,
+ "idle_start_epoch": 1792139578.849,
+ "idle_end_epoch": 1792139598.849,
+ "sustain_s": 62.556,
+ "sustain_passes": 14,
+ "sustain_aligns_per_s": 4476.0,
+ "sustain_start_epoch": 1792139614.36,
+ "sustain_end_epoch": 1792139676.916,
+ "cu_spread_sustain_s": [
+  0.0001,
+  0.0003
+ ],
+ "aligns_per_s_kernel": 4475.6,
+ "aligns_per_s_e2e": 4458.2,
+ "gcups_kernel": 18.772,
+ "gcups_e2e": 18.6991,
+ "pairs_checked": 20000,
+ "mismatches": 0,
+ "oracle_wrapped": 0,
+ "oracle": "byte-identical to /home/aditya.shankar/genomic_ternary_packing_idea/results/gl_perpe_pe128_nb1_nk2_L2048_stock__full_n20000_s3_tput_ev.kernel.txt.gz (nw_ref-checked)",
+ "build": "gl_perpe_pe128_nb1_nk2_L2048_stock",
+ "kind": "full",
+ "seed": 3,
+ "host_args": "--reps 1 --duration 60 --inflight 64 --mode evloop --pin 2 --idle-wait 20",
+ "xclbin": "/home/aditya.shankar/genomic_ternary_packing_idea/builds/gl_perpe_pe128_nb1_nk2_L2048_stock/gl_perpe_pe128_nb1_nk2_L2048_stock.xclbin",
+ "host_bin": "/home/aditya.shankar/genomic_ternary_packing_idea/host/bin/host_gl_evloop_nb1_L2048_lt",
+ "power_idle_preload_samples": 15,
+ "power_w_idle_preload_median": 14.781322,
+ "power_idle_loaded_samples": 13,
+ "power_w_idle_loaded_median": 14.77778,
+ "power_w_idle_loaded_mean": 14.780243923076922,
+ "power_samples": 45,
+ "power_w_median": 15.739219,
+ "power_w_mean": 15.741974088888888,
+ "aligns_per_joule": 284.33536827882864,
+ "power_w_pre_median": 14.786736
+}

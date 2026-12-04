@@ -1,0 +1,77 @@
+card busy 14:29:01
+card idle 14:33:07
+[step 14:33:07] env KEEP_KERNEL=1 HOST_CU_TIMES=1 PEN=2 -3 -2 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk mix 10000 2 corr_kb_fev --reps 3 --inflight 64 --pin 2 --kb 16
+pairs=10000 other_lines=10000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 119867.1, "aligns_per_s_e2e": 107439.1, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+[trim] mix 2 -3 -2 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__mix_n10000_s2_corr_kb_fev.kernel.txt.gz pen (2, -3, -2, -1): pairs 10000, trimmed score != independent SWG score: 0; steps kept 14430974/14687372 (98.3 %)
+[clk 14:36:26]   DATA_CLK (Data)        : 240 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+[step 14:36:30] env KEEP_KERNEL=1 PEN=2 -3 -2 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk sw 2000 5 sw_kb_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 156505.2, "aligns_per_s_e2e": 136373.3, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 2000}
+[trim] sw 2 -3 -2 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__sw_n2000_s5_sw_kb_fev.kernel.txt.gz pen (2, -3, -2, -1): pairs 2000, trimmed score != independent SWG score: 0; steps kept 1873112/1960449 (95.5 %)
+[step 14:37:02] env KEEP_KERNEL=1 PEN=2 -3 -2 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk adv 2000 7 adv_kb_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 218625.6, "aligns_per_s_e2e": 182587.0, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 2000}
+[trim] adv 2 -3 -2 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__adv_n2000_s7_adv_kb_fev.kernel.txt.gz pen (2, -3, -2, -1): pairs 2000, trimmed score != independent SWG score: 0; steps kept 1418261/1437950 (98.6 %)
+[step 14:37:25] env PEN=2 -3 -2 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk affedge 1000 4 affedge_kb_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=1000 other_lines=1000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 125442.8, "aligns_per_s_e2e": 108725.4, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 1000}
+[step 14:37:35] env PEN=2 -3 -2 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk edge 0 32 edge_kb_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=23 other_lines=23 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 25321.9, "aligns_per_s_e2e": 15271.9, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 23}
+[step 14:37:45] env KEEP_KERNEL=1 HOST_CU_TIMES=1 PEN=2 -3 -2 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk full 20000 3 tput_kb_fev --reps 9 --inflight 64 --pin 2 --kb 16 --idle-wait 20
+pairs=20000 other_lines=20000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 106897.6, "aligns_per_s_e2e": 97885.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[trim] full 2 -3 -2 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_fev.kernel.txt.gz pen (2, -3, -2, -1): pairs 20000, trimmed score != independent SWG score: 0; steps kept 40847863/42858659 (95.3 %)
+[clk 14:49:47]   DATA_CLK (Data)        : 240 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+[step 14:49:51] env PEN=2 -3 -2 -1 REF_KERNEL=/home/aditya.shankar/genomic_ternary_packing_idea/results/la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_fev.kernel.txt.gz HOST_CU_TIMES=1 POWER=1 IDLE_PRE=20 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk full 20000 3 pwr_kb_fev --reps 1 --duration 60 --inflight 64 --pin 2 --kb 16 --idle-wait 20
+REFIDENT lines=20000 ref=/home/aditya.shankar/genomic_ternary_packing_idea/results/la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_fev.kernel.txt.gz
+{"aligns_per_s_kernel": 106601.6, "aligns_per_s_e2e": 98031.5, "sustain_aligns_per_s": 106889.7, "power_w_mean": 44.3132151627907, "power_w_idle_loaded_median": 19.850519, "power_w_idle_preload_median": 19.843945, "aligns_per_joule": 2412.1404778986575, "mismatches": 0, "pairs_checked": 20000}
+[step 14:51:45] env PEN=2 -3 -2 -1 REF_KERNEL=/home/aditya.shankar/genomic_ternary_packing_idea/results/la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_fev.kernel.txt.gz HOST_CU_TIMES=1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk full 20000 3 tput_kb_fev_k1 --reps 3 --inflight 64 --pin 2 --kb 1
+REFIDENT lines=20000 ref=/home/aditya.shankar/genomic_ternary_packing_idea/results/la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_fev.kernel.txt.gz
+{"aligns_per_s_kernel": 83298.2, "aligns_per_s_e2e": 77490.9, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[step 14:51:59] env KEEP_KERNEL=1 HOST_CU_TIMES=1 PEN=2 -3 -2 -2 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk full 20000 3 tput_kb_p2322_fev --reps 5 --inflight 64 --pin 2 --kb 16
+pairs=20000 other_lines=20000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 109653.4, "aligns_per_s_e2e": 100316.0, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[trim] full 2 -3 -2 -2: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_p2322_fev.kernel.txt.gz pen (2, -3, -2, -2): pairs 20000, trimmed score != independent SWG score: 0; steps kept 653989/14769700 (4.4 %)
+[clk 15:02:14]   DATA_CLK (Data)        : 240 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+[step 15:02:18] env KEEP_KERNEL=1 PEN=3 -1 -1 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk mix 10000 2 corr_kb_p3_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=10000 other_lines=10000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 119674.2, "aligns_per_s_e2e": 107576.2, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+[trim] mix 3 -1 -1 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__mix_n10000_s2_corr_kb_p3_fev.kernel.txt.gz pen (3, -1, -1, -1): pairs 10000, trimmed score != independent SWG score: 819; steps kept 15571418/15573774 (100.0 %)
+  mismatch pid=19 trimmed=667 ref=668 end=(1631,496) start=(902,1)
+  mismatch pid=22 trimmed=4449 ref=4450 end=(2047,2038) start=(2,1)
+  mismatch pid=30 trimmed=1132 ref=1133 end=(1292,868) start=(84,1)
+  mismatch pid=32 trimmed=4307 ref=4308 end=(2017,2047) start=(2,1)
+  mismatch pid=35 trimmed=215 ref=216 end=(226,172) start=(7,1)
+[step 15:05:22] env KEEP_KERNEL=1 PEN=3 -1 -1 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk sw 2000 5 sw_kb_p3_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 156473.5, "aligns_per_s_e2e": 132307.4, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 2000}
+[trim] sw 3 -1 -1 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__sw_n2000_s5_sw_kb_p3_fev.kernel.txt.gz pen (3, -1, -1, -1): pairs 2000, trimmed score != independent SWG score: 152; steps kept 2231752/2232318 (100.0 %)
+  mismatch pid=26 trimmed=4119 ref=4120 end=(2033,1617) start=(390,1)
+  mismatch pid=46 trimmed=3946 ref=3947 end=(1857,1912) start=(3,1)
+  mismatch pid=50 trimmed=1398 ref=1399 end=(1031,1018) start=(7,1)
+  mismatch pid=132 trimmed=1700 ref=1701 end=(1121,1323) start=(1,98)
+  mismatch pid=154 trimmed=3035 ref=3036 end=(1431,1455) start=(2,1)
+[step 15:05:54] env KEEP_KERNEL=1 PEN=3 -1 -1 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk adv 2000 7 adv_kb_p3_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 217287.7, "aligns_per_s_e2e": 176780.4, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 2000}
+[trim] adv 3 -1 -1 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__adv_n2000_s7_adv_kb_p3_fev.kernel.txt.gz pen (3, -1, -1, -1): pairs 2000, trimmed score != independent SWG score: 97; steps kept 1691799/1692170 (100.0 %)
+  mismatch pid=20 trimmed=753 ref=754 end=(769,545) start=(156,1)
+  mismatch pid=30 trimmed=1969 ref=1970 end=(658,705) start=(1,49)
+  mismatch pid=73 trimmed=1669 ref=1670 end=(1212,1365) start=(1,3)
+  mismatch pid=130 trimmed=1053 ref=1054 end=(823,845) start=(2,1)
+  mismatch pid=134 trimmed=1411 ref=1412 end=(1280,705) start=(224,1)
+[step 15:06:16] env PEN=3 -1 -1 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk affedge 1000 4 affedge_kb_p3_fev --reps 1 --inflight 64 --pin 2 --kb 16
+pairs=1000 other_lines=1000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 123860.7, "aligns_per_s_e2e": 106377.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 1000}
+[step 15:06:25] env KEEP_KERNEL=1 PEN=3 -1 -1 -1 /home/aditya.shankar/genomic_ternary_packing_idea/scripts/run_hw_la_ev.sh la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk full 20000 3 tput_kb_p3_fev --reps 3 --inflight 64 --pin 2 --kb 16
+pairs=20000 other_lines=20000 mismatches=0 (score ignored)
+{"aligns_per_s_kernel": 105644.9, "aligns_per_s_e2e": 96603.1, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[trim] full 3 -1 -1 -1: la_bin_pe256_nb2_nk4_L2048_adiff_reloc_kb_chase_p256xcs_lclk__full_n20000_s3_tput_kb_p3_fev.kernel.txt.gz pen (3, -1, -1, -1): pairs 20000, trimmed score != independent SWG score: 1529; steps kept 47991084/48002487 (100.0 %)
+  mismatch pid=2 trimmed=2414 ref=2415 end=(2044,2047) start=(1,8)
+  mismatch pid=5 trimmed=2396 ref=2397 end=(2047,2012) start=(1,6)
+  mismatch pid=22 trimmed=2410 ref=2411 end=(2041,2047) start=(1,4)
+  mismatch pid=33 trimmed=2356 ref=2357 end=(2046,2047) start=(2,32)
+  mismatch pid=37 trimmed=2350 ref=2351 end=(2046,2016) start=(1,6)
+CAMPAIGN_DONE

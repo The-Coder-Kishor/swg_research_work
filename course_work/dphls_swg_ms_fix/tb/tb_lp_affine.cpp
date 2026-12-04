@@ -1,0 +1,125 @@
+// [fast-tree copy: FAST_IO input beats and FAST_TBOUT>=2 output beats as dphls_fast/tb/tb_global_linear.cpp]
+// File-driven C-sim testbench for DP-HLS global affine (Gotoh). Compiles against either the unmodified upstream
+// tree (third_party/DP-HLS src+include, compile_configs/global_affine/design) or dphls_affine (any TB_SCHEME).
+// Reads pairs ("QUERY REFERENCE" per line), runs seq_align_multiple_static in batches of N_BLOCKS,
+// writes one line per pair: "<id> 0 <tb_i> <tb_j> <full> <stream-up-to-AL_END>"; stream digits are tbr_t values
+// (1 INS, 2 MMI, 3 DEL, 4 NULL, 0 END). <full> = 1 if no AL_END was found within the MAXQ+MAXR buffer.
+// Usage: tb <pairs.txt> <out.txt> [match mismatch open extend] [max_pairs]
+// [LP copy] With -DTB_LP=1 it also writes "<out.txt>.lpstats": per pair "id zbits zlines pres_words tb_iters tb_steps
+// restarts ovf Q R" (C-sim counters of dphls_lp_affine/include/lp_aff.h). An overflowed pair has tb_i = tb_j = -1.
+// Env fallbacks (cosim cannot pass argv easily): TB_PAIRS, TB_OUT, TB_MAXPAIRS.
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+#include "params.h"
+#include "seq_align_multiple.h"
+#include "align.h"
+
+static char_t base_to_num(char b) {
+    switch (b) { case 'A': return 0; case 'C': return 1; case 'G': return 2; case 'T': return 3; default: return 0; }
+}
+
+// static: large for long sequences / many blocks
+static char_t q_buf[MAX_QUERY_LENGTH][N_BLOCKS];
+static char_t r_buf[MAX_REFERENCE_LENGTH][N_BLOCKS];
+#ifdef FAST_IO
+// [fast tree] FAST_IO: block-major bytes (block j's sequence at bytes [j*L, (j+1)*L)), 64 bytes per beat
+static ap_uint<FAST_BEAT_BITS> q_beats[N_BLOCKS * FAST_QBEATS];
+static ap_uint<FAST_BEAT_BITS> r_beats[N_BLOCKS * FAST_RBEATS];
+template <int L, int NBEAT>
+static void to_block_major(const char_t (&rows)[L][N_BLOCKS], ap_uint<FAST_BEAT_BITS> (&beats)[NBEAT]) {
+    for (int j = 0; j < N_BLOCKS; j++)
+        for (int x = 0; x < L; x++) {
+            const long byte = (long)j * L + x;
+            beats[byte / FAST_BEAT_BYTES].range(8 * (byte % FAST_BEAT_BYTES) + 7, 8 * (byte % FAST_BEAT_BYTES)) = (unsigned)rows[x][j];
+        }
+}
+#endif
+#if defined(FAST_TBOUT) && FAST_TBOUT >= 2
+// [fast tree] same byte layout as tbr_t[2L][N_B] (byte k*N_B + b), packed into 512-bit beats
+static ap_uint<FAST_BEAT_BITS> tb_beats[FAST_TB_BEATS];
+static int tb_at(int k, int b) {
+    const long byte = (long)k * N_BLOCKS + b;
+    return tb_beats[byte / FAST_BEAT_BYTES].range(8 * (byte % FAST_BEAT_BYTES) + 7, 8 * (byte % FAST_BEAT_BYTES)).to_int() & 7;
+}
+#else
+static tbr_t tb_streams[MAX_REFERENCE_LENGTH + MAX_QUERY_LENGTH][N_BLOCKS];
+static int tb_at(int k, int b) { return tb_streams[k][b].to_int(); }
+#endif
+
+int main(int argc, char **argv) {
+    const char *pairs_path = argc > 1 ? argv[1] : getenv("TB_PAIRS");
+    const char *out_path = argc > 2 ? argv[2] : getenv("TB_OUT");
+    // defaults = upstream DP-HLS testbench/test_csim_global_affine.cpp (match 3, mismatch -1, open -1, extend -1)
+    int match = argc > 6 ? atoi(argv[3]) : 3, mismatch = argc > 6 ? atoi(argv[4]) : -1;
+    int open = argc > 6 ? atoi(argv[5]) : -1, extend = argc > 6 ? atoi(argv[6]) : -1;
+    long max_pairs = argc > 7 ? atol(argv[7]) : (getenv("TB_MAXPAIRS") ? atol(getenv("TB_MAXPAIRS")) : -1);
+    if (!pairs_path || !out_path) { std::fprintf(stderr, "usage: tb pairs out [match mismatch open extend] [max_pairs]\n"); return 2; }
+
+    std::ifstream fi(pairs_path);
+    std::vector<std::pair<std::string, std::string>> pairs;
+    std::string q, r;
+    while (fi >> q >> r) {
+        if ((int)q.size() > MAX_QUERY_LENGTH || (int)r.size() > MAX_REFERENCE_LENGTH) continue;  // caller filters
+        pairs.emplace_back(q, r);
+        if (max_pairs > 0 && (long)pairs.size() >= max_pairs) break;
+    }
+    std::ofstream fo(out_path);
+#if defined(TB_LP) && TB_LP
+    std::ofstream fs(std::string(out_path) + ".lpstats");
+#endif
+
+    Penalties pen[N_BLOCKS];
+    for (int b = 0; b < N_BLOCKS; b++) { pen[b].match = match; pen[b].mismatch = mismatch; pen[b].open = open; pen[b].extend = extend; pen[b].linear_gap = 0; }
+
+    for (size_t base = 0; base < pairs.size(); base += N_BLOCKS) {
+        idx_t ql[N_BLOCKS], rl[N_BLOCKS], tbi[N_BLOCKS], tbj[N_BLOCKS];
+        int nb = 0;
+        for (int b = 0; b < N_BLOCKS; b++) {
+            // pad an incomplete last batch by repeating pair 0 of the batch (output ignored)
+            const auto &p = pairs[base + b < pairs.size() ? base + b : base];
+            if (base + b < pairs.size()) nb++;
+            ql[b] = p.first.size(); rl[b] = p.second.size();
+            for (int i = 0; i < MAX_QUERY_LENGTH; i++) q_buf[i][b] = i < (int)p.first.size() ? base_to_num(p.first[i]) : char_t(0);
+            for (int i = 0; i < MAX_REFERENCE_LENGTH; i++) r_buf[i][b] = i < (int)p.second.size() ? base_to_num(p.second[i]) : char_t(0);
+        }
+#if defined(TB_LP) && TB_LP
+        LPAff::Stats().clear();
+#endif
+#ifdef FAST_IO
+        to_block_major(q_buf, q_beats);
+        to_block_major(r_buf, r_beats);
+#define TB_Q q_beats
+#define TB_R r_beats
+#else
+#define TB_Q q_buf
+#define TB_R r_buf
+#endif
+#if defined(FAST_TBOUT) && FAST_TBOUT >= 2
+        seq_align_multiple_static(TB_Q, TB_R, ql, rl, pen, tbi, tbj, tb_beats);
+#else
+        seq_align_multiple_static(TB_Q, TB_R, ql, rl, pen, tbi, tbj, tb_streams);
+#endif
+#if defined(TB_LP) && TB_LP
+        for (int b = 0; b < nb; b++) {
+            const LPAff::Rec &x = LPAff::Stats()[b];
+            fs << (base + b) << ' ' << x.zbits << ' ' << x.zlines << ' ' << x.pres_words << ' ' << x.tb_iters << ' '
+               << x.tb_steps << ' ' << x.restarts << ' ' << x.ovf << ' ' << ql[b] << ' ' << rl[b] << '\n';
+        }
+#endif
+        for (int b = 0; b < nb; b++) {
+            std::string st; bool full = true;
+            for (int k = 0; k < MAX_REFERENCE_LENGTH + MAX_QUERY_LENGTH; k++) {
+                int v = tb_at(k, b);
+                st += char('0' + v);
+                if (v == 0) { full = false; break; }
+            }
+            fo << (base + b) << " 0 " << tbi[b] << ' ' << tbj[b] << ' ' << (full ? 1 : 0) << ' ' << st << '\n';
+        }
+    }
+    std::cout << "TB done: " << pairs.size() << " pairs" << std::endl;
+    return 0;
+}

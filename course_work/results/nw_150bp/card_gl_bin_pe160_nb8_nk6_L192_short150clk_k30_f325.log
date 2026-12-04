@@ -1,0 +1,38 @@
+== [15:19:59] mix 10000 2 corr_ev_kb64 --reps 1 --kb 64
+pairs=10000 kernel_lines=10000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 23879456.5, "aligns_per_s_e2e": 5476532.2, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 10000}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__mix_n10000_s2_corr_ev_kb64 exact, no drop flag
+[clk 15:20:17]   DATA_CLK (Data)        : 325 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+== [15:20:20] full 200000 3 tput_ev_kb256 --reps 11 --kb 256
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 82122303.1, "aligns_per_s_e2e": 9806223.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__full_n200000_s3_tput_ev_kb256 exact, no drop flag
+== [15:20:37] full 200000 3 tput_ev_kb5000 --reps 11 --kb 5000
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 90581310.1, "aligns_per_s_e2e": 10303350.7, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__full_n200000_s3_tput_ev_kb5000 exact, no drop flag
+== [15:20:54] edge 2000 4 edge_ev_kb16 --reps 1 --kb 16
+pairs=15 kernel_lines=15 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 120475.2, "aligns_per_s_e2e": 19198.5, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 15}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__edge_n2000_s4_edge_ev_kb16 exact, no drop flag
+== [15:21:03] mix 3001 9 corr_ev_kb3 --reps 1 --kb 3
+pairs=3001 kernel_lines=3001 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 2639232.5, "aligns_per_s_e2e": 1556119.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 3001}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__mix_n3001_s9_corr_ev_kb3 exact, no drop flag
+== [15:21:13] full 100000 3 tput_ev_kb64 --reps 11 --kb 64
+pairs=100000 kernel_lines=100000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 54131388.8, "aligns_per_s_e2e": 8828831.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 100000}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__full_n100000_s3_tput_ev_kb64 exact, no drop flag
+== [15:21:25] mix 20000 5 corr_ev_kb250 --reps 1 --kb 250
+pairs=20000 kernel_lines=20000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 50288024.7, "aligns_per_s_e2e": 7993934.2, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 20000}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__mix_n20000_s5_corr_ev_kb250 exact, no drop flag
+== [15:21:35] full 200000 3 tput_ev_kb1250 --reps 11 --kb 1250
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 89069363.2, "aligns_per_s_e2e": 10656960.6, "sustain_aligns_per_s": null, "power_w_mean": null, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": null, "aligns_per_joule": null, "mismatches": 0, "pairs_checked": 200000}
+[check] gl_bin_pe160_nb8_nk6_L192_short150clk_k30_f325__full_n200000_s3_tput_ev_kb1250 exact, no drop flag
+[clk 15:21:51]   DATA_CLK (Data)        : 325 MHz   KERNEL_CLK (Kernel)    : 500 MHz 
+== [15:21:54] power
+pairs=200000 kernel_lines=200000 mismatches=0 oracle_wrapped=0
+{"aligns_per_s_kernel": 81726722.2, "aligns_per_s_e2e": 10286384.3, "sustain_aligns_per_s": 81808995.8, "power_w_mean": 42.33209938461538, "power_w_idle_loaded_median": null, "power_w_idle_preload_median": 28.259913, "aligns_per_joule": 1932552.2945769983, "mismatches": 0, "pairs_checked": 200000}
+CARD_DONE
