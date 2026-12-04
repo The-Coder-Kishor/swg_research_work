@@ -27,3 +27,9 @@ v4_wp hunks conflicted only on context lines changed by v4_nw (the window restar
 - Relink results: 146109 `_alts` **279.8 MHz**, 146110 `_impx` 274.2 MHz (hbm_aclk 450 in both). Card runs failed at
   xclbin load: the U50 is down after a critical temperature/power event (tools/hbp/NOTES.md); rerun when it is back,
   with power logging.
+- **hbp relink 146119 (hard-block placement + impx settings): kernel closes at the full 300 MHz** (WNS −0.010 ns,
+  no auto-scaling; hbm_aclk +0.037). Estimated ~1,194 GCUPS (+10 % over 1,082.8). The slurm job ended "FAILED"
+  only because slurm/build.sh greps the auto-scaling warning, which is absent when timing is met (fixed); bundle
+  dist/swg_v4_qx_pe256_nb4_nk4_L256_hbp.tar.gz made by hand with the same steps. Card run waits for the vadd
+  board check; it will be run with power/temperature logging (the 292.7 MHz v4_qc hbp build hit the card's
+  power/thermal protection).

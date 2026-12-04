@@ -141,7 +141,7 @@ design, then go to the chip build and card.
 | 5 → 4 | pipe_swg_v4_qn.log | pipe_swg_v4_qx.log | RapidWright + U50 card run | qn 1,004.0 GCUPS EXACT (−3.8 %, dropped); **qx 1,082.8 GCUPS EXACT, new best (+3.7 %)**, all 5 sets exact, no firewall trip |
 | 6 → 4 | | **146109** | v4_qx relink (same XO): AltSpreadLogic_high + impx (AggressiveExplore phys_opt / route + post-route phys_opt), swg_v4_qx_pe256_nb4_nk4_L256_alts → card | chip **279.8 MHz** (+2.4 % vs qx 273.3); card BLOCKED (U50 down after the power/thermal event) |
 | 7 → 4 | | **146110** | v4_qx relink: impx only (placer SSI_SpreadLogic_high), swg_v4_qx_pe256_nb4_nk4_L256_impx → card; firewall check | chip **274.2 MHz** (+0.3 %); card BLOCKED |
-| 8 → 4 | | export **146118** → place → relink | v4_qx hard-block placement + impx settings (run/hbp_chain.sh, HBP_BENCH=0), swg_v4_qx_pe256_nb4_nk4_L256_hbp → card; log logs/hbp_chain_swg_v4_qx_pe256_nb4_nk4_L256_hbp.log | RUNNING |
+| 8 → 4 | | export **146118** → place → relink | v4_qx hard-block placement + impx settings (run/hbp_chain.sh, HBP_BENCH=0), swg_v4_qx_pe256_nb4_nk4_L256_hbp → card; log logs/hbp_chain_swg_v4_qx_pe256_nb4_nk4_L256_hbp.log || relink **146119**: kernel **300.0 MHz** (WNS −0.010 at 3.333 ns, within v++ tolerance, no auto-scaling; hbm_aclk +0.037); est. ~1,194 GCUPS. Job ended FAILED only because build.sh's freq grep finds nothing when timing is met (fixed; bundled by hand). Card: pending vadd board check + power logging |
 - notes: designs/swg_v4_qn/NOTES.md, designs/swg_v4_qx/NOTES.md
 
 ## Thread K: pointer store out of BRAM (URAM) → v4_ur, v4_un, v4_uh. Lever C + E
@@ -177,7 +177,7 @@ design, then go to the chip build and card.
 | 146052 | Explore | out/pdir/qc_Explore | 379.7 MHz |
 | 146053 | ExtraTimingOpt | out/pdir/qc_ExtraTimingOpt | 386.5 MHz (WNS +0.013) |
 | 146054 | EarlyBlockPlacement | out/pdir/qc_EarlyBlockPlacement | 383.3 MHz |
-| → chip | **146102** | v4_qc relink: AltSpreadLogic_high + impx settings (swg_v4_qc_pe256_nb4_nk4_L256_alts) → card | RUNNING |
+| → chip | **146102** | v4_qc relink: AltSpreadLogic_high + impx settings (swg_v4_qc_pe256_nb4_nk4_L256_alts) → card | chip 265.3 MHz (below impx 271.1; the OOC directive gain did not carry over); card load failed (board down) |
 
 ## Thread H: hard-block placement, RapidLayout method (tools/hbp). Lever C
 - **Change:** fix each fill engine's 64 BRAMs + 128 DSPs into a compact region of its die (recursive bisection; inside

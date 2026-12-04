@@ -63,7 +63,7 @@ v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
 echo "link_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
 cp $BUILD_NAME.xclbin vpp_link.log $OUT/; cp *.xclbin.info $OUT/ 2>/dev/null || true
 rsync -a _x/reports/ $OUT/reports/ || true
-grep -iE "kernel.*freq|Achieved" vpp_link.log | tail -3 | tee $OUT/freq.txt
+{ grep -iE "kernel.*freq|Achieved" vpp_link.log || echo "kernel clock met: no auto-scaling"; } | tail -3 | tee $OUT/freq.txt   # grep finds nothing when timing is met
 
 # Bundle for the card server: xclbin + host source + headers + oracle + run script. No shared FS needed.
 B=$REPO/dist/$BUILD_NAME; rm -rf $B; mkdir -p $B/include $B/tools
