@@ -226,6 +226,13 @@ design, then go to the chip build and card.
   (base / nocarry / notb / nosp), 145683 (nohold), 145684 (noq). Carry 0.6k, pointers 1.9k, s' 2.5k, hold 0.2k,
   query rings 0.3k; the V/U/X/Y core is ~13.3k (~52 LUT/PE). notes: designs/swg_v4_qprobe/NOTES.md
 
+## Thread L: ideas from course_work (designs/COURSE_WORK_REVIEW.md), 2026-12-05
+| stage | job | build / output | what | status |
+|---|---|---|---|---|
+| L1 | 146171 / 146172 / 146173 / **146177** | swg_v4_qg (csim / cosim / OOC / chip build after csim+cosim) | v4_qx + store read gated to the one needed bank (power) | csim PASS (46 runs) |
+| L2 | 146174 / 146175 / 146176 / **146178** | swg_v4_qf (csim / cosim / OOC / chip) | v4_qx + FillLoop pipeline style=frp (worst path = fill enable) | csim PASS (46 runs) |
+| L3 | 146179 / 146180 / 146181 / **146182** | swg_v4_rl (csim / cosim / OOC / chip) | v4_qx + bin flag relocation, 3-bit pointers, 48 RAMB36/engine | submitted |
+
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).
 - 145943-145947: delete stale build scratch on node03/06/07 (145944-145946 DONE; 145943, 145947 PENDING).
