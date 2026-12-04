@@ -102,3 +102,17 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
   every xocl MSI-X vector (IRQ 102-121…) has a count of **0**. No interrupt from the card has reached the host since
   the vectors were registered after the reset. This confirms that interrupt delivery is broken; it needs root
   (driver reload or power cycle).
+
+## Card recovered (2026-12-04 ~08:28 GMT, after the lab assistant's restart)
+- vadd n=1,024 (run by the user) and n=16,777,216 (64 MB buffers, 59.8 ms kernel): **PASS, 0 mismatches**.
+- xocl interrupt count rose 5 → 16 across the run, so DMA completion interrupts are delivered again.
+- 11.7 W / 35 C idle before loading, 14.6 W / 40 C with the vadd xclbin loaded.
+- node08 was not rebooted (uptime 2 d 18 h); the restart was card/driver-level.
+- xbutil validate: only pcie-link and sc-version run. verify / dma / iops / mem-bw / p2p are skipped because no U50
+  test xclbins are installed (/opt/xilinx/firmware has only vck5000), so validate cannot check DMA on this node.
+- The firewall now reads `Level 5 DATA_H2C: 0x20000 (RECS_AWREADY_MAX_WAIT)` before and after the vadd runs.
+  - RECS_* bits are recorded warnings; the trip bits (ERRS_*) are clear.
+  - It means a host→HBM DMA write address once waited the maximum time for AWREADY, i.e. the memory side stopped
+    accepting writes. It was already set before these runs, so it is left over from the stuck period.
+  - It is the same path (DATA_H2C into HBM) as the v4_qc impx crash, consistent with the HBM side stalling.
+- Card runs stay paused (user request) until a go-ahead; next would be the power sweeps (RAMP_SWEEP=1 run/card_ramp.sh).
