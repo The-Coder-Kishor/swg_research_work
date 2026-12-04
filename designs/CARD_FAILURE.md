@@ -62,3 +62,18 @@ How each failure looks (host code: sync_in → warm-up pass → 11 kernel-only p
     runs again.
 - If qx@300 is predicted over the limit, it runs at the highest clock that is under it. Lowering the clock is
   timing-safe, so that build is still usable.
+
+## Vivado power estimates (done; vectorless, all at the DCP's 300 MHz kernel constraint)
+| DCP | on-chip W | 4 kernels W | HBM subsystem (hmss) W | VCCINT A |
+|---|---|---|---|---|
+| v4_qc v251u (the XO of both failing builds) | 45.3 | 23.9 | 9.2 | 38.9 |
+| v4_qx | 44.9 | 23.8 | 9.1 | 38.4 |
+| v4_qx hbp | 47.0 | 25.7 | 9.1 | 40.8 |
+| v4_qx hbp, default toggle 25 % / 40 % | 47.0 / 47.2 | 25.5 | 9.2 | 40.9 / 41.1 |
+
+- **The toggle setting changed almost nothing:** `-default_toggle_rate` only reaches primary inputs and undriven nets;
+  the internal activity is still propagated at Vivado's defaults. So these numbers are a floor, not a full-load value.
+- **Platform power budget:** 63 W on-chip (the U50 default is 60). All estimates are inside it, by about 16 W.
+- **The model shows no qc-vs-qx difference** (45.3 vs 44.9 W at the same clock), which weakens point 2 above (qc draws
+  more per MHz). Vectorless estimates miss data-dependent switching, so only the card measurement settles it.
+- **Hard-block placement costs about +2 W** (+1.9 W kernel), probably from denser local routing.
