@@ -18,4 +18,4 @@ if [ -s $B/impl/routed.dcp ]; then
 else
   echo "[pipe] no routed.dcp in $B/impl (skipping RapidWright)"
 fi
-bash run/card_run.sh $NAME
+[ "${CARD:-1}" = 1 ] && bash run/card_run.sh $NAME || echo "[pipe] CARD=0: card run skipped (run it by hand, guarded)"

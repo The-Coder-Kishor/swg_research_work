@@ -83,6 +83,8 @@ case $PRESET in
     DESIGN=swg_v4_qf; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_rl)     # v4_qx + bin flag relocation (course_work lemma A): 3-bit pointers, 48 instead of 64 RAMB36 per engine
     DESIGN=swg_v4_rl; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_rl5)    # v4_rl with 5 engines per CU (20 total): the 3-bit store frees 256 RAMB36 (48 instead of 64 per engine)
+    DESIGN=swg_v4_rl; NB=5; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_un)     # v4_ur (URAM pointer store + credit FIFO) + v4_nw 1-bank walker windows: frees all store BRAM, smaller engine
     DESIGN=swg_v4_un; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_uh)     # v4_un with half the pointer-store banks in URAM (0..SNBK/2-1), half in BRAM: ~32 RAMB36 + 8 URAM/engine
@@ -95,7 +97,7 @@ case $PRESET in
     DESIGN=swg_v4_qprobe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_probe)  # OOC ablation probes of v4_nh (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only, not a design
     DESIGN=swg_v4_probe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it|v4_pw|v4_qn|v4_qx|v4_un|v4_un18|v4_uh|v4_qg|v4_qf|v4_rl)"; return 2 2>/dev/null || exit 2 ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it|v4_pw|v4_qn|v4_qx|v4_un|v4_un18|v4_uh|v4_qg|v4_qf|v4_rl|v4_rl5)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}; PLACE=${PLACE_OVERRIDE:-$PLACE}
 KERNEL_NAME=seq_align_multiple_static

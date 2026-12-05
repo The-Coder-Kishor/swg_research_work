@@ -36,3 +36,13 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   275 MHz cap); correct_mix / adv / edge / affedge EXACT. Guard peak 55.7 W, 12V 4.43 A, FPGA 45 C, no trip.
 - The peak is below the 275 MHz run's 58.9 W because the card started cool (45 C vs ~54 C): leakage is a large part of
   the power. The 285 MHz step (L3e) is superseded.
+
+## Next steps started (2026-12-05, user request)
+- 146260: relink of the rl XO with impx settings + SAVE_DCP=1 (swg_v4_rl_pe256_nb4_nk4_L256_impx).
+- hbp chain on that checkpoint (run/hbp_chain.sh, HBP_BENCH=0, CARD=0) -> swg_v4_rl_pe256_nb4_nk4_L256_hbp.
+  Ceiling 300 MHz (~1,190 GCUPS). Card run by hand, guarded.
+- 146261: preset v4_rl5 = 5 engines per CU (20 engines). Mechanism: rl's store needs 48 RAMB36 per engine, so 20
+  engines use 960 (qx's 16 used 1,024); LUT ~23k/engine. Power estimate: 16 engines at 293.5 MHz peaked 55.7 W
+  (~28 W idle), so ~1.7 W per engine dynamic; 20 engines at ~270 MHz -> ~59 W. Wins if the chip clock stays
+  above 235 MHz (20 x 235 = 16 x 293.5).
+- run/build_rw_card.sh: CARD=0 skips the automatic card run.
