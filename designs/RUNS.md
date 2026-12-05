@@ -239,7 +239,9 @@ design, then go to the chip build and card.
 | L4 | **146260** | swg_v4_rl_pe256_nb4_nk4_L256_impx | relink of the rl XO with the impx settings (AggressiveExplore phys_opt / route + post-route phys_opt) and SAVE_DCP=1: source checkpoint for hard-block placement, and a card candidate itself | PENDING |
 | L5 | (after 146260) | export -> tools/hbp_place.py -> relink swg_v4_rl_pe256_nb4_nk4_L256_hbp; log logs/hbp_chain_swg_v4_rl_pe256_nb4_nk4_L256_hbp.log | run/hbp_chain.sh (HBP_BENCH=0, CARD=0: no unattended card run). Same flow that took qx to 300 MHz; it cost qx +5 W, and rl has ~10 W headroom | WAITING |
 | L6 | **146261** | swg_v4_rl_pe256_nb5_nk4_L256 (preset v4_rl5) | rl with 5 engines per CU (20 total) | FAILED at HLS: FAST_TBOUT=3 static_assert, N_BLOCKS must be a power of two (fast.h). Preset replaced by v4_rl20 |
-| L6b | **146268** | swg_v4_rl_pe256_nb2_nk10_L256 (preset v4_rl20) | rl with 20 engines as 2 engines x 10 CUs (5 CUs per SLR, HBM ports 0-29): 960 RAMB36 for stores vs qx's 1,024. Needs > 235 MHz to beat 16 engines at 293.5; more CU glue (10 loaders / gathers / AXI masters) than 4x4 | PENDING |
+| L6b | **146268** | swg_v4_rl_pe256_nb2_nk10_L256 (preset v4_rl20) | rl with 20 engines as 2 x 10 CUs | FAILED at link: 'run out of port connections on /hmss_0, all 33 used'. Each CU has 4 m_axi bundles (gmem0 querys, gmem3 references, gmem1 lengths/penalties, gmem2 out): 40 > 32 |
+| L7 | **146269** / 146270 / 146271 / **146272** | swg_v4_rm (csim / csynth / OOC / chip build after csim), build swg_v4_rm_pe256_nb2_nk10_L256 (preset v4_rm20) | v4_rl + references moved to the gmem1 bundle (LoaderR already reads the lengths there, so its reads stay sequential): 3 ports per CU, 20 engines = 2 x 10 CUs on 30 ports. slurm/build.sh maps references to the bundle's bank | PENDING |
+| L7b | **146273** | swg_v4_rm cosim (preset v4_rm) | interface change -> cosim | PENDING |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

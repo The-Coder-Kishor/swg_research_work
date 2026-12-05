@@ -50,3 +50,4 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   that N_BLOCKS is a power of two. Replaced by preset v4_rl20: NB=2 x NK=10 CUs (5 per SLR), job 146268. Cost: 10
   copies of the CU glue (loaders, gather, 3 HBM ports each) instead of 4. NB=4 x NK=5 was rejected: CU 5 would
   put 12 engines (576 RAMB36) on SLR0, which only has ~512 free for engines.
+- 146268 (v4_rl20, 2 x 10 CUs) FAILED at link: 4 m_axi bundles per CU -> 40 HBM switch ports > 32. Follow-up: designs/swg_v4_rm (references on gmem1, 3 ports per CU).
