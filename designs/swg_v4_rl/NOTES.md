@@ -29,4 +29,4 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
 - results/card/swg_v4_rl_pe256_nb4_nk4_L256_clk275: tput **1,105.4 GCUPS EXACT** (+2.1 % over qx 1,082.8 at 273.3
   MHz); correct_mix / adv / edge / affedge EXACT. Guard peak 58.9 W, 12V 4.67 A, FPGA 54 C (the benchmark is bursty, so
   the peak sits ~6 W under the sustained-sweep projection). Parked on vadd.
-- Next: 285 MHz (projected peak ~61 W).
+- Next: 285 MHz (projected peak ~61 W), waiting for user approval.
