@@ -30,3 +30,9 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   MHz); correct_mix / adv / edge / affedge EXACT. Guard peak 58.9 W, 12V 4.67 A, FPGA 54 C (the benchmark is bursty, so
   the peak sits ~6 W under the sustained-sweep projection). Parked on vadd.
 - Next: 285 MHz (projected peak ~61 W), waiting for user approval.
+
+## Card run at the full 293.5 MHz (2026-12-05, user request): NEW BEST
+- results/card/swg_v4_rl_pe256_nb4_nk4_L256: tput **1,162.9 GCUPS EXACT** (+7.4 % over qx 1,082.8, +5.2 % over the
+  275 MHz cap); correct_mix / adv / edge / affedge EXACT. Guard peak 55.7 W, 12V 4.43 A, FPGA 45 C, no trip.
+- The peak is below the 275 MHz run's 58.9 W because the card started cool (45 C vs ~54 C): leakage is a large part of
+  the power. The 285 MHz step (L3e) is superseded.
