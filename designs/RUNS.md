@@ -229,9 +229,9 @@ design, then go to the chip build and card.
 ## Thread L: ideas from course_work (designs/COURSE_WORK_REVIEW.md), 2026-12-05
 | stage | job | build / output | what | status |
 |---|---|---|---|---|
-| L1 | 146171 / 146172 / 146173 / **146177** | swg_v4_qg (csim / cosim / OOC / chip build after csim+cosim) | v4_qx + store read gated to the one needed bank (power) | csim PASS, cosim PASS; OOC 357 MHz but **+2.8k LUT, +1.4k FF/engine** (26.7k); chip 146177 kept for a card power check |
+| L1 | 146171 / 146172 / 146173 / **146177** | swg_v4_qg (csim / cosim / OOC / chip build after csim+cosim) | v4_qx + store read gated to the one needed bank (power) | csim PASS, cosim PASS; OOC 357 MHz but **+2.8k LUT, +1.4k FF/engine** (26.7k); chip 146177 **278.3 MHz** (qx 273.3; bundle mis-named swg_v2_pe256_nb4_nk6_L256 by a stale BUILD_NAME, renamed to swg_v4_qg_pe256_nb4_nk4_L256; contents NK=4 verified) -> card power check |
 | L2 | 146174 / 146175 / 146176 / **146178** | swg_v4_qf (csim / cosim / OOC / chip) | v4_qx + FillLoop pipeline style=frp (worst path = fill enable) | csim/cosim PASS; OOC netlist **identical to qx** (HLS ignored style=frp on the hls::task loop); chip 146178 CANCELLED. Dropped |
-| L3 | 146179 / 146180 / 146181 / **146182** | swg_v4_rl (csim / cosim / OOC / chip) | v4_qx + bin flag relocation, 3-bit pointers, 48 RAMB36/engine | csim PASS (46, mutants caught), cosim PASS; **OOC 358 MHz (qx 359), RAMB36/CU 272 -> 208, LUT/engine 23.9k -> 23.0k, FF/CU 152k -> 143k**; chip 146182 running |
+| L3 | 146179 / 146180 / 146181 / **146182** | swg_v4_rl (csim / cosim / OOC / chip) | v4_qx + bin flag relocation, 3-bit pointers, 48 RAMB36/engine | csim PASS (46, mutants caught), cosim PASS; **OOC 358 MHz (qx 359), RAMB36/CU 272 -> 208, LUT/engine 23.9k -> 23.0k, FF/CU 152k -> 143k**; chip 146182 **293.5 MHz** (qx 273.3, +7.4 %) -> card: power sweep, then run at the power-safe clock |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).
