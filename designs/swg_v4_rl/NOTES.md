@@ -13,3 +13,14 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   the engines place more compactly, as hoped. Timing ceiling 293.5 x 16 x 256 x 0.972 ~ 1,168 GCUPS, but the card is
   slot-power bound (qx: ~0.20 W/MHz, safe ~265-273 MHz): next = tools/power_sweep.sh at 200/230/250 MHz, then pick the
   clock that keeps 12 V <= ~5.2 A sustained. Card busy with another user's xclbin (60 W) on 2026-12-05.
+
+## Card power sweep (2026-12-05, card run, no slurm id)
+- tools/power_sweep.sh swg_v4_rl_pe256_nb4_nk4_L256 "200 230 250", guard on, parks on vadd after each clock.
+- Host binary and the n200000 data reused from the qx card run (host sources and include/ identical).
+- Reference qx (tools/power_sweep_summary.py): load mean = 11.6 W + 201 mW/MHz; 62.2 W at 250 MHz, 4.92 A.
+- Result (no guard trip, parked on vadd): 200 / 230 / 250 MHz -> load 54.2 / 57.8 / 60.5 W, 12V peak 4.27 / 4.57 /
+  4.78 A, FPGA 71 / 64 / 58 C. The card started at 75 C (another user's 60 W-idle xclbin) and cooled during the sweep,
+  so the low clocks read high (leakage); the fit slope (125 mW/MHz) is not usable. At 250 MHz rl is 1.7 W below qx
+  (62.2 W at 53 C) despite running 5 C hotter: the 3-bit store (16 fewer RAMB36 per engine) lowers dynamic power.
+- Projection with qx's slope (201 mW/MHz): 275 MHz ~65.5 W, 280 ~66.5 W, 293.5 ~69 W (too much).
+- Next: full card benchmark at 275 MHz (same sustained budget as qx at 273.3), then 280 if the guard peak leaves room.
