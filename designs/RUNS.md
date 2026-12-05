@@ -238,7 +238,8 @@ design, then go to the chip build and card.
 | L3f | card (node08) 2026-12-05 | dist/swg_v4_rl_pe256_nb4_nk4_L256 (uncapped, 293.5 MHz), results/card/swg_v4_rl_pe256_nb4_nk4_L256, log out/card_rl_full.log | full card benchmark at the full chip clock (user request; projected peak ~62.6 W), guard on, parked after | DONE: **tput 1,162.9 GCUPS EXACT (new best, +7.4 % over qx 1,082.8)**; correct_mix 726.0 / adv 616.0 / edge 13.0 / affedge 331.7 GCUPS, all EXACT; guard peak 55.7 W, 12V 4.43 A, FPGA 45 C (card started cool: lower leakage than the 275 run); no trip; parked on vadd |
 | L4 | **146260** | swg_v4_rl_pe256_nb4_nk4_L256_impx | relink of the rl XO with the impx settings (AggressiveExplore phys_opt / route + post-route phys_opt) and SAVE_DCP=1: source checkpoint for hard-block placement, and a card candidate itself | PENDING |
 | L5 | (after 146260) | export -> tools/hbp_place.py -> relink swg_v4_rl_pe256_nb4_nk4_L256_hbp; log logs/hbp_chain_swg_v4_rl_pe256_nb4_nk4_L256_hbp.log | run/hbp_chain.sh (HBP_BENCH=0, CARD=0: no unattended card run). Same flow that took qx to 300 MHz; it cost qx +5 W, and rl has ~10 W headroom | WAITING |
-| L6 | **146261** | swg_v4_rl_pe256_nb5_nk4_L256 (preset v4_rl5) | rl with 5 engines per CU (20 total, 10 per SLR): 960 RAMB36 for the stores vs qx's 1,024. Needs > 235 MHz to beat 16 engines at 293.5 | PENDING |
+| L6 | **146261** | swg_v4_rl_pe256_nb5_nk4_L256 (preset v4_rl5) | rl with 5 engines per CU (20 total) | FAILED at HLS: FAST_TBOUT=3 static_assert, N_BLOCKS must be a power of two (fast.h). Preset replaced by v4_rl20 |
+| L6b | **146268** | swg_v4_rl_pe256_nb2_nk10_L256 (preset v4_rl20) | rl with 20 engines as 2 engines x 10 CUs (5 CUs per SLR, HBM ports 0-29): 960 RAMB36 for stores vs qx's 1,024. Needs > 235 MHz to beat 16 engines at 293.5; more CU glue (10 loaders / gathers / AXI masters) than 4x4 | PENDING |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

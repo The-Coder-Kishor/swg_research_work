@@ -46,3 +46,7 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   (~28 W idle), so ~1.7 W per engine dynamic; 20 engines at ~270 MHz -> ~59 W. Wins if the chip clock stays
   above 235 MHz (20 x 235 = 16 x 293.5).
 - run/build_rw_card.sh: CARD=0 skips the automatic card run.
+- 146261 (v4_rl5, NB=5) FAILED at HLS: FAST_TBOUT=3 packs N_BLOCKS 3-bit codes per output beat and static_asserts
+  that N_BLOCKS is a power of two. Replaced by preset v4_rl20: NB=2 x NK=10 CUs (5 per SLR), job 146268. Cost: 10
+  copies of the CU glue (loaders, gather, 3 HBM ports each) instead of 4. NB=4 x NK=5 was rejected: CU 5 would
+  put 12 engines (576 RAMB36) on SLR0, which only has ~512 free for engines.
