@@ -24,3 +24,9 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   (62.2 W at 53 C) despite running 5 C hotter: the 3-bit store (16 fewer RAMB36 per engine) lowers dynamic power.
 - Projection with qx's slope (201 mW/MHz): 275 MHz ~65.5 W, 280 ~66.5 W, 293.5 ~69 W (too much).
 - Next: full card benchmark at 275 MHz (same sustained budget as qx at 273.3), then 280 if the guard peak leaves room.
+
+## Card run at 275 MHz (2026-12-05): NEW BEST
+- results/card/swg_v4_rl_pe256_nb4_nk4_L256_clk275: tput **1,105.4 GCUPS EXACT** (+2.1 % over qx 1,082.8 at 273.3
+  MHz); correct_mix / adv / edge / affedge EXACT. Guard peak 58.9 W, 12V 4.67 A, FPGA 54 C (the benchmark is bursty, so
+  the peak sits ~6 W under the sustained-sweep projection). Parked on vadd.
+- Next: 285 MHz (projected peak ~61 W).
