@@ -2228,7 +2228,7 @@
    "phase": "p8",
    "parent": "v4_rl",
    "date": "2026-12-07",
-   "change": "tcl/layout_analysis.tcl on the impx routed DCP: device grid, placed cells per module per bin, per-module bounding boxes, worst 2000 setup paths (jobs 146313, 146315).",
+   "change": "tcl/layout_analysis.tcl on the impx routed DCP: device grid, placed cells per module per bin, per-module bounding boxes, worst 2000 setup paths (jobs 146313, 146315, then 146317).",
    "kind": "analysis",
    "outcome": "pending",
    "metrics": {
@@ -2244,7 +2244,7 @@
     "gcups_proj": null
    },
    "learned": "The device grid (sites, clock regions) came out in minutes; binning 1.47 M placed primitives in a Tcl loop was far slower than expected, so the per-module layout views are not in the report yet.",
-   "difficulty": "The per-cell Tcl loop in Vivado ran for hours; a timing probe (146316) checks which step is slow."
+   "difficulty": "The per-cell Tcl loop ran for hours: the probe (146316) showed every read of a large global variable in Vivado Tcl costs a full copy (~190 ms on a 1.4 M list). Moving the work into a proc fixed it (146317)."
   },
   {
    "id": "M7_mixed",

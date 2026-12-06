@@ -6,8 +6,8 @@ import argparse, collections, csv, datetime, json, math, os, re, statistics, sub
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
-ap.add_argument("--layout", default=os.path.join(R, "out/layout/rl_impx"))
-ap.add_argument("--ljob", default="146313")
+ap.add_argument("--layout", default=os.path.join(R, "out/layout/rl_impx_c"))
+ap.add_argument("--ljob", default="146317")
 a = ap.parse_args()
 XB, YB = 32, 8          # display bin in RPM units (x is ~4x finer than y in RPM; this gives near-square clock regions)
 SRC_BIN = 8             # bin size used by layout_analysis.tcl
