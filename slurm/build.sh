@@ -43,17 +43,27 @@ fi
 
 # Connectivity: CU k -> HBM[3k] seqs, HBM[3k+1] lengths/penalties, HBM[3k+2] traceback out.
 # CUs alternate SLR0/SLR1 so both dies fill evenly (HBM sits on SLR0; SLR1 CUs cross one SLL boundary).
-{ echo "[connectivity]"; echo "nk=$K:$NK"
-  for k in $(seq 0 $((NK-1))); do c=${K}_$((k+1)); b=$((3*k))
+# HBMMAP=compact: every CU uses HBM[0..2] (2 memory controllers instead of 2 per 2 CUs; PLAN_1p5T idea 2, power).
+# Mixed CUs (PLAN_1p5T idea 1): XO2=<second kernel .xo> K2=<its kernel name> NK2=<its CU count>; global CU index g
+# continues across both kernels for the HBM bank and the SLR alternation.
+cus() { # <kernel> <count> <first global index>
+  local kn=$1 n=$2 g0=$3 k c b rb g
+  echo "nk=$kn:$n"
+  for k in $(seq 0 $((n-1))); do c=${kn}_$((k+1)); g=$((g0 + k)); b=$((3*g))
     # FLOORPLAN=cu puts CUs 3, 4 in the right half (tcl/floorplan_cu.tcl): use HBM ports 16+ there (right half of the HBM row)
-    [ "${FLOORPLAN:-}" = cu ] && [ $(( (k / 2) % 2 )) = 1 ] && b=$((16 + 3 * (k - 2)))
+    [ "${FLOORPLAN:-}" = cu ] && [ $(( (g / 2) % 2 )) = 1 ] && b=$((16 + 3 * (g - 2)))
+    [ "${HBMMAP:-}" = compact ] && b=0
     # references go with their m_axi bundle: gmem3 (own port) shares bank b with querys; gmem1 (v4_rm) shares b+1
     rb=$b; grep -q "port = references bundle = gmem1" $D/src/short_top.cpp && rb=$((b+1))
     echo "sp=$c.querys:HBM[$b]"; echo "sp=$c.references:HBM[$rb]"
     echo "sp=$c.query_lengths:HBM[$((b+1))]"; echo "sp=$c.reference_lengths:HBM[$((b+1))]"; echo "sp=$c.penalties:HBM[$((b+1))]"
     echo "sp=$c.tb_is:HBM[$((b+2))]"; echo "sp=$c.tb_js:HBM[$((b+2))]"; echo "sp=$c.tb_streams:HBM[$((b+2))]"
-    echo "slr=$c:SLR$((k % 2))"
-  done; } > link.cfg
+    echo "slr=$c:SLR$((g % 2))"
+  done
+}
+{ echo "[connectivity]"; cus $K $NK 0; if [ -n "${XO2:-}" ]; then cus ${K2:?K2} ${NK2:?NK2} $NK; fi; } > link.cfg
+if [ -n "${XO2:-}" ]; then cp $XO2 ${K2}.xo; echo "XO2=$XO2 K2=$K2 NK2=$NK2" | tee -a $OUT/build_params.txt; fi
+if [ -n "${HBMMAP:-}" ]; then echo "HBMMAP=$HBMMAP" | tee -a $OUT/build_params.txt; fi
 cp link.cfg $OUT/
 export PRESCALE_OUT=$OUT/impl; mkdir -p $PRESCALE_OUT
 v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
@@ -61,7 +71,7 @@ v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
     ${PLACE:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=$PLACE} \
     ${FLOORPLAN:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.TCL.PRE=$REPO/tcl/floorplan_$FLOORPLAN.tcl} \
     ${VPP_LINK_EXTRA:-} \
-    --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $BUILD_NAME.xclbin $K.xo 2>&1 | tee vpp_link.log
+    --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $BUILD_NAME.xclbin $K.xo ${XO2:+${K2}.xo} 2>&1 | tee vpp_link.log
 echo "link_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt
 cp $BUILD_NAME.xclbin vpp_link.log $OUT/; cp *.xclbin.info $OUT/ 2>/dev/null || true
 rsync -a _x/reports/ $OUT/reports/ || true
@@ -71,6 +81,6 @@ rsync -a _x/reports/ $OUT/reports/ || true
 B=$REPO/dist/$BUILD_NAME; rm -rf $B; mkdir -p $B/include $B/tools
 cp $OUT/$BUILD_NAME.xclbin $B/; cp $REPO/host/host_la_evloop_short.cpp $B/; cp -r $REPO/designs/$DESIGN/include/. $B/include/
 cp $REPO/designs/$DESIGN/kernels/local_affine/*.h $B/include/; cp $REPO/tools/*.py $B/tools/; cp $REPO/run/run_perf.sh $B/
-echo "DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FIXED_SC=\"${FIXED_SC:-}\"" > $B/bundle.env
+echo "DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FIXED_SC=\"${FIXED_SC:-}\" K=$K${XO2:+ K2=$K2 NB2=${NB2:?NB2} NK2=$NK2}" > $B/bundle.env
 tar -C $REPO/dist -czf $REPO/dist/$BUILD_NAME.tar.gz $BUILD_NAME
 cd /; rm -rf $W; echo "BUILD_DONE bundle=$REPO/dist/$BUILD_NAME.tar.gz"

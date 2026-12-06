@@ -60,3 +60,26 @@ Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W id
 - Where the fill's energy actually goes (chip-wide, 300 MHz): signals 10.1 W, LUT logic 5.8, clocks 5.6,
   **DSP 3.0 W (the column-carry max tracker, 128 DSP48 per engine)**, BRAM 2.8. Next levers: a cheaper max
   tracker (~14 % of the fill), power_opt (M3), and the C-slow register load (clocks + signals).
+
+## Round 2 (2026-12-06): items 1, 2, 4 of the "not tried yet" list
+- **Cheaper max tracker (DSP), checked first: little to gain.** The 2,048 kernel DSP48E2s are already lean
+  (USE_MULT=NONE, no input regs, P register used; tcl/dsp_props.tcl, out/power/rl_dsp). SIMD FOUR12 would not cut
+  toggling: the lanes already end in zero guard bits, so carries stop there anyway. Half of each DSP is the H-lane
+  rebuild the cell needs; the max lanes are ~1.5 W chip-wide (~5 % headroom), and removing them means re-timing the
+  carry chain that sets the clock. Parked behind items 1 and 2.
+- **Item 2, compact HBM map** (slurm/build.sh HBMMAP=compact: every CU on HBM[0..2], 2 memory controllers instead
+  of 6): relink 146291 of the rl XO; card A/B at 250 MHz vs rl (57.8 W load / 26.7 W idle, M2 hbm450).
+- **Item 1, mixed CUs**: 4 x v4_rm NB4 + 2 x v4_rm NB2 compiled as kernel seq_align_b2 (config KNAME ->
+  -Dseq_align_multiple_static=seq_align_b2; no source change) = 20 engines, 10 per SLR (480 RAMB36), 18 HBM ports.
+  XO 146292 (preset v4_mx2), link 146293 (preset v4_mx + XO2/K2/NK2/NB2, slurm/build.sh second-kernel support).
+  Host: --cus NAME:COUNT:NB,... (per-CU NB, pairs split in proportion to engines, same rounds per CU); run_perf
+  passes it from bundle.env. Regression of the new host on the rl bundle (card) before the mixed build lands.
+- **Item 4, no C-slow (estimate only).** Recorded history (designs/swg_v3_cs/NOTES.md): the plain cell reached
+  308 MHz OOC = ~194-237 MHz on the chip; C-slow added ~70-130 FF per PE (today ~160 FF/PE vs ~22 for NW). Without
+  C-slow: throughput per engine-cycle is the same (C-slow interleaves two streams, it does not add cells), so at
+  ~220 MHz it needs 4/3 the engines; the pointer store halves (one stream), so BRAM stops limiting (24 engines =
+  ~576 RAMB36). Energy: clocks (5.6 W) + registers + part of signals scale with FF count, so maybe -15-25 % per cell.
+  Estimate: 24 engines x 220 MHz = ~1,31 TCUPS at ~52 W (vs 1.16 TCUPS at 55.7 W today), i.e. similar throughput to
+  item 1 at lower power, with headroom only if more engines also fit by LUT (~22k each -> 24 is about the limit).
+  Cost: port every v4 change (credit FIFO, walkers, rl pointers, rm ports) onto the v3_cell fill: weeks. Worth it only
+  if item 1 lands and is power-limited, not area-limited.

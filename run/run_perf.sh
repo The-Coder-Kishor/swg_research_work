@@ -33,7 +33,7 @@ run() { local tag=$1 kind=$2 n=$3 seed=$4 kb=$5 reps=$6 d=$W/data_${kind}_n$3_s$
   [ -s $d/pairs.txt ]  || $PY $TOOLS/swg_ref.py gen --kind $kind --n $n --maxlen $L --seed $seed -o $d/pairs.txt
   [ -s $d/oracle.txt ] || $PY $TOOLS/swg_ref.py oracle $d/pairs.txt -o $d/oracle.txt --pe $PE --maxlen $L --int-bits 12 $PA > /dev/null
   [ "${POWER:-0}" = 1 ] && { ( while :; do echo "$(date +%s.%N) $(xbutil examine -d $BDF -r electrical 2>/dev/null | awk '/^  Power  /{print $3}')"; sleep 1; done ) > $tag.power & SP=$!; }
-  HOST_CU_TIMES=1 $HOST --xclbin $XCL --bdf $BDF --pairs $d/pairs.txt --out $tag.kernel.txt --nk $NK $PA \
+  HOST_CU_TIMES=1 $HOST --xclbin $XCL --bdf $BDF --pairs $d/pairs.txt --out $tag.kernel.txt --nk $NK ${K2:+--cus "$K:$NK:$NB,$K2:$NK2:$NB2"} $PA \
       --kb $kb --reps $reps --inflight 8 --mode evloop --pin 2 ${KBBAL:+--kb-balance} > $tag.json 2> $tag.err || { cat $tag.err; exit 4; }
   [ -n "${SP:-}" ] && { kill $SP; SP=; }
   $PY $TOOLS/swg_ref.py compare $d/oracle.txt $tag.kernel.txt --ignore-score > $tag.compare || true
@@ -51,7 +51,7 @@ ok = "EXACT" if mm == 0 and drop == 0 else f"FAIL mismatches={mm} drop={drop}"
 print(f"{tag:14s} {ok:10s} {aps:12,.0f} aln/s  {g:8.1f} GCUPS  {g/1000:.3f} TCUPS" + (f"  {h['power_w_mean']:.1f} W" if pw else ""))
 P
 }
-echo "== $NAME  (DESIGN=$DESIGN engines=$((NB*NK)) PE=$PE L=$L)  card $BDF  pen [$PEN]"
+echo "== $NAME  (DESIGN=$DESIGN engines=$((NB*NK + ${NB2:-0}*${NK2:-0})) PE=$PE L=$L)  card $BDF  pen [$PEN]"
 xbutil examine -d $BDF -r platform 2>/dev/null | grep -iE "kernel clk|data clk|KERNEL_CLK" || true
 run correct_mix mix  10000 2 64   1
 [ "${QUICK:-0}" = 1 ] || { run correct_adv adv 5000 7 64 1; run correct_edge edge 0 32 4 1; run correct_affedge affedge 2000 4 16 1; }

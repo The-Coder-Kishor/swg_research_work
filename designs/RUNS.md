@@ -252,6 +252,10 @@ design, then go to the chip build and card.
 | M4 | **146287** | logs/band_model-146287.out | band model, all datasets, W 16/24/32/48, column-max bounds | DONE, every certified path exact. Certified at W=32 / W=48: mix 98.3 / 99.7 %, adv 91.9 / 97.0 %, edge 100 / 100 %, affedge 95.0 / 95.7 %, **tput (random pairs) 52.6 / 88.6 %**. Band cells at W=48: 21-35 % of the matrix, x2 recurrences |
 | M2 | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbm{450,300,200}, log out/power_sweep_rl_hbm.log | kernel 250 MHz, hbm_aclk 450 / 300 / 200, 10 s sustained each | DONE, no trip, parked: idle 26.7 / 26.3 / 25.9 W; load 57.8 / 57.3 / 57.1 W (FPGA 40 / 43 / 45 C, so the true saving is ~1 W at most); kernel GCUPS 984.3 / 959.6 / 960.3 (**-2.5 %** below 450 MHz: the loaders feel HBM latency). Not worth it: -2.5 % throughput for ~-1.5 % power. hbm_aclk stays 450 |
 | M3 | **146286** | swg_v4_rl_pe256_nb4_nk4_L256_popt | relink of the rl XO with power_opt_design enabled (plain settings otherwise, no impx) | PENDING |
+| M5 | **146290** | out/power/rl_dsp/dsp_props.txt | DSP48E2 attributes of the rl impx DCP (tcl/dsp_props.tcl) | DONE: USE_MULT NONE 2,048, no A/B/C regs, PREG 1, SIMD ONE48 (no gain from FOUR12: guard bits already stop carries). Per-engine power split failed (report_power has no -cells). Max-tracker lever <= ~1.5 W, parked |
+| M6 | **146291** | swg_v4_rl_pe256_nb4_nk4_L256_hbmc | relink of the rl XO with HBMMAP=compact (all CUs on HBM[0..2]: 2 MCs) -> card A/B at 250 MHz | PENDING |
+| M7 | **146292** -> **146293** | swg_v4_mx2_xo (XO, kernel seq_align_b2, NB2) -> swg_v4_mx_pe256_nb4x4_nb2x2_L256 | mixed CUs: 4 x NB4 + 2 x NB2 (v4_rm), 20 engines, 10 per SLR, 18 HBM ports | PENDING (link waits for the XO) |
+| M7h | card (node08) | results/card/swg_v4_rl_pe256_nb4_nk4_L256_newhost, log out/card_rl_newhost.log | regression: rl bundle with the per-CU-NB host (--cus) | RUNNING |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

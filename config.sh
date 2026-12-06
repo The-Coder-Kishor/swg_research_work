@@ -90,6 +90,10 @@ case $PRESET in
     DESIGN=swg_v4_rm; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_rm20)   # v4_rm with 20 engines = 2 x 10 CUs (30 of the 32 HBM switch ports; v4_rl20 needed 40, link failed 146268)
     DESIGN=swg_v4_rm; NB=2; NK=10; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_mx2)    # PLAN_1p5T idea 1: the 2-engine CU of the mixed build = v4_rm NB2 compiled as kernel seq_align_b2 (XO only)
+    DESIGN=swg_v4_rm; NB=2; NK=2; KNAME=seq_align_b2; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_mx)     # PLAN_1p5T idea 1: 4 x v4_rm NB4 CUs + XO2 = v4_mx2 (K2=seq_align_b2, NK2=2, NB2=2): 20 engines, 10 per SLR, 18 HBM ports
+    DESIGN=swg_v4_rm; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_un)     # v4_ur (URAM pointer store + credit FIFO) + v4_nw 1-bank walker windows: frees all store BRAM, smaller engine
     DESIGN=swg_v4_un; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_uh)     # v4_un with half the pointer-store banks in URAM (0..SNBK/2-1), half in BRAM: ~32 RAMB36 + 8 URAM/engine
@@ -102,10 +106,11 @@ case $PRESET in
     DESIGN=swg_v4_qprobe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_probe)  # OOC ablation probes of v4_nh (EXTRA_DEFS=-DPROBE_*; OOC_TAG); NB1, measurement only, not a design
     DESIGN=swg_v4_probe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
-  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it|v4_pw|v4_qn|v4_qx|v4_un|v4_un18|v4_uh|v4_qg|v4_qf|v4_rl|v4_rl20|v4_rm|v4_rm20)"; return 2 2>/dev/null || exit 2 ;;
+  *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it|v4_pw|v4_qn|v4_qx|v4_un|v4_un18|v4_uh|v4_qg|v4_qf|v4_rl|v4_rl20|v4_rm|v4_rm20|v4_mx|v4_mx2)"; return 2 2>/dev/null || exit 2 ;;
 esac
 PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}; PLACE=${PLACE_OVERRIDE:-$PLACE}
-KERNEL_NAME=seq_align_multiple_static
+KERNEL_NAME=${KNAME:-seq_align_multiple_static}   # KNAME (preset): compile the same source under another kernel name
+[ -n "${KNAME:-}" ] && EXTRA_DEFS="${EXTRA_DEFS:-} -Dseq_align_multiple_static=$KNAME"
 BUILD_NAME=${BUILD_NAME:-${DESIGN}_pe${PE}_nb${NB}_nk${NK}_L${L}}
 
 REPO=${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}

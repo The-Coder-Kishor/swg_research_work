@@ -26,6 +26,9 @@
 //
 // Build: scripts/build_host_gl_evloop.sh <NB> <LEN> <fio|noio>
 // Usage: as host_gl_fast.cpp plus [--mode evloop|threads] [--pin LIST] [--idle-wait S] [--kb-balance]
+// Mixed CUs (designs/PLAN_1p5T.md idea 1): --cus NAME:COUNT:NB[,NAME:COUNT:NB...] (default: seq_align_multiple_static:
+// <--nk>:<N_BLOCKS>). Every CU runs the same number of calls (rounds) of kb hardware batches of its own NB pairs; CU c
+// takes the contiguous pair range [base_c, base_c + rounds * kb * NB_c), so the output stays in pair order.
 #include "swgshort.h"
 #include <xrt/xrt_bo.h>
 #include <xrt/xrt_device.h>
@@ -66,13 +69,13 @@ typedef int32_t idx_h;  // kernel idx_t = int under LONG_TILE (params.h)
 #else
 typedef int16_t idx_h;  // kernel idx_t = short
 #endif
-static const size_t SZ_Q = (size_t)QL * NB, SZ_R = (size_t)RL * NB, SZ_LEN = sizeof(idx_h) * NB, SZ_PEN = 2 * 5 * NB,
-                    SZ_TBI = sizeof(idx_h) * NB, SZ_TB = (size_t)TBL * NB;
-
 struct CU {
+    int nb = NB;               // engines (pairs per hardware batch) of this CU
+    int base = 0;              // first pair id of this CU's range
+    size_t ncall = 0;          // calls per pass (= rounds)
+    size_t szq, szr, szlen, szpen, sztbi, sztb;  // per hardware batch
     xrt::kernel k;
     xrt::bo q, r, ql, rl, pen, tbi, tbj, tb;
-    std::vector<int> batches;  // global batch ids served by this CU
     std::vector<xrt::bo> sq, sr, sql, srl, spen, stbi, stbj, stb;
     std::vector<xrt::run> slots;  // `inflight` reusable run objects
 };
@@ -99,6 +102,7 @@ static void pin_self(int cpu) {
 int main(int argc, char **argv) {
     std::string xclbin, pairs_path, out_path, bdf = "0000:02:00.1", mode = "evloop", pin;
     bool kb_balance = false;
+    std::string cus_spec;
     int nk = 1, kb = 1, inflight = 4, reps = 5, duration = 0, idle_wait = 0, match = 2, mismatch = -3, open = -2, extend = -1;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -107,6 +111,7 @@ int main(int argc, char **argv) {
         else if (a == "--pairs") pairs_path = nx();
         else if (a == "--out") out_path = nx();
         else if (a == "--nk") nk = std::stoi(nx());
+        else if (a == "--cus") cus_spec = nx();
         else if (a == "--kb") kb = std::stoi(nx());
         else if (a == "--kb-balance") kb_balance = true;
         else if (a == "--inflight") inflight = std::stoi(nx());
@@ -149,52 +154,77 @@ int main(int argc, char **argv) {
         }
     }
     if (pairs.empty()) { std::cerr << "no pairs\n"; return 2; }
-    // one host "batch" = one kernel call = kb hardware batches of NB pairs, packed back to back (FAST_KB)
-    const int npairs = pairs.size(), nhb = (npairs + NB - 1) / NB;
-    if (kb_balance) {  // --kb-balance: same number of rounds, kb shrunk so every CU gets ~equal work (less padding/idle)
-        const int rounds = (nhb + kb * nk - 1) / (kb * nk), kb2 = (nhb + rounds * nk - 1) / (rounds * nk);
-        if (kb2 != kb) std::cerr << "kb-balance: kb " << kb << " -> " << kb2 << " (" << rounds << " rounds x " << nk << " CUs)\n";
+    // ---- CU list: (kernel name, instance index, engines)
+    struct CuDef { std::string kn; int idx, nb; };
+    std::vector<CuDef> defs;
+    if (cus_spec.empty()) cus_spec = "seq_align_multiple_static:" + std::to_string(nk) + ":" + std::to_string(NB);
+    {
+        std::stringstream ss(cus_spec);
+        std::string tok;
+        while (std::getline(ss, tok, ',')) {
+            const auto a1 = tok.find(':'), a2 = tok.find(':', a1 + 1);
+            if (a1 == std::string::npos || a2 == std::string::npos) { std::cerr << "--cus NAME:COUNT:NB,...\n"; return 2; }
+            const std::string kn = tok.substr(0, a1);
+            const int cnt = std::stoi(tok.substr(a1 + 1, a2 - a1 - 1)), nbk = std::stoi(tok.substr(a2 + 1));
+            for (int i = 0; i < cnt; i++) defs.push_back({kn, i + 1, nbk});
+        }
+    }
+    nk = defs.size();
+    int eng = 0;
+    for (auto &d : defs) eng += d.nb;
+    // one host call = kb hardware batches of the CU's NB pairs, packed back to back (FAST_KB); every CU runs `rounds` calls
+    const int npairs = pairs.size();
+    const int rounds = (npairs + kb * eng - 1) / (kb * eng);
+    if (kb_balance) {  // --kb-balance: same number of rounds, kb shrunk so the rounds are just filled (less padding)
+        const int kb2 = (npairs + rounds * eng - 1) / (rounds * eng);
+        if (kb2 != kb) std::cerr << "kb-balance: kb " << kb << " -> " << kb2 << " (" << rounds << " rounds x " << nk << " CUs, " << eng << " engines)\n";
         kb = kb2;
     }
-    const int nbatch = (nhb + kb - 1) / kb;
-    const size_t CQ = SZ_Q * kb, CR = SZ_R * kb, CLEN = SZ_LEN * kb, CPEN = SZ_PEN * kb, CTBI = SZ_TBI * kb, CTB = SZ_TB * kb;
+    const int nbatch = rounds * nk;
 
     // ---- device
     xrt::device dev(bdf);
     auto uuid = dev.load_xclbin(xclbin);
     std::vector<CU> cus(nk);
-    for (int c = 0; c < nk; c++) {
-        std::string name = "seq_align_multiple_static:{seq_align_multiple_static_" + std::to_string(c + 1) + "}";
-        cus[c].k = xrt::kernel(dev, uuid, name);
+    {
+        int base = 0;
+        for (int c = 0; c < nk; c++) {
+            CU &u = cus[c];
+            u.nb = defs[c].nb; u.base = base; u.ncall = rounds; base += rounds * kb * u.nb;
+            u.szq = (size_t)QL * u.nb; u.szr = (size_t)RL * u.nb; u.szlen = sizeof(idx_h) * u.nb; u.szpen = 2 * 5 * u.nb;
+            u.sztbi = sizeof(idx_h) * u.nb; u.sztb = (size_t)TBL * u.nb;
+            const std::string name = defs[c].kn + ":{" + defs[c].kn + "_" + std::to_string(defs[c].idx) + "}";
+            u.k = xrt::kernel(dev, uuid, name);
+        }
     }
-    for (int b = 0; b < nbatch; b++) cus[b % nk].batches.push_back(b);
 
     auto enc_pen = [&](int v) -> int16_t { return (int16_t)(v * (1 << INT_FRAC_BITS)); };
     for (int c = 0; c < nk; c++) {
         CU &u = cus[c];
-        const size_t nb = u.batches.size();
+        const size_t nb = u.ncall;
+        const size_t CQ = u.szq * kb, CR = u.szr * kb, CLEN = u.szlen * kb, CPEN = u.szpen * kb, CTBI = u.sztbi * kb, CTB = u.sztb * kb;
+        const size_t SZ_Q = u.szq, SZ_R = u.szr, SZ_LEN = u.szlen, SZ_PEN = u.szpen;
         auto mk = [&](size_t per, int arg) { return xrt::bo(dev, std::max<size_t>(1, nb) * align4k(per), u.k.group_id(arg)); };
         u.q = mk(CQ, 0); u.r = mk(CR, 1); u.ql = mk(CLEN, 2); u.rl = mk(CLEN, 3); u.pen = mk(CPEN, 4);
         u.tbi = mk(CTBI, 5); u.tbj = mk(CTBI, 6); u.tb = mk(CTB, 7);
         auto *pq = u.q.map<uint8_t *>(); auto *pr = u.r.map<uint8_t *>();
         auto *pql = u.ql.map<uint8_t *>(); auto *prl = u.rl.map<uint8_t *>(); auto *ppen = u.pen.map<uint8_t *>();
         for (size_t i = 0; i < nb; i++) {
-            const int b = u.batches[i];
             for (int h = 0; h < kb; h++) {
-            const int hb = b * kb + h;  // hardware batch
+            const int hb0 = u.base + ((int)i * kb + h) * u.nb;  // first pair of this hardware batch
             uint8_t *bq = pq + i * align4k(CQ) + h * SZ_Q, *br = pr + i * align4k(CR) + h * SZ_R;
             idx_h *bql = (idx_h *)(pql + i * align4k(CLEN) + h * SZ_LEN), *brl = (idx_h *)(prl + i * align4k(CLEN) + h * SZ_LEN);
             int16_t *bpen = (int16_t *)(ppen + i * align4k(CPEN) + h * SZ_PEN);
             std::memset(bq, 0, SZ_Q); std::memset(br, 0, SZ_R);
-            for (int j = 0; j < NB; j++) {
-                const int p = std::min(hb * NB + j, npairs - 1);  // pad the last batch/call with a valid pair
+            for (int j = 0; j < u.nb; j++) {
+                const int p = std::min(hb0 + j, npairs - 1);  // pad the last batch/call with a valid pair
                 const auto &qs = pairs[p].first, &rs = pairs[p].second;
 #ifdef FAST_IO
                 for (size_t x = 0; x < qs.size(); x++) bq[(size_t)j * QL + x] = b2n(qs[x]);  // [block][pos]
                 for (size_t x = 0; x < rs.size(); x++) br[(size_t)j * RL + x] = b2n(rs[x]);
 #else
-                for (size_t x = 0; x < qs.size(); x++) bq[x * NB + j] = b2n(qs[x]);  // [pos][block]
-                for (size_t x = 0; x < rs.size(); x++) br[x * NB + j] = b2n(rs[x]);
+                for (size_t x = 0; x < qs.size(); x++) bq[x * u.nb + j] = b2n(qs[x]);  // [pos][block]
+                for (size_t x = 0; x < rs.size(); x++) br[x * u.nb + j] = b2n(rs[x]);
 #endif
                 bql[j] = qs.size(); brl[j] = rs.size();
                 bpen[5 * j + 0] = enc_pen(open); bpen[5 * j + 1] = enc_pen(extend); bpen[5 * j + 2] = enc_pen(mismatch);
@@ -247,7 +277,7 @@ int main(int argc, char **argv) {
                     if (!cpus.empty()) pin_self(cpus[c % cpus.size()]);
                     CU &u = cus[c];
                     const int ns = u.slots.size();
-                    const size_t nb = u.batches.size();
+                    const size_t nb = u.ncall;
                     std::deque<int> q;  // outstanding slots in issue order
                     size_t nxt = 0;
                     for (int s = 0; s < ns && nxt < nb; s++) { start_slot(u, s, nxt++); q.push_back(s); }
@@ -273,7 +303,7 @@ int main(int argc, char **argv) {
                 for (int c = 0; c < nk; c++) {
                     if (fin[c]) continue;
                     CU &u = cus[c];
-                    const size_t nb = u.batches.size();
+                    const size_t nb = u.ncall;
                     while (!q[c].empty()) {
                         const auto st = u.slots[q[c].front()].state();
                         if (st == ERT_CMD_STATE_COMPLETED) {
@@ -313,22 +343,23 @@ int main(int argc, char **argv) {
     sync_out();
     {
         std::ofstream fo(out_path);
-        for (int b = 0; b < nbatch; b++) {
-            CU &u = cus[b % nk];
-            const size_t i = b / nk;
+        for (auto &u : cus) {
+            const size_t CTBI = u.sztbi * kb, CTB = u.sztb * kb;
+            for (size_t i = 0; i < u.ncall; i++) {
             for (int h = 0; h < kb; h++) {
-            const int hb = b * kb + h;
-            const idx_h *tbi = (const idx_h *)(u.tbi.map<uint8_t *>() + i * align4k(CTBI) + h * SZ_TBI);
-            const idx_h *tbj = (const idx_h *)(u.tbj.map<uint8_t *>() + i * align4k(CTBI) + h * SZ_TBI);
-            const uint8_t *tb = u.tb.map<uint8_t *>() + i * align4k(CTB) + h * SZ_TB;
-            for (int j = 0; j < NB && hb * NB + j < npairs; j++) {
-                fo << (hb * NB + j) << " 0 " << tbi[j] << ' ' << tbj[j] << " 0 ";
+            const int hb0 = u.base + ((int)i * kb + h) * u.nb;
+            const idx_h *tbi = (const idx_h *)(u.tbi.map<uint8_t *>() + i * align4k(CTBI) + h * u.sztbi);
+            const idx_h *tbj = (const idx_h *)(u.tbj.map<uint8_t *>() + i * align4k(CTBI) + h * u.sztbi);
+            const uint8_t *tb = u.tb.map<uint8_t *>() + i * align4k(CTB) + h * u.sztb;
+            for (int j = 0; j < u.nb && hb0 + j < npairs; j++) {
+                fo << (hb0 + j) << " 0 " << tbi[j] << ' ' << tbj[j] << " 0 ";
                 for (int k = 0; k < TBL; k++) {
-                    const int v = tb[(size_t)k * NB + j] & 7;
+                    const int v = tb[(size_t)k * u.nb + j] & 7;
                     fo << v;
                     if (v == 0) break;
                 }
                 fo << '\n';
+            }
             }
             }
         }
@@ -364,7 +395,8 @@ int main(int argc, char **argv) {
 #endif
     std::printf("{\"host\": \"host_la_evloop_short\", \"kernel\": \"local_affine\", \"penalties\": [%d, %d, %d, %d], ", match, mismatch, open, extend);
     std::printf("\"io\": \"%s\", \"mode\": \"%s\", \"pin\": \"%s\",\n", io, mode.c_str(), pin.c_str());
-    std::printf(" \"pairs\": %d, \"batches\": %d, \"kb\": %d, \"nk\": %d, \"nb\": %d, \"inflight\": %d, \"reps\": %d,\n", npairs, nbatch, kb, nk, NB, inflight, reps);
+    std::printf(" \"pairs\": %d, \"batches\": %d, \"kb\": %d, \"nk\": %d, \"nb\": %d, \"inflight\": %d, \"reps\": %d,\n", npairs, nbatch, kb, nk, eng, inflight, reps);
+    std::printf(" \"cus\": \"%s\",\n", cus_spec.c_str());
     std::printf(" \"kernel_s\": [");
     for (size_t i = 0; i < t_kern.size(); i++) std::printf("%s%.6f", i ? ", " : "", t_kern[i]);
     std::printf("], \"e2e_s\": [");
