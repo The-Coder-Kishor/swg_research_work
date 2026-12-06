@@ -370,6 +370,7 @@ and tagged with its owner. The floorplan shows the two SLRs, the clock-region gr
 <script id="d-history" type="application/json">__HISTORY__</script>
 <script id="d-layout" type="application/json">__LAYOUT__</script>
 <script>
+(function () {
 "use strict";
 const H = JSON.parse(document.getElementById("d-history").textContent);
 const L = JSON.parse(document.getElementById("d-layout").textContent);
@@ -770,6 +771,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 /* difficulties + improvements */
 document.getElementById("diffs").innerHTML = H.difficulties.map(d => `<div class="card"><h4>${esc(d.title)}</h4><p>${esc(d.detail)}</p><p class="res"><b>Resolution.</b> ${esc(d.resolution)}</p></div>`).join("");
 document.getElementById("improve").innerHTML = (H.improvements || []).map((m, i) => `<div class="card" style="margin:10px 0"><div class="eyebrow">${i + 1} · ${esc(m.cost)} · expected ${esc(m.gain)}</div><h4>${esc(m.title)}</h4><p>${esc(m.detail)}</p><p class="res"><b>Risk.</b> ${esc(m.risk)}</p></div>`).join("");
+})();
 </script>
 </body>
 </html>
