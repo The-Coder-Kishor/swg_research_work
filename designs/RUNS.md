@@ -244,6 +244,13 @@ design, then go to the chip build and card.
 | L7b | **146273** | swg_v4_rm cosim (preset v4_rm) | interface change -> cosim | COSIM PASS |
 | L4c | card (node08) 2026-12-06 | results/card/swg_v4_rl_pe256_nb4_nk4_L256_impx, log out/card_rl_impx.log | full card benchmark of the 300 MHz impx bundle, guard on | **FAILED in tput**: correct_mix 682.4 / adv 691.9 / edge 11.3 / affedge 300.0 GCUPS all EXACT; tput ran ~11 ms passes then host Bus error. dmesg: AXI firewall 5 **DATA_H2C tripped** (status 0x100010), driver cleared it and PCI-reset the card. No clock-stop / critical power event this time; guard peak 57.8 W, 4.60 A, 47 C (no trip). Timing fully met (WNS 0.000, hold +0.007). Same signature as the v4_qc impx build. Card recovered by itself, parked on vadd (14.8 W). Not retried |
 
+## Thread M: toward 1.5 TCUPS (designs/PLAN_1p5T.md), 2026-12-06
+| stage | job | output | what | status |
+|---|---|---|---|---|
+| M1 | **146285** | out/power/rl_impx/power.rpt | Vivado hierarchical power of the rl impx routed DCP (tcl/power_report.tcl): where the joules go | PENDING |
+| M2 | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbm{450,300,200}, log out/power_sweep_rl_hbm.log | kernel 250 MHz, hbm_aclk 450 / 300 / 200 (xclbin_setclk.sh 3rd arg, timing-safe): idle + load power vs HBM clock | RUNNING |
+| M3 | **146286** | swg_v4_rl_pe256_nb4_nk4_L256_popt | relink of the rl XO with power_opt_design enabled (plain settings otherwise, no impx) | PENDING |
+
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).
 - 145943-145947: delete stale build scratch on node03/06/07 (145944-145946 DONE; 145943, 145947 PENDING).

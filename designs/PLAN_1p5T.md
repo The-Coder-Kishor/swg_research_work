@@ -1,0 +1,40 @@
+# Plan: 1.5 TCUPS on the U50 (2026-12-06)
+
+Best today: v4_rl, 16 engines x 256 PEs at 293.5 MHz, **1,162.9 GCUPS EXACT** (96.7 % PE utilisation), card peak
+55.7 W. Target: 1,500 GCUPS (+29 %).
+
+## The two budgets
+- **Throughput:** 1,500 / (256 x 0.967) = 6,060 engine-MHz. Options: 16 engines at 379 MHz, 20 at 303, 24 at 253.
+  The chip has never exceeded ~300 MHz with 16 engines (OOC per CU ~358), so this means **more engines**.
+- **Power (the binding one):** the U50 slot gives ~66 W (5.5 A on 12 V); guard at 66 W / 5.2 A.
+  Measured: ~25-28 W idle (incl. ~9 W HBM subsystem, Vivado estimate) + ~26 pJ per cell above idle
+  (55.7 W peak at 1,163 GCUPS, card at 45 C). At 1,500 GCUPS: 25 + 39 = ~64 W before the leakage rise of a hotter
+  die. **1.5 TCUPS needs ~15 % less energy per cell or a lower idle floor**, as well as more engines.
+- **Area:** 20 engines with the URAM store sat 11 h in placement (v4_un20); 2 x 10 CUs cannot be routed through the
+  HBM switch (v4_rm20); NB=5 is not allowed (FAST_TBOUT=3). With ~23k LUT per engine, 16-18 engines is the practical
+  limit, so more engines also needs **smaller engines**.
+
+## What the literature uses, and where we stand
+| Technique (source) | Status here |
+|---|---|
+| Linear systolic array, one PE per query base, anti-diagonal wavefront (FPGASW, PLOS ONE 2021, DP-HLS) | done (256 PEs/engine) |
+| Narrow difference cells instead of absolute scores (Suzuki-Kasahara difference recurrences) | done: 5-bit V/U, 3-bit a/b, 11-bit H |
+| Compact pointers | done: 3-bit relocated pointers (v4_rl) |
+| Score-only fill + separate traceback of a narrow band, verified, rare fallback (SeedEx MICRO'20 speculate-and-test; Darwin/GACT tiles) | **not done**: biggest structural lever |
+| Fewer, wider memory ports per CU | done for rm (3 ports/CU) |
+| Published FPGA SWG with traceback: 32.6 GCUPS (DP-HLS), 128 GCUPS (PLOS ONE), ~1.7 TCUPS only for gapless filters on a U50 | we are already far above published SWG-with-traceback numbers |
+
+## Ranked steps
+1. **Measure where the joules go** (Vivado hierarchical power, job 146285; card idle vs HBM clock). Cheap, decides 3-5.
+2. **Lower the idle floor:** hbm_aclk 450 -> 300 / 200 MHz (timing-safe xclbin edit; our HBM traffic is a few
+   hundred bytes per 65k-cell alignment). Card test running. Every watt saved is ~38 GCUPS of headroom.
+3. **power_opt_design** (Vivado clock-enable / BRAM-enable gating; same netlist, job 146286). Typical 5-15 % on
+   BRAM-heavy designs; card sweep at 250 MHz vs rl's 60.5 W.
+4. **Score-only fill + banded traceback (SeedEx-style):** the fill drops pointer generation, the deskew SRLs
+   (~1.4k LUT/engine), the 48 RAMB36 store and its write power; it reports max score and end cell. A small banded
+   traceback engine recomputes a band (e.g. 32 wide, ~12 % extra cells) around the diagonal of the end cell and
+   checks the banded score equals the full score; mismatches go to a full-store engine or the host. Smaller, cooler
+   engines are what allow 20-24 engines under 66 W. Multi-week redesign; exactness stays checked by csim/mutants.
+5. Then 20-24 engines with whichever of 2-4 paid off.
+
+Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W idle that is ~52 W.

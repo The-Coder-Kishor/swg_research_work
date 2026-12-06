@@ -3,15 +3,16 @@
 # the kernel clock lowered (tools/xclbin_setclk.sh, timing-safe), then the build's host with --idle-wait 3 (xclbin
 # loaded, idle) + --duration D (kernel-only passes back to back), sampled by run/card_guard.sh. Stops at the first
 # failure or guard trip. Output: out/power_sweep/<build>/<MHz>.{csv,json,err} and a summary line per clock.
-#   bash tools/power_sweep.sh <build> "<MHz list>" [D=5]
+#   bash tools/power_sweep.sh <build> "<MHz list>" [D=5]     env HBM=<MHz>: also lower hbm_aclk (out dir suffix _hbm<MHz>)
 REPO=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd); cd $REPO
 B=${1:?build}; FL=${2:?MHz list}; D=${3:-5}; BDF=0000:02:00.1
 RUN=$REPO/results/card/$B/run; HOST=$RUN/host_nb4_L256; DATA=$RUN/data__n200000_s3_p2_m3_m2_m1/pairs.txt
-O=$REPO/out/power_sweep/$B; mkdir -p $O
+O=$REPO/out/power_sweep/$B${HBM:+_hbm$HBM}; mkdir -p $O
 [ -x $HOST ] && [ -s $DATA ] || { echo "need a finished card run of $B (host + data)"; exit 2; }
 for F in $FL; do
-  [ -s dist/${B}_clk$F.tar.gz ] || bash tools/xclbin_setclk.sh $B $F >/dev/null
-  mkdir -p $O/x; tar -C $O/x -xzf dist/${B}_clk$F.tar.gz ${B}_clk$F/${B}_clk$F.xclbin; X=$O/x/${B}_clk$F/${B}_clk$F.xclbin
+  BN=${B}_clk$F${HBM:+_hbm$HBM}
+  [ -s dist/$BN.tar.gz ] || bash tools/xclbin_setclk.sh $B $F $HBM >/dev/null
+  mkdir -p $O/x; tar -C $O/x -xzf dist/$BN.tar.gz $BN/$BN.xclbin; X=$O/x/$BN/$BN.xclbin
   ssh -o BatchMode=yes node08 "bash -ic 'u50 >/dev/null 2>&1; exec 9>/tmp/swg_card_\$(id -u).lock; flock 9; \
     bash $REPO/run/card_guard.sh $BDF $O/$F.csv & G=\$!; \
     HOST_CU_TIMES=0 $HOST --xclbin $X --bdf $BDF --pairs $DATA --out $O/$F.kernel.txt --nk 4 --match 2 --mismatch -3 --open -2 --extend -1 \
