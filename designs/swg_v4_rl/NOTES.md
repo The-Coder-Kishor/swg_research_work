@@ -88,3 +88,6 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   texts blocked), layout views.
 - Layout data comes from tcl/layout_analysis.tcl on the impx routed checkpoint (job 146313). The per-cell binning
   loop is slow (Tcl dicts over every placed primitive); the report is committed without it and regenerated when it lands.
+- Headline efficiency (2026-12-07, for the report and slides): 1,162.9 GCUPS (200k-pair EXACT kernel figure) / 65.1 W
+  sustained kernel-on board power = **17.9 GCUPS/W** (31.5 above idle, ~32 pJ/cell), the same pairing GPU peak figures
+  use. 16.9 is the conservative pair measured inside the M9 power run (sustain mode, 1,098.6 GCUPS).

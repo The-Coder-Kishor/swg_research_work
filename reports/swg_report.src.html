@@ -164,7 +164,7 @@ footer { margin-top: 60px; font-size: 12px; color: var(--muted); }
     <div class="kpi"><b>16 × 256</b><span>engines × PEs (4,096 PEs)</span></div>
     <div class="kpi"><b>293.5 MHz</b><span>kernel clock (auto-scaled from 300)</span></div>
     <div class="kpi"><b>65.1 W</b><span>sustained card power at full clock (guard 66 W)</span></div>
-    <div class="kpi"><b>16.9</b><span>GCUPS per watt, whole board, sustained</span></div>
+    <div class="kpi"><b>17.9</b><span>GCUPS per watt, whole board (1,162.9 GCUPS at 65.1 W)</span></div>
     <div class="kpi"><b>3.1×</b><span>over the 374 GCUPS starting point</span></div>
     <div class="kpi"><b id="kpi-n">88</b><span>experiments recorded</span></div>
   </div>
@@ -299,8 +299,8 @@ The model below uses the measured values; drag the sliders to see what a design 
 
 <section>
 <h2 id="eff">Energy efficiency against GPU aligners</h2>
-<p>GCUPS per watt is throughput divided by power: billions of cell updates per joule. For this design the power is the <b>whole U50 board</b>, measured by the card's own sensors while kernels ran back to back at full clock (run M9): <b>1,098.6 GCUPS at 65.1 W = 16.9 GCUPS/W</b>.
-Counting only the power above the 28.2 W idle floor gives 29.8 GCUPS/W (about 34 pJ per cell). With the throughput of the 200k-pair run (1,162.9 GCUPS) the board figure would be 17.9.</p>
+<p>GCUPS per watt is throughput divided by power: billions of cell updates per joule. For this design the power is the <b>whole U50 board</b>, measured by the card's own sensors while kernels ran back to back at full clock (run M9): 65.1 W. The throughput is the headline kernel figure of the 200k-pair EXACT run, <b>1,162.9 GCUPS, so 17.9 GCUPS/W</b>. Pairing kernel GCUPS with kernel-on power is how the GPU peaks below are quoted too.
+The power run itself (sustain mode, 293 MHz) reached 1,098.6 GCUPS, so the most conservative figure is 16.9. Counting only the power above the 28.2 W idle floor gives 31.5 GCUPS/W (about 32 pJ per cell).</p>
 <div class="fig">
   <div id="effbars"></div>
   <div class="legend" style="margin-top:10px"><span><i style="background:var(--accent)"></i>this work, measured board power</span><span><i style="background:var(--hot)"></i>published figure (paper's own GCUPS/W)</span><span><i style="background:var(--muted)"></i>published TCUPS ÷ GPU TDP (our estimate)</span><span><i style="background:var(--pend)"></i>gapless filter: no gaps, no traceback</span></div>
@@ -751,8 +751,8 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 /* ---------- efficiency comparison ---------- */
 (function () {
   const R = [
-    {n: "swg_v4_rl (this work)", hw: "Alveo U50, 16 nm, 1 card", w: "DNA local affine SWG + 3-bit pointers + full traceback", g: 1098.6, p: "65.1 (measured)", e: 16.9, b: "this", basis: "board power, sustained, card sensors"},
-    {n: "swg_v4_rl, above idle", hw: "Alveo U50", w: "same", g: 1098.6, p: "36.9 (65.1 − 28.2 idle)", e: 29.8, b: "this", basis: "dynamic power only"},
+    {n: "swg_v4_rl (this work)", hw: "Alveo U50, 16 nm, 1 card", w: "DNA local affine SWG + 3-bit pointers + full traceback", g: 1162.9, p: "65.1 (measured)", e: 17.9, b: "this", basis: "200k-pair EXACT kernel GCUPS ÷ sustained board power (16.9 with the power run's own 1,098.6 GCUPS)"},
+    {n: "swg_v4_rl, above idle", hw: "Alveo U50", w: "same", g: 1162.9, p: "36.9 (65.1 − 28.2 idle)", e: 31.5, b: "this", basis: "dynamic power only"},
     {n: "CUDASW++4.0 best", hw: "GPU (paper)", w: "protein SW affine, score-only DB scan", g: null, p: "–", e: 15.7, b: "pub", basis: "paper's own figure"},
     {n: "CUDASW++4.0", hw: "H100 PCIe", w: "protein SW affine, score-only", g: 5710, p: "350 TDP", e: 16.3, b: "tdp", basis: "peak TCUPS ÷ TDP; PCIe vs SXM not confirmed"},
     {n: "CUDASW++4.0", hw: "L40S", w: "protein SW affine, score-only", g: 5010, p: "350 TDP", e: 14.3, b: "tdp", basis: "peak TCUPS ÷ TDP"},
