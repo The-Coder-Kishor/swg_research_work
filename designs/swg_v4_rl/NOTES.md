@@ -58,3 +58,9 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   worse than impx alone. With 48 RAMB36 per engine and BRAM at 57 %, Vivado's own placement is already compact
   enough; forcing blocks into bisected regions (some engines went 4 -> 8 clock regions) costs more than it saves.
   Not taken to the card.
+- Card run of impx (2026-12-06): the 4 correctness sets EXACT, then the 200k-pair tput crashed (host Bus error)
+  after many normal ~10.8 ms passes. dmesg: DATA_H2C AXI firewall trip, then a driver PCI reset; card recovered and
+  was parked on vadd. Unlike the 2026-12-04 hbp failure there was **no** "critical temperature or power event" and
+  power was low (57.8 W, 47 C), and routed timing is clean (WNS 0.000, hold +0.007). Common factor with the v4_qc
+  impx build (same trip): the impx link settings (post-route phys_opt AggressiveExplore). Cause unknown; the impx
+  bundle is not used. Best stays plain rl at 293.5 MHz, 1,162.9 GCUPS.
