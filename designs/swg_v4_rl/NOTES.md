@@ -80,3 +80,11 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   launches. Energy efficiency: 16.9 GCUPS/W (board), 29.8 GCUPS/W above idle.
 - This is the slot limit already. A 20-engine build at the same power needs ~235 MHz (~1.16 TCUPS): more engines
   only help if the energy per cell falls.
+
+## Report and layout analysis (R1, 2026-12-07)
+- reports/swg_report.html (built by tools/make_report.py from reports/swg_report.src.html + reports/data/history.json):
+  every experiment, lineage flowchart, systolic SWG simulation (checked against tools/swg_ref.py on 400 pairs, 0
+  mismatches), power explorer, GCUPS/W comparison with CUDASW++4.0 / MMseqs2-GPU (abstract-level figures; full
+  texts blocked), layout views.
+- Layout data comes from tcl/layout_analysis.tcl on the impx routed checkpoint (job 146313). The per-cell binning
+  loop is slow (Tcl dicts over every placed primitive); the report is committed without it and regenerated when it lands.

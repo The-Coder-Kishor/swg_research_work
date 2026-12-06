@@ -1,0 +1,12 @@
+[card] 2026-12-06T17:41:29+05:30 swg_v4_rl_pe256_nb4_nk4_L256_newhost on node08 U50 0000:02:00.1
+[card] host node08 XRT /home/XRT/opt/xilinx/xrt  U50 0000:02:00.1
+== swg_v4_rl_pe256_nb4_nk4_L256_newhost  (DESIGN=swg_v4_rl engines=16 PE=256 L=256)  card 0000:02:00.1  pen [2 -3 -2 -1]
+  KERNEL_CLK (Kernel)    : 500 MHz
+correct_mix    EXACT        10,280,218 aln/s     673.7 GCUPS  0.674 TCUPS
+correct_adv    EXACT        10,194,345 aln/s     668.1 GCUPS  0.668 TCUPS
+correct_edge   EXACT           146,638 aln/s       9.6 GCUPS  0.010 TCUPS
+correct_affedge EXACT         5,049,880 aln/s     330.9 GCUPS  0.331 TCUPS
+tput           EXACT        17,766,190 aln/s    1164.3 GCUPS  1.164 TCUPS
+results: /home/adithya.kishor/swg_research_work/results/card/swg_v4_rl_pe256_nb4_nk4_L256_newhost/run/*.json   headline = tput (full-length 256x256 pairs, kernel time, fill + traceback)
+[card] parked on vadd xclbin
+[card] guard peak: 56.5 W, 12V 4.50 A, FPGA 49 C

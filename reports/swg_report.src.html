@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SWG U50 Accelerator Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a lab notebook for one accelerator. Fixed contents rail on wide screens, one reading column (~70ch) with
+   full-width figure bands for the flowchart, simulations and floorplan. Colour = silicon slate + one oxide-teal
+   accent; outcome colours are semantic and separate. */
+:root {
+  --bg: #f3f5f7; --panel: #ffffff; --panel2: #e9edf1; --ink: #14202b; --muted: #566472; --rule: #cfd7df;
+  --accent: #0d7a86; --accent-soft: #d3ecee; --hot: #c2571a; --warn: #b7831c; --bad: #b4373d; --good: #2f7d4b;
+  --pend: #6b5bb5; --grid: #dde3e9;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151b; --panel: #161e26; --panel2: #1d2731; --ink: #e3e9ee; --muted: #93a2b0; --rule: #2b3946;
+  --accent: #45b8c4; --accent-soft: #123a40; --hot: #e48447; --warn: #d9a845; --bad: #e06a6f; --good: #5fb57d;
+  --pend: #a497e8; --grid: #23303c; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f151b; --panel: #161e26; --panel2: #1d2731; --ink: #e3e9ee; --muted: #93a2b0; --rule: #2b3946;
+  --accent: #45b8c4; --accent-soft: #123a40; --hot: #e48447; --warn: #d9a845; --bad: #e06a6f; --good: #5fb57d;
+  --pend: #a497e8; --grid: #23303c; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--f-body); }
+.wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; max-width: 1380px; margin: 0 auto;
+  padding-block: 32px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); align-self: start; font-size: 13px; }
+nav.toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0 3px 10px; border-left: 2px solid transparent; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); border-left-color: var(--accent); outline: none; }
+nav.toc .lbl { font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px 10px; }
+main { min-width: 0; }
+@media (max-width: 960px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; } nav.toc .lbl { width: 100%; } nav.toc a { border-left: 0; padding: 0; } }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(30px, 4.4vw, 48px); font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 27px; font-weight: 600; margin-top: 64px; padding-top: 14px; border-top: 1px solid var(--rule); scroll-margin-top: 16px; }
+h3 { font-size: 18px; font-weight: 600; margin-top: 30px; }
+p, li { max-width: 72ch; }
+p { margin: 12px 0; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 17px; color: var(--muted); max-width: 70ch; }
+code, .mono { font-family: var(--f-mono); font-size: .9em; }
+a { color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 26px 0 8px; }
+.kpi { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+.kpi b { display: block; font: 600 24px var(--f-display); font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12px; color: var(--muted); }
+.fig { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; margin: 20px 0; min-width: 0; }
+.fig .cap { font-size: 13px; color: var(--muted); margin-top: 10px; max-width: none; }
+.scrollx { overflow-x: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; font-size: 13px; }
+.controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+button, select, input[type=text], input[type=number] { font: 13px var(--f-body); color: var(--ink); background: var(--panel2); border: 1px solid var(--rule); border-radius: 5px; padding: 5px 10px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=range] { accent-color: var(--accent); width: 150px; }
+.chip { display: inline-block; font: 500 11px var(--f-mono); padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+.o-best { color: var(--accent); } .o-kept { color: var(--good); } .o-superseded { color: var(--muted); } .o-dropped { color: var(--warn); } .o-failed { color: var(--bad); } .o-pending { color: var(--pend); }
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); position: sticky; top: 0; background: var(--panel); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--f-mono); }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.note { border-left: 3px solid var(--accent); padding: 4px 12px; background: var(--accent-soft); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.warnbox { border-left: 3px solid var(--hot); padding: 4px 12px; background: var(--panel2); border-radius: 0 6px 6px 0; }
+/* flowchart */
+#flow svg text { font-family: var(--f-body); }
+.fnode rect { stroke-width: 1.4; cursor: pointer; transition: opacity .3s; }
+.fnode:hover rect, .fnode:focus rect { stroke-width: 2.6; }
+.fnode:focus { outline: none; }
+.fedge { fill: none; stroke: var(--rule); stroke-width: 1.2; transition: opacity .3s; }
+.fedge.best { stroke: var(--accent); stroke-width: 2.6; stroke-dasharray: 6 5; animation: flow 1.2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+.dim { opacity: .18; }
+.flowgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; }
+@media (max-width: 1100px) { .flowgrid { grid-template-columns: minmax(0, 1fr); } }
+#detail { background: var(--panel2); border-radius: 6px; padding: 12px 14px; font-size: 13px; align-self: start; position: sticky; top: 12px; }
+#detail h4 { margin: 0 0 6px; font: 600 16px var(--f-display); }
+#detail dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0; }
+#detail dt { color: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+#detail dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* sim */
+.simgrid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; }
+@media (max-width: 900px) { .simgrid { grid-template-columns: minmax(0, 1fr); } }
+#mat { font: 11px var(--f-mono); border-collapse: separate; border-spacing: 2px; width: auto; }
+#mat td, #mat th { border: 0; padding: 0; width: 30px; height: 26px; text-align: center; border-radius: 3px; position: static; background: transparent; }
+#mat th { color: var(--muted); font-size: 12px; letter-spacing: 0; }
+#mat td.c { background: var(--panel2); color: var(--muted); }
+#mat td.done { background: var(--accent-soft); color: var(--ink); }
+#mat td.front { background: var(--accent); color: var(--panel); font-weight: 600; }
+#mat td.zero { color: var(--muted); }
+#mat td.max { box-shadow: inset 0 0 0 2px var(--hot); }
+#mat td.path { background: var(--hot); color: var(--panel); font-weight: 600; }
+#mat td.path.zr { background: var(--warn); }
+.pe-strip { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 10px; }
+.pe { width: 30px; height: 22px; font: 10px/22px var(--f-mono); text-align: center; border-radius: 3px; background: var(--panel2); color: var(--muted); }
+.pe.on { background: var(--accent); color: var(--panel); }
+.pe.on2 { background: var(--pend); color: var(--panel); }
+.readout { font: 12px/1.7 var(--f-mono); background: var(--panel2); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; }
+/* bars */
+.bar { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+.bar .t { height: 14px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
+.bar .t i { display: block; height: 100%; background: var(--accent); }
+.bar .v { text-align: right; font: 12px var(--f-mono); font-variant-numeric: tabular-nums; }
+/* explorer */
+.meter { height: 18px; background: var(--panel2); border-radius: 4px; position: relative; overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .2s; }
+.meter .lim { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--bad); }
+.verdict { font: 600 15px var(--f-display); margin-top: 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; font-size: 13.5px; }
+.card h4 { margin: 0 0 6px; font: 600 15px var(--f-display); }
+.card p { margin: 6px 0; }
+.card .res { color: var(--muted); }
+canvas { display: block; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 5px; }
+.flag { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.sev { font: 600 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; }
+.sev.high { color: var(--bad); } .sev.med { color: var(--hot); } .sev.low { color: var(--muted); }
+details summary { cursor: pointer; font-weight: 500; }
+.arch text { font-family: var(--f-body); }
+.pkt { fill: var(--hot); }
+footer { margin-top: 60px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="lbl">Contents</div>
+  <a href="#summary">Summary</a>
+  <a href="#journey">The journey</a>
+  <a href="#catalogue">Every experiment</a>
+  <a href="#final">Final design</a>
+  <a href="#sim">Systolic simulation</a>
+  <a href="#power">Power and throughput</a>
+  <a href="#eff">Efficiency vs GPUs</a>
+  <a href="#layout">Layout analysis</a>
+  <a href="#difficulties">Difficulties</a>
+  <a href="#next">Further improvements</a>
+  <a href="#method">Method and sources</a>
+</nav>
+<main>
+<header id="summary">
+  <div class="eyebrow">Smith-Waterman-Gotoh with traceback · Xilinx Alveo U50 · report of __DATE__</div>
+  <h1>From 374 to 1,164 GCUPS on one U50</h1>
+  <p class="lede">A record of every experiment behind the <code>swg_v4_rl</code> accelerator: 16 systolic engines of 256 PEs each,
+  local affine alignment with full traceback, bit-exact against the Python oracle on every card run.
+  It covers how the design got here, why it stops at about 1.16 TCUPS, what the routed layout looks like, and what is still left to try.</p>
+  <div class="kpis">
+    <div class="kpi"><b>1,164.3</b><span>GCUPS kernel, card, EXACT</span></div>
+    <div class="kpi"><b>16 × 256</b><span>engines × PEs (4,096 PEs)</span></div>
+    <div class="kpi"><b>293.5 MHz</b><span>kernel clock (auto-scaled from 300)</span></div>
+    <div class="kpi"><b>65.1 W</b><span>sustained card power at full clock (guard 66 W)</span></div>
+    <div class="kpi"><b>16.9</b><span>GCUPS per watt, whole board, sustained</span></div>
+    <div class="kpi"><b>3.1×</b><span>over the 374 GCUPS starting point</span></div>
+    <div class="kpi"><b id="kpi-n">88</b><span>experiments recorded</span></div>
+  </div>
+  <p><b>Where it ended up.</b> The best design is <code>swg_v4_rl</code>: 4 compute units × 4 engines on 4 separate HBM channel groups,
+  2-way C-slowed difference cells (5-bit V/U, 3-bit a/b, 11-bit H), a DSP48 column carry for the running maximum, and 3-bit relocated traceback
+  pointers stored in 48 RAMB36 per engine. On the card it runs 200,000 full 256×256 pairs at <b>1,162.9–1,164.3 GCUPS</b> with every path identical to
+  <code>tools/swg_ref.py</code>, ties included.</p>
+  <p><b>Why it stops there.</b> Three limits meet at 16 engines. Power: the PCIe slot gives about 66 W, and with kernels running back to back at full clock the card draws 65.1 W (5.18 A against a 5.2 A guard). The 55.7 W peak seen in the correctness runs was lower only because the host leaves gaps between launches.
+  Area: BRAM and LUTs fill the two SLRs, and 20 engines either stall in placement or cannot be routed through the HBM switch. Clock: the cell's carry
+  chain closes at 293.5 MHz on the chip. 1.5 TCUPS needs roughly 25 % more engine-MHz <i>and</i>, because the sustained power is already at the cap, about 30 % less energy per cell. The one candidate still
+  open is a mixed 20-engine build (4 × NB4 + 2 × NB2), which was <span id="mixed-status">still in routing</span> when this report was generated.</p>
+</header>
+
+<section>
+<h2 id="journey">The journey</h2>
+<p>Each box is one experiment: a design variant, a build-flow change, a placement trick, a host change, or a measurement. Columns are the project phases in order,
+and lines join each experiment to the one it was derived from. The animated teal line is the lineage of kept steps that leads to the best design.
+Click any box for what was changed, what it measured and what it taught. <b>Play the lineage</b> steps through the best path.</p>
+<div class="fig" id="flow">
+  <div class="controls">
+    <button class="primary" id="play" type="button">Play the lineage</button>
+    <label for="ofilt">Show <select id="ofilt"><option value="all">all outcomes</option><option value="best">best path only</option><option value="kept">kept + best</option><option value="dropped">dropped</option><option value="failed">failed</option></select></label>
+    <label for="kfilt">Kind <select id="kfilt"><option value="all">all kinds</option></select></label>
+    <span class="legend"><span><i style="background:var(--accent)"></i>best</span><span><i style="background:var(--good)"></i>kept</span><span><i style="background:var(--muted)"></i>superseded</span><span><i style="background:var(--warn)"></i>dropped</span><span><i style="background:var(--bad)"></i>failed</span><span><i style="background:var(--pend)"></i>pending</span></span>
+  </div>
+  <div class="flowgrid">
+    <div class="scrollx" id="flowsvg"></div>
+    <aside id="detail" aria-live="polite"><h4>Pick an experiment</h4><p>Click a box in the chart, or press <b>Play the lineage</b>.</p></aside>
+  </div>
+</div>
+
+<h3>Phases</h3>
+<div id="phases" class="cards"></div>
+
+<h3>Card-measured throughput over time</h3>
+<div class="fig"><div class="scrollx"><svg id="timeline" viewBox="0 0 900 330" width="100%" role="img" aria-label="Card GCUPS milestones"></svg></div>
+<div class="cap">Kernel GCUPS measured on the U50 (full-matrix cells / kernel time). Teal points were kept, amber ones dropped. The dashed lines are the 1 TCUPS milestone and the 1.5 TCUPS target.</div></div>
+</section>
+
+<section>
+<h2 id="catalogue">Every experiment</h2>
+<p>The full catalogue, from <code>designs/RUNS.md</code>, every <code>designs/*/NOTES.md</code> and the plans. GCUPS is filled only where the design was measured on the card; clocks marked <span class="mono">ooc</span> are out-of-context estimates for one CU, not chip results.</p>
+<div class="controls"><label for="q">Search <input type="text" id="q" placeholder="e.g. URAM, credit, power"></label><span id="qcount" class="mono"></span></div>
+<div class="fig scrollx" style="max-height: 640px; overflow-y: auto; padding: 0;"><table id="cat"><thead><tr><th>ID</th><th>Phase</th><th>Outcome</th><th>Change</th><th>Learned</th><th class="num">MHz</th><th class="num">GCUPS</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+<h2 id="final">The final design: swg_v4_rl</h2>
+<p>The kernel is one HLS dataflow region per compute unit (CU). Four CUs are linked into the U50 shell, two per SLR, each with its own HBM channels.
+The animation follows one batch through a CU: queries and references are read from HBM, every engine's fill streams one reference column per cycle through 256 PEs,
+pointers land in the engine's double-buffered BRAM store, two walkers trace paths back from the maximum cell, and the Gather and AxiW write packed 3-bit path codes back to HBM.</p>
+<div class="fig"><div class="scrollx"><svg id="arch" class="arch" viewBox="0 0 1000 470" width="100%" role="img" aria-label="Compute unit dataflow"></svg></div>
+<div class="controls" style="margin-top:8px"><button id="archplay" type="button">Pause flow</button><span class="cap" style="margin:0">Hover a block for its resources (routed rl build, per CU).</span></div>
+<div class="readout" id="archinfo">LoaderQ → engines → Gather → AxiW. Hover a block.</div></div>
+
+<h3>Key facts</h3>
+<ul id="facts"></ul>
+
+<h3>Where the area goes</h3>
+<div class="cols2">
+<div class="fig"><div id="areabars"></div><div class="cap">Routed rl chip build (<code>impl/kernel_hier_util_routed.rpt</code>), LUTs per block in CU 1. KPN = the four engines (fill + walkers + stores).</div></div>
+<div class="fig"><table><thead><tr><th>Resource</th><th class="num">Used</th><th class="num">Device</th><th class="num">%</th></tr></thead><tbody id="utiltab"></tbody></table><div class="cap">Whole chip including the shell. The 4 kernels use 367k LUT, 572k FF, 768 RAMB36, 72 URAM (m_axi buffers) and 2,048 DSP48E2.</div></div>
+</div>
+
+<h3>How the cell got small enough for 16 engines</h3>
+<p>Every PE holds one query base and sees one reference base per cycle. A plain Gotoh cell keeps absolute H, E and F scores, which would need about 11–12 bits each and wide comparators.
+The final cell keeps <b>differences</b> instead (the Suzuki-Kasahara form): V and U are 5 bits, the gap offsets a = H − I and b = H − D are 3 bits saturated at −open + 1, and only the column carry keeps an absolute 11-bit H.
+That one change, with the clamp test folded into a value precomputed one column ahead, turned the critical loop into add → compare → select. The fill is C-slowed two ways: two independent pair streams interleave on alternate cycles, so each stage gets a full clock period.
+The running maximum rides in a DSP48E2: one 48-bit add per two rows, with guard bits keeping the lanes separate, so 128 DSPs per engine replace a LUT comparator tree.</p>
+<p>Traceback pointers went from 4 bits (2-bit H source + I-extend + D-extend) to <b>3 bits</b>: a diagonal step keeps both gap flags, a left or up step keeps only the flag of the gap it enters,
+and the walker resolves the missing flag on the next cell (pending states PI / PD). That cut the store from 64 to 48 RAMB36 per engine and lifted the routed clock from 273.3 to 293.5 MHz,
+because the engines became compact enough to sit near their BRAM columns.</p>
+</section>
+
+<section>
+<h2 id="sim">Systolic simulation</h2>
+<p>This runs the same recurrence as the hardware on a small pair: local affine Smith-Waterman-Gotoh with match, mismatch, gap-open and gap-extend scores.
+PE <i>i</i> holds query base <i>i</i>; at clock <i>t</i> it computes cell (<i>i</i>, <i>t − i</i>), so the work moves as an anti-diagonal wavefront. With C-slow on, a second pair interleaves on odd cycles (purple PEs), which is how one engine keeps two pairs in flight.
+When the fill ends, the walker starts at the maximum cell and follows the stored 3-bit codes. Like the hardware, it does not stop at the first zero: it keeps walking until row 0 or column 0, which is what makes exactness strict.</p>
+<div class="fig">
+  <div class="controls">
+    <label for="sq">Query <input type="text" id="sq" value="GATTACAGGTC" maxlength="20" size="14"></label>
+    <label for="sr">Reference <input type="text" id="sr" value="GCATTGCAGGATC" maxlength="22" size="16"></label>
+    <label for="smm">Match/mismatch <input type="number" id="sm" value="2" style="width:52px"><input type="number" id="sx" value="-3" style="width:52px"></label>
+    <label for="so">Open/extend <input type="number" id="so" value="-2" style="width:52px"><input type="number" id="se" value="-1" style="width:52px"></label>
+  </div>
+  <div class="controls">
+    <button class="primary" id="srun" type="button">Run</button><button id="sstep" type="button">Step one clock</button><button id="sreset" type="button">Reset</button>
+    <label for="sspd">Speed <input type="range" id="sspd" min="40" max="600" value="260"></label>
+    <label for="scs"><input type="checkbox" id="scs"> C-slow ×2 (second pair interleaved)</label>
+  </div>
+  <div class="simgrid">
+    <div class="scrollx"><table id="mat"></table><div class="pe-strip" id="pes"></div></div>
+    <div><div class="readout" id="sread"></div><p class="cap">Cell colours: teal = computed, solid teal = this clock's wavefront, orange ring = maximum, orange = traceback path, amber = path cells inside the zero region. Hover a cell for H, I, D and its pointer codes.</p></div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2 id="power">Power and throughput</h2>
+<p>Throughput is engines × 256 PEs × clock × 0.967 (the measured fill utilisation). Power is the card's idle floor plus energy per cell above idle, plus leakage that rises with die temperature.
+The model below uses the measured values; drag the sliders to see what a design point needs. Area limits come from the routed builds: 23k LUT and 48 RAMB36 per engine, 4 m_axi ports per CU (3 in v4_rm), 32 user ports on the HBM switch.</p>
+<div class="fig">
+  <div class="controls">
+    <label for="pe">Engines <input type="range" id="pe" min="8" max="32" step="1" value="16"><b id="pev" class="mono">16</b></label>
+    <label for="pc">Clock <input type="range" id="pc" min="150" max="380" step="0.5" value="293.5"><b id="pcv" class="mono">293.5</b> MHz</label>
+    <label for="pj">Energy per cell <input type="range" id="pj" min="12" max="40" step="0.5" value="26"><b id="pjv" class="mono">26</b> pJ</label>
+    <label for="pi">Idle <input type="range" id="pi" min="18" max="32" step="0.5" value="26"><b id="piv" class="mono">26</b> W</label>
+    <label for="pp">Ports per CU <select id="pp"><option value="4">4 (rl)</option><option value="3">3 (rm)</option></select></label>
+  </div>
+  <div class="cols2">
+    <div>
+      <div class="bar"><span>Throughput</span><div class="meter"><i id="mg"></i><span class="lim" style="left:66.7%"></span></div><span class="v" id="mgv"></span></div>
+      <div class="bar"><span>Card power</span><div class="meter"><i id="mp"></i><span class="lim" style="left:82.5%"></span></div><span class="v" id="mpv"></span></div>
+      <div class="bar"><span>LUT (kernel share)</span><div class="meter"><i id="ml"></i><span class="lim" style="left:85%"></span></div><span class="v" id="mlv"></span></div>
+      <div class="bar"><span>RAMB36</span><div class="meter"><i id="mb"></i><span class="lim" style="left:90%"></span></div><span class="v" id="mbv"></span></div>
+      <div class="bar"><span>HBM switch ports</span><div class="meter"><i id="mh"></i><span class="lim" style="left:100%"></span></div><span class="v" id="mhv"></span></div>
+      <div class="verdict" id="pverd"></div>
+      <p class="cap">Red marks: 1.5 TCUPS on a 2.25 TCUPS scale, the 66 W guard on an 80 W scale, ~85 % LUT and ~90 % BRAM as the practical placement limits seen in builds, 32 switch ports.</p>
+    </div>
+    <div><svg id="pchart" viewBox="0 0 440 300" width="100%" role="img" aria-label="Measured card power versus kernel clock"></svg>
+    <div class="cap">Measured sustained card power vs kernel clock (guarded sweeps). The line is the model at the current slider settings; the shaded band is the 66 W guard.</div></div>
+  </div>
+</div>
+<h3>Where the joules go (Vivado, vectorless, 300 MHz)</h3>
+<div class="cols2">
+<div class="fig"><div id="pwr1"></div><div class="cap">On-chip 44.9 W by block (impx routed checkpoint, job 146285). The card adds board power: regulators, HBM PHY, fans.</div></div>
+<div class="fig"><div id="pwr2"></div><div class="cap">Chip-wide by type. The column-carry DSPs are 3.0 W; the pointer store + deskew + pointer logic are ~18 % of the fill's power, which is why a score-only fill with a banded traceback did not pay.</div></div>
+</div>
+</section>
+
+
+<section>
+<h2 id="eff">Energy efficiency against GPU aligners</h2>
+<p>GCUPS per watt is throughput divided by power: billions of cell updates per joule. For this design the power is the <b>whole U50 board</b>, measured by the card's own sensors while kernels ran back to back at full clock (run M9): <b>1,098.6 GCUPS at 65.1 W = 16.9 GCUPS/W</b>.
+Counting only the power above the 28.2 W idle floor gives 29.8 GCUPS/W (about 34 pJ per cell). With the throughput of the 200k-pair run (1,162.9 GCUPS) the board figure would be 17.9.</p>
+<div class="fig">
+  <div id="effbars"></div>
+  <div class="legend" style="margin-top:10px"><span><i style="background:var(--accent)"></i>this work, measured board power</span><span><i style="background:var(--hot)"></i>published figure (paper's own GCUPS/W)</span><span><i style="background:var(--muted)"></i>published TCUPS ÷ GPU TDP (our estimate)</span><span><i style="background:var(--pend)"></i>gapless filter: no gaps, no traceback</span></div>
+  <div class="cap">The bars are not equal work. The GPU numbers are score-only, and the MMseqs2 bars are gapless. Only this work also stores pointers and walks a full traceback for every pair.</div>
+</div>
+<div class="fig scrollx" style="padding:0"><table id="efftab"><thead><tr><th>System</th><th>Hardware</th><th>What a "cell" includes</th><th class="num">GCUPS</th><th class="num">Watts</th><th class="num">GCUPS/W</th><th>Basis</th></tr></thead><tbody></tbody></table></div>
+<h3>How to read the comparison</h3>
+<ul>
+<li><b>Equal-work caveat.</b> CUDASW++4.0 and Accelign compute scores only; Accelign can also report start and end positions. MMseqs2-GPU's big numbers are its gapless prefilter. This design computes the full affine recurrence, writes a 3-bit pointer per cell into BRAM, and walks the path back to row 0 or column 0 for every pair. That pointer path is about 18 % of the fill's power, so a score-only version of this array would sit at roughly 20 GCUPS/W board.</li>
+<li><b>Alphabet.</b> The GPU numbers are protein: 20 letters, a BLOSUM substitution lookup, and long database sequences. This design is DNA with 256×256 pairs. A DNA cell is cheaper than a protein cell on a GPU too.</li>
+<li><b>Process and age.</b> The U50 is a 16 nm part from 2019 with a 75 W board limit. The L40S (2023) and H100 (2022) are 4–5 nm parts with 350–700 W budgets. Per watt, a 16 nm FPGA running full traceback stays level with or ahead of 4–5 nm GPUs running score-only kernels. In absolute throughput it is 4–5× slower than one H100 or L40S.</li>
+<li><b>Power basis.</b> Our watts are measured on the board under sustained load. The CUDASW++4.0 paper states its own best efficiency (15.7 GCUPS/W). The other GPU rows divide the published peak TCUPS by the card's rated TDP, which overstates the power a GPU actually draws in a run and so understates its efficiency. Those rows are estimates.</li>
+<li><b>Accelign</b> (Kallenborn et al., BMC Bioinformatics 2026) is a CUDA library of score-only local, global and semi-global kernels for DNA, RNA and protein. Its tables could not be read from here, so it has no row yet; the preprint reports that it beats WFA-GPU on Illumina global alignment and CUDASW++4.0 on protein database scans.</li>
+</ul>
+<p class="cap">Sources: CUDASW++4.0, Schmidt et al., BMC Bioinformatics 2024 (<a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11531700/">PMC11531700</a>); MMseqs2-GPU, Kallenborn et al., Nature Methods 2025 (<a href="https://www.nature.com/articles/s41592-025-02819-8">s41592-025-02819-8</a>, <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12510879/">PMC12510879</a>); Accelign, Kallenborn et al., BMC Bioinformatics 2026 (<a href="https://link.springer.com/article/10.1186/s12859-026-06521-0">s12859-026-06521-0</a>). The published figures are taken from the papers' abstracts and summaries; the full-text tables were not accessible from the build machine. TDPs: H100 SXM 700 W, H100 PCIe 350 W, L40S 350 W, A100 SXM 400 W, A100 PCIe 250 W.</p>
+</section>
+
+<section>
+<h2 id="layout">Layout analysis</h2>
+<p>The routed checkpoint of the rl link (impx directives, 300 MHz met) was analysed with <code>tcl/layout_analysis.tcl</code> (job __LJOB__): every placed primitive was binned on the device's RPM grid
+and tagged with its owner. The floorplan shows the two SLRs, the clock-region grid, and where each CU and engine landed. Choose a view, then hover for the cell counts of a bin.</p>
+<div class="fig">
+  <div class="controls">
+    <label for="lv">View <select id="lv"><option value="owner">owner (CU / shell / HBM switch)</option><option value="engine">engines (fill tasks)</option><option value="density">LUT density vs capacity</option><option value="hard">BRAM / DSP / URAM</option></select></label>
+    <label for="lp"><input type="checkbox" id="lp" checked> worst timing paths</label>
+    <label for="lb"><input type="checkbox" id="lb"> engine bounding boxes</label>
+  </div>
+  <div class="scrollx"><canvas id="lc" width="900" height="900" aria-label="Floorplan heatmap"></canvas></div>
+  <div class="legend" id="llegend" style="margin-top:8px"></div>
+  <div class="readout" id="lhov" style="margin-top:8px">Hover the floorplan.</div>
+</div>
+<h3>What the layout says</h3>
+<div id="lflags"></div>
+<h3>Per-engine placement</h3>
+<div class="fig scrollx" style="padding:0"><table id="engtab"><thead><tr><th>Engine</th><th class="num">Cells</th><th class="num">Bbox W×H (RPM)</th><th class="num">Clock regions</th><th>Regions</th><th>SLR</th></tr></thead><tbody></tbody></table></div>
+<h3>Worst setup paths</h3>
+<div class="fig scrollx" style="padding:0"><table id="pathtab"><thead><tr><th class="num">Slack ns</th><th class="num">Delay ns</th><th class="num">Levels</th><th class="num">Fanout</th><th class="num">Span</th><th>From</th><th>To</th></tr></thead><tbody></tbody></table></div>
+<p class="cap">From the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): the worst paths start at an <code>addr_reg</code> with fanout ~100 that drives the deskew SRL16Es, then 6 LUT levels into the fill's state registers; 74–80 % of the delay is routing. That is the shift-register address broadcast inside each FillTask.</p>
+</section>
+
+<section>
+<h2 id="difficulties">Difficulties</h2>
+<p>The problems that cost the most time, and how each was resolved or worked around.</p>
+<div id="diffs" class="cards"></div>
+</section>
+
+<section>
+<h2 id="next">Further improvements</h2>
+<p>Ranked by expected gain per week of work, with what each would need and what it risks. Numbers are estimates from the measurements above, not results.</p>
+<div id="improve"></div>
+</section>
+
+<section>
+<h2 id="method">Method and sources</h2>
+<ul>
+<li><b>Exactness.</b> Every design passes csim against <code>tools/swg_ref.py</code> (path identical, ties included) and catches every mutant in <code>csim/list_*.txt</code>; cosim passes; every card run compares all 200k paths. None of these gates was weakened.</li>
+<li><b>GCUPS.</b> Sum of Lq × Lr over all pairs divided by kernel time: full-matrix cells, no credit for skipped cells.</li>
+<li><b>Card runs.</b> node08 U50 (BDF 0000:02:00.1) through <code>run/card_run.sh</code>, with <code>run/card_guard.sh</code> sampling power and stopping at 66 W / 5.2 A / 85 °C; the card is parked on a vadd xclbin after each run.</li>
+<li><b>Builds.</b> Vitis 2025.1 with a patched U50 platform, all Vivado work under slurm.</li>
+<li><b>Sources.</b> <code>designs/RUNS.md</code>, <code>designs/*/NOTES.md</code>, <code>designs/PLAN_*.md</code>, routed reports under <code>builds/</code>, <code>out/power*</code>, <code>out/layout/rl_impx</code>. The history data is <code>reports/data/history.json</code>; this page is generated by <code>tools/make_report.py</code>.</li>
+</ul>
+<footer>Generated __DATE__ from repository state __GIT__.</footer>
+</section>
+</main>
+</div>
+
+<script id="d-history" type="application/json">__HISTORY__</script>
+<script id="d-layout" type="application/json">__LAYOUT__</script>
+<script>
+"use strict";
+const H = JSON.parse(document.getElementById("d-history").textContent);
+const L = JSON.parse(document.getElementById("d-layout").textContent);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (v, d = 1) => v == null || v === "" ? "–" : (typeof v === "number" ? v.toLocaleString("en-US", {maximumFractionDigits: d, minimumFractionDigits: 0}) : esc(v));
+const SVGNS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const OC = {best: "--accent", kept: "--good", superseded: "--muted", dropped: "--warn", failed: "--bad", pending: "--pend"};
+const exps = H.experiments; const byId = Object.fromEntries(exps.map(e => [e.id, e]));
+const best = new Set(H.best_path); best.add("L3f_rl_full");
+document.getElementById("kpi-n").textContent = exps.length;
+const mixed = byId["M7_mixed"]; if (mixed && mixed.status_text) document.getElementById("mixed-status").textContent = mixed.status_text;
+
+/* ---------- flowchart ---------- */
+const phases = H.phases;
+const colW = 190, nodeW = 168, nodeH = 24, gapY = 7, top = 54;
+const cols = phases.map(p => exps.filter(e => e.phase === p.id));
+const pos = {};
+cols.forEach((list, ci) => {
+  // best-path nodes first so the lineage sits on top of each column
+  list.sort((a, b) => (best.has(b.id) - best.has(a.id)) || String(a.date).localeCompare(String(b.date)));
+  list.forEach((e, ri) => { pos[e.id] = {x: 10 + ci * colW, y: top + ri * (nodeH + gapY)}; });
+});
+const fH = top + Math.max(...cols.map(c => c.length)) * (nodeH + gapY) + 20, fW = 10 + phases.length * colW;
+const fs = el("svg", {viewBox: `0 0 ${fW} ${fH}`, width: fW, height: fH, role: "img", "aria-label": "Experiment flowchart"});
+document.getElementById("flowsvg").appendChild(fs);
+phases.forEach((p, ci) => {
+  el("rect", {x: 4 + ci * colW, y: 4, width: colW - 10, height: fH - 8, rx: 6, fill: ci % 2 ? "var(--panel2)" : "transparent", opacity: .55}, fs);
+  const t = el("text", {x: 10 + ci * colW, y: 22, "font-size": 11, "font-weight": 600, fill: "var(--ink)"}, fs); t.textContent = p.title.length > 30 ? p.title.slice(0, 29) + "…" : p.title;
+  const t2 = el("text", {x: 10 + ci * colW, y: 38, "font-size": 10, fill: "var(--muted)"}, fs); t2.textContent = p.period;
+});
+const edgeG = el("g", {}, fs), nodeG = el("g", {}, fs);
+const edges = [];
+exps.forEach(e => {
+  if (!e.parent || !pos[e.parent] || !pos[e.id]) return;
+  const a = pos[e.parent], b = pos[e.id];
+  const x1 = a.x + nodeW, y1 = a.y + nodeH / 2, x2 = b.x, y2 = b.y + nodeH / 2;
+  let d;
+  if (x2 > x1) { const mx = (x1 + x2) / 2; d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`; }
+  else { const xa = a.x + nodeW / 2; d = `M${xa},${a.y + nodeH} C${xa},${(a.y + b.y) / 2 + 20} ${b.x - 10},${y2} ${b.x},${y2}`; }
+  const isBest = best.has(e.id) && best.has(e.parent);
+  const p = el("path", {d, class: "fedge" + (isBest ? " best" : "")}, edgeG);
+  edges.push({p, from: e.parent, to: e.id});
+});
+const nodes = {};
+exps.forEach(e => {
+  const p = pos[e.id]; if (!p) return;
+  const g = el("g", {class: "fnode", transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": e.id}, nodeG);
+  const c = `var(${OC[e.outcome] || "--muted"})`;
+  el("rect", {width: nodeW, height: nodeH, rx: 4, fill: best.has(e.id) ? "var(--accent-soft)" : "var(--panel)", stroke: c}, g);
+  el("rect", {width: 5, height: nodeH, rx: 2, fill: c}, g);
+  const t = el("text", {x: 11, y: 16, "font-size": 11.5, fill: "var(--ink)", "font-weight": best.has(e.id) ? 600 : 400}, g);
+  const g1 = e.metrics && e.metrics.gcups ? ` · ${Math.round(e.metrics.gcups)}` : "";
+  const lab = e.id + g1; t.textContent = lab.length > 26 ? lab.slice(0, 25) + "…" : lab;
+  g.addEventListener("click", () => showDetail(e.id));
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showDetail(e.id); } });
+  nodes[e.id] = g;
+});
+function showDetail(id) {
+  const e = byId[id]; if (!e) return;
+  Object.entries(nodes).forEach(([k, g]) => g.querySelector("rect").setAttribute("stroke-width", k === id ? 3.2 : 1.4));
+  const m = e.metrics || {};
+  const rows = [["design", e.design], ["date", e.date], ["parent", e.parent], ["kind", e.kind], ["clock", m.mhz ? `${m.mhz} MHz${m.clock_kind ? " (" + m.clock_kind + ")" : ""}` : null],
+    ["card GCUPS", m.gcups], ["projected", m.gcups_proj], ["engines", m.engines], ["LUT", m.lut], ["BRAM", m.bram], ["power", m.power_w ? m.power_w + " W" : null], ["exact", m.exact == null ? null : (m.exact ? "yes" : "no")]]
+    .filter(r => r[1] != null && r[1] !== "");
+  document.getElementById("detail").innerHTML = `<h4>${esc(e.id)}</h4><span class="chip o-${e.outcome}">${esc(e.outcome)}</span>
+    <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${fmt(r[1])}</dd>`).join("")}</dl>
+    <p><b>Change.</b> ${esc(e.change)}</p><p><b>Learned.</b> ${esc(e.learned)}</p>${e.difficulty ? `<p><b>Difficulty.</b> ${esc(e.difficulty)}</p>` : ""}`;
+}
+const kinds = [...new Set(exps.map(e => e.kind))].sort();
+const kf = document.getElementById("kfilt"); kinds.forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; kf.appendChild(o); });
+function applyFilter() {
+  const o = document.getElementById("ofilt").value, k = kf.value;
+  const vis = e => (k === "all" || e.kind === k) && (o === "all" || (o === "best" && best.has(e.id)) || (o === "kept" && (e.outcome === "kept" || e.outcome === "best" || best.has(e.id))) || e.outcome === o);
+  exps.forEach(e => nodes[e.id] && nodes[e.id].classList.toggle("dim", !vis(e)));
+  edges.forEach(ed => ed.p.classList.toggle("dim", !(vis(byId[ed.to]) && vis(byId[ed.from]))));
+}
+document.getElementById("ofilt").addEventListener("change", applyFilter); kf.addEventListener("change", applyFilter);
+let playT = null;
+document.getElementById("play").addEventListener("click", ev => {
+  if (playT) { clearInterval(playT); playT = null; ev.target.textContent = "Play the lineage"; return; }
+  const path = H.best_path.concat(["L3f_rl_full", "M7h_newhost"]).filter(id => byId[id]); let i = 0;
+  ev.target.textContent = "Stop";
+  exps.forEach(e => nodes[e.id] && nodes[e.id].classList.add("dim")); edges.forEach(ed => ed.p.classList.add("dim"));
+  const stepf = () => {
+    if (i >= path.length) { clearInterval(playT); playT = null; ev.target.textContent = "Play the lineage"; setTimeout(applyFilter, 1500); return; }
+    const id = path[i]; nodes[id].classList.remove("dim");
+    edges.forEach(ed => { if (ed.to === id && ed.from === path[i - 1]) ed.p.classList.remove("dim"); });
+    showDetail(id);
+    const sc = document.getElementById("flowsvg"); sc.scrollTo({left: Math.max(0, pos[id].x - 200), behavior: "smooth"});
+    i++;
+  };
+  stepf(); playT = setInterval(stepf, 2200);
+});
+showDetail("v4_rl");
+
+/* phases */
+document.getElementById("phases").innerHTML = phases.map(p => `<div class="card"><div class="eyebrow">${esc(p.period)}</div><h4>${esc(p.title)}</h4><p>${esc(p.summary)}</p></div>`).join("");
+
+/* timeline */
+(function () {
+  const s = document.getElementById("timeline"), T = H.metrics_timeline, W = 900, Ht = 330, l = 60, r = 20, t = 20, b = 70;
+  const x = i => l + i * (W - l - r) / (T.length - 1), y = v => t + (1 - v / 1600) * (Ht - t - b);
+  [0, 400, 800, 1200, 1600].forEach(v => { el("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: "var(--grid)"}, s); const tx = el("text", {x: l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)"}, s); tx.textContent = v; });
+  [[1000, "1 TCUPS"], [1500, "1.5 TCUPS target"]].forEach(([v, n]) => { el("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v === 1500 ? "var(--bad)" : "var(--muted)", "stroke-dasharray": "5 4"}, s); const tx = el("text", {x: W - r, y: y(v) - 5, "text-anchor": "end", "font-size": 11, fill: "var(--muted)"}, s); tx.textContent = n; });
+  const kept = T.map((p, i) => ({...p, i, ok: !/dropped/.test(p.label)}));
+  let d = ""; let first = true; let lastBest = 0;
+  kept.forEach(p => { if (!p.ok) return; lastBest = Math.max(lastBest, p.gcups); d += (first ? "M" : "L") + x(p.i) + "," + y(lastBest) + " "; first = false; });
+  const pth = el("path", {d, fill: "none", stroke: "var(--accent)", "stroke-width": 2.2}, s);
+  const len = pth.getTotalLength ? pth.getTotalLength() : 1000; pth.style.strokeDasharray = len; pth.style.strokeDashoffset = len; pth.style.transition = "stroke-dashoffset 2.2s ease";
+  requestAnimationFrame(() => requestAnimationFrame(() => pth.style.strokeDashoffset = 0));
+  kept.forEach(p => {
+    const c = el("circle", {cx: x(p.i), cy: y(p.gcups), r: 5.5, fill: p.ok ? "var(--accent)" : "var(--warn)", stroke: "var(--panel)", "stroke-width": 1.5}, s);
+    const tt = el("title", {}, c); tt.textContent = `${p.date} ${p.label}: ${p.gcups} GCUPS`;
+    const tx = el("text", {x: x(p.i), y: Ht - b + 16, "font-size": 10, fill: "var(--muted)", "text-anchor": "end", transform: `rotate(-35 ${x(p.i)} ${Ht - b + 16})`}, s); tx.textContent = p.id;
+    const v = el("text", {x: x(p.i), y: y(p.gcups) - 9, "font-size": 10.5, "text-anchor": "middle", fill: "var(--ink)"}, s); v.textContent = Math.round(p.gcups);
+  });
+})();
+
+/* catalogue */
+(function () {
+  const tb = document.querySelector("#cat tbody"), ph = Object.fromEntries(phases.map((p, i) => [p.id, i]));
+  tb.innerHTML = exps.map(e => `<tr data-s="${esc((e.id + " " + e.design + " " + e.change + " " + e.learned + " " + (e.difficulty || "")).toLowerCase())}">
+    <td class="mono"><a href="#journey" data-id="${esc(e.id)}">${esc(e.id)}</a></td><td class="mono">${esc(e.phase)}</td><td><span class="chip o-${e.outcome}">${esc(e.outcome)}</span></td>
+    <td>${esc(e.change)}</td><td>${esc(e.learned)}</td><td class="num">${e.metrics && e.metrics.mhz ? esc(e.metrics.mhz) + (e.metrics.clock_kind ? "<br><span style='color:var(--muted)'>" + esc(e.metrics.clock_kind) + "</span>" : "") : "–"}</td>
+    <td class="num">${e.metrics && e.metrics.gcups ? fmt(e.metrics.gcups) : "–"}</td></tr>`).join("");
+  tb.addEventListener("click", ev => { const a = ev.target.closest("a[data-id]"); if (a) showDetail(a.dataset.id); });
+  const q = document.getElementById("q"), qc = document.getElementById("qcount");
+  const f = () => { const v = q.value.trim().toLowerCase(); let n = 0; tb.querySelectorAll("tr").forEach(r => { const ok = !v || r.dataset.s.includes(v); r.hidden = !ok; n += ok; }); qc.textContent = `${n} of ${exps.length}`; };
+  q.addEventListener("input", f); f();
+})();
+
+/* facts */
+document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>${esc(f)}</li>`).join("");
+
+/* area bars + util */
+(function () {
+  const A = [["KPN (4 engines)", 78607], ["AxiW", 1843], ["Gather", 1583], ["LoaderR", 1058], ["LoaderQ", 149], ["m_axi + control", 91907 - 78607 - 1843 - 1583 - 1058 - 149]];
+  const mx = A[0][1];
+  document.getElementById("areabars").innerHTML = A.map(([n, v]) => `<div class="bar"><span>${n}</span><div class="t"><i style="width:${(100 * v / mx).toFixed(1)}%"></i></div><span class="v">${v.toLocaleString()}</span></div>`).join("") +
+    `<p class="cap">One engine ≈ 19.7k LUT inside KPN; with its share of loaders, Gather, AxiW and m_axi it is ≈ 23k.</p>`;
+  const U = [["CLB LUT", 511680, 871680], ["CLB FF", 787699, 1743360], ["RAMB36 (incl. 18/2)", 951.5, 1344], ["URAM", 76, 640], ["DSP48E2", 2052, 5952]];
+  document.getElementById("utiltab").innerHTML = U.map(([n, u, d]) => `<tr><td>${n}</td><td class="num">${u.toLocaleString()}</td><td class="num">${d.toLocaleString()}</td><td class="num">${(100 * u / d).toFixed(1)}</td></tr>`).join("");
+})();
+
+/* architecture animation */
+(function () {
+  const s = document.getElementById("arch");
+  const blk = (x, y, w, h, label, info, sub) => {
+    const g = el("g", {tabindex: 0}, s);
+    el("rect", {x, y, width: w, height: h, rx: 6, fill: "var(--panel2)", stroke: "var(--rule)"}, g);
+    const t = el("text", {x: x + w / 2, y: y + h / 2 + (sub ? -2 : 4), "text-anchor": "middle", "font-size": 13, "font-weight": 600, fill: "var(--ink)"}, g); t.textContent = label;
+    if (sub) { const t2 = el("text", {x: x + w / 2, y: y + h / 2 + 14, "text-anchor": "middle", "font-size": 10.5, fill: "var(--muted)"}, g); t2.textContent = sub; }
+    const show = () => { document.getElementById("archinfo").textContent = info; g.querySelector("rect").setAttribute("stroke", "var(--accent)"); };
+    const hide = () => g.querySelector("rect").setAttribute("stroke", "var(--rule)");
+    g.addEventListener("mouseenter", show); g.addEventListener("focus", show); g.addEventListener("mouseleave", hide); g.addEventListener("blur", hide);
+    return {x, y, w, h};
+  };
+  el("rect", {x: 150, y: 20, width: 700, height: 430, rx: 10, fill: "none", stroke: "var(--accent)", "stroke-dasharray": "6 5"}, s);
+  const tl = el("text", {x: 162, y: 40, "font-size": 12, fill: "var(--accent)", "font-weight": 600}, s); tl.textContent = "Compute unit (one of 4) · seq_align_multiple_static · DATAFLOW";
+  const hbmI = blk(10, 150, 110, 170, "HBM", "HBM channels of this CU: gmem0 queries, gmem3 references, gmem1 lengths + penalties, gmem2 path output. 512-bit beats (FAST_IO). Each CU on its own 3 channels; sharing them (compact map) cost 36 %.", "3 channels / CU");
+  const hbmO = blk(880, 150, 110, 170, "HBM", "Output: tb_streams (packed 3-bit path codes, FAST_TBOUT=3), tb_is / tb_js (max cell, drop flag in bit 15).", "gmem2 out");
+  const lq = blk(170, 70, 130, 56, "LoaderQ", "LoaderQ: 149 LUT. Bursts the queries into the engines' query staging (registered shift, v4_qr). Gets Lq via LoaderR -> lqs.", "queries");
+  const lr = blk(170, 340, 130, 56, "LoaderR", "LoaderR: 1,058 LUT. References + lengths + penalties; issues one per-call command to each free-running fill (credit for the batch).", "refs, lengths");
+  const eng = [];
+  for (let b = 0; b < 4; b++) {
+    const y = 62 + b * 95;
+    eng.push(blk(340, y, 170, 80, `Fill ${b}`, `FillTask ${b}: hls::task, endless II=1 loop. 256 PEs (one per query base), 2-way C-slow, DSP48 column-carry max (128 DSP). Pointers 3 b/cell deskewed per 32-row group into the store. ~19.7k LUT, 32k FF.`, "256 PEs · C-slow ×2"));
+    blk(525, y + 4, 92, 72, "Store", "Pointer store: 2 sets (double buffer) × 8 banks (32 rows) × 4 slots × 256 columns of 96-bit words = 48 RAMB36 per engine.", "48 RAMB36");
+    blk(632, y + 4, 92, 33, "Walk a", "WalkTask stream 0: starts at the max cell, walks MM/INS/DEL (+ pending PI/PD) to row 0 or column 0; credit-based words FIFO (8 credits).");
+    blk(632, y + 43, 92, 33, "Walk b", "WalkTask stream 1 (the second C-slow stream). Both walkers share the fill's BRAM read port.");
+  }
+  const ga = blk(742, 120, 92, 110, "Gather", "Gather: 1,583 LUT. Collects 4-bit codes from the 8 walkers in pair order, packs 16 per 64-bit word, 512-bit beats.", "pair order");
+  const ax = blk(742, 260, 92, 110, "AxiW", "AxiW: 1,843 LUT. Writes beats + (i, j) of each pair to HBM over gmem2.", "writer");
+  const wires = [];
+  const wire = (x1, y1, x2, y2) => { const d = `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`; el("path", {d, fill: "none", stroke: "var(--rule)", "stroke-width": 1.6}, s); wires.push(d); };
+  wire(120, 200, 170, 98); wire(120, 270, 170, 368);
+  eng.forEach(e => { wire(300, 98, 340, e.y + 25); wire(300, 368, 340, e.y + 55); wire(724, e.y + 40, 742, 175); });
+  wire(834, 175, 834, 260); wire(834, 315, 880, 260);
+  const pk = wires.map((d, i) => { const p = el("path", {d, fill: "none", stroke: "none"}, s); const c = el("circle", {r: 4, class: "pkt"}, s); return {p, c, off: i * 0.13}; });
+  let run = true, t0 = performance.now();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tick = now => {
+    if (run && !reduce) { const t = (now - t0) / 2600; pk.forEach(k => { const L = k.p.getTotalLength(); const f = (t + k.off) % 1; const pt = k.p.getPointAtLength(f * L); k.c.setAttribute("cx", pt.x); k.c.setAttribute("cy", pt.y); }); }
+    requestAnimationFrame(tick);
+  };
+  if (reduce) pk.forEach(k => { const pt = k.p.getPointAtLength(k.p.getTotalLength() / 2); k.c.setAttribute("cx", pt.x); k.c.setAttribute("cy", pt.y); });
+  requestAnimationFrame(tick);
+  document.getElementById("archplay").addEventListener("click", ev => { run = !run; ev.target.textContent = run ? "Pause flow" : "Resume flow"; });
+})();
+
+/* ---------- systolic SWG simulation ---------- */
+(function () {
+  const NEG = -1e9;
+  let st = null, timer = null;
+  const $ = id => document.getElementById(id);
+  // Port of tools/swg_ref.py swg_core (oracle semantics): row 0 has H 0, I 0, D -inf; column 0 has H 0, I -inf, D 0;
+  // a gap extends on ties; H source on ties: LEFT, then UP, then DIAG (also after the clamp to 0); max cell = first
+  // strictly greater in row order; the walker starts at the max cell and stops at row 1 or column 1 (1-based).
+  function compute(q, r, sm, sx, so, se) {
+    const n = q.length, m = r.length, oe = so + se;
+    const Hm = [], I = [], D = [], P = [];
+    for (let i = 0; i <= n; i++) { Hm.push(Array(m + 1).fill(0)); I.push(Array(m + 1).fill(i === 0 ? 0 : NEG)); D.push(Array(m + 1).fill(i === 0 ? NEG : 0)); P.push(Array(m + 1).fill(null)); }
+    for (let j = 0; j <= m; j++) { I[0][j] = 0; D[0][j] = NEG; }
+    let bi = 1, bj = 1, bv = -Infinity;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+      const io = Hm[i][j - 1] + oe, ie = I[i][j - 1] + se, dO = Hm[i - 1][j] + oe, de = D[i - 1][j] + se;
+      const iv = io > ie ? io : ie, dv = dO > de ? dO : de, iext = !(io > ie), dext = !(dO > de);
+      const mm = Hm[i - 1][j - 1] + (q[i - 1] === r[j - 1] ? sm : sx);
+      let mx = Math.max(iv, dv, mm); mx = mx < 0 ? 0 : mx;
+      const src = mx === iv ? "LEFT" : mx === dv ? "UP" : "DIAG";
+      I[i][j] = iv; D[i][j] = dv; Hm[i][j] = mx;
+      const code3 = src === "DIAG" ? ((dext << 1) | iext) : src === "LEFT" ? 4 + (+dext) : 6 + (+iext);
+      P[i][j] = {src, iext, dext, code4: ((src === "LEFT" ? 1 : src === "DIAG" ? 2 : 3) | (iext << 2) | (dext << 3)), code3};
+      if (mx > bv) { bv = mx; bi = i; bj = j; }
+    }
+    // walker (oracle nav codes: 2 diag, 1 left, 3 up, 4 state change without a move, 0 end)
+    const path = [], nav = []; let i = bi, j = bj;
+    const d0 = P[i][j].src; let state = d0 === "DIAG" ? "MM" : d0 === "UP" ? "DEL" : "INS";
+    for (;;) {
+      const p = P[i][j]; let nv;
+      if (state === "MM") { if (p.src === "DIAG") nv = 2; else if (p.src === "UP") { state = "DEL"; nv = 4; } else { state = "INS"; nv = 4; } }
+      else if (state === "DEL") { nv = 3; if (!p.dext) state = "MM"; }
+      else { nv = 1; if (!p.iext) state = "MM"; }
+      nav.push(nv); if (nv !== 4) path.push([i, j, nv === 2 ? "M" : nv === 1 ? "I" : "D"]);
+      if (i <= 1 || j <= 1) { if (nv === 4) path.push([i, j, state[0]]); break; }
+      if (nv === 1) j--; else if (nv === 3) i--; else if (nv === 2) { i--; j--; }
+    }
+    nav.push(0);
+    return {Hm, I, D, P, bi, bj, bv, path, nav, n, m};
+  }
+  function build() {
+    clearInterval(timer); timer = null; $("srun").textContent = "Run";
+    const clean = s => s.toUpperCase().replace(/[^ACGT]/g, "");
+    const q = clean($("sq").value) || "GATTACA", r = clean($("sr").value) || "GCATTGCA";
+    const sm = +$("sm").value, sx = +$("sx").value, so = +$("so").value, se = +$("se").value;
+    const A = compute(q, r, sm, sx, so, se);
+    const B = $("scs").checked ? compute(r.slice(0, q.length), q, sm, sx, so, se) : null; // second pair: a different stream
+    st = {q, r, A, B, t: -1, phase: "fill", tbStep: 0, cs: !!B};
+    const tbl = $("mat"); let h = "<tr><th></th>" + [...r].map((c, j) => `<th title="column ${j + 1}">${c}</th>`).join("") + "</tr>";
+    for (let i = 1; i <= q.length; i++) { h += `<tr><th title="PE ${i - 1}">${q[i - 1]}</th>`; for (let j = 1; j <= r.length; j++) h += `<td class="c" id="c${i}_${j}"></td>`; h += "</tr>"; }
+    tbl.innerHTML = h;
+    $("pes").innerHTML = [...q].map((c, i) => `<div class="pe" id="pe${i}" title="PE ${i}: query base ${c}">${i}</div>`).join("");
+    tbl.onmouseover = ev => { const td = ev.target.closest("td"); if (!td) return; const [i, j] = td.id.slice(1).split("_").map(Number); const k = st.A; if (!td.classList.contains("done") && !td.classList.contains("front") && !td.classList.contains("path")) return;
+      const p = k.P[i][j]; $("sread").textContent = `cell (${i}, ${j})  ${st.q[i - 1]} vs ${st.r[j - 1]}\nH ${k.Hm[i][j]}   I ${k.I[i][j] < -1e8 ? "-inf" : k.I[i][j]}   D ${k.D[i][j] < -1e8 ? "-inf" : k.D[i][j]}\nH source ${p.src}, I-extend ${+p.iext}, D-extend ${+p.dext}\n4-bit pointer ${p.code4.toString(2).padStart(4, "0")}  ->  3-bit code ${p.code3.toString(2).padStart(3, "0")}\n(DIAG keeps nD,nI; LEFT keeps nD; UP keeps nI)`; };
+    readout();
+  }
+  function readout() {
+    const k = st.A, cyc = st.cs ? Math.floor((st.t + 1) / 2) : st.t + 1;
+    const fillC = k.n + k.m - 1;
+    $("sread").textContent = st.phase === "fill"
+      ? `clock ${Math.max(0, st.t + 1)}${st.cs ? " (C-slow: pair A on even, pair B on odd clocks)" : ""}\nwavefront: anti-diagonal ${Math.max(0, cyc)} of ${fillC}\nPEs busy this clock: ${document.querySelectorAll(".pe.on,.pe.on2").length} of ${k.n}\nfill needs Lq + Lr - 1 = ${fillC} cycles per pair;\nin hardware pairs run back to back, so the\npipeline stays ~97 % busy (fill efficiency 0.967).`
+      : `fill done. max H = ${k.bv} at (${k.bi}, ${k.bj})\nwalker: ${st.tbStep} of ${k.path.length} steps\ncodes ${k.nav.join("")} (oracle stream)\nsteps ${k.path.slice(0, st.tbStep).map(p => p[2]).join("")}\ncells in the zero region (H = 0) are still walked:\nthe hardware path ends only at row 0 or column 0.`;
+  }
+  function step() {
+    const k = st.A;
+    if (st.phase === "fill") {
+      st.t++;
+      const inA = !st.cs || st.t % 2 === 0, d = st.cs ? Math.floor(st.t / 2) : st.t;
+      document.querySelectorAll("#mat td.front").forEach(td => { td.classList.remove("front"); td.classList.add("done"); });
+      document.querySelectorAll(".pe").forEach(p => p.classList.remove("on", "on2"));
+      for (let i = 1; i <= k.n; i++) { const j = d - (i - 1) + 1; if (j >= 1 && j <= k.m) {
+        if (inA) { const td = document.getElementById(`c${i}_${j}`); td.classList.remove("c"); td.classList.add("front"); td.textContent = k.Hm[i][j]; if (!k.Hm[i][j]) td.classList.add("zero"); document.getElementById("pe" + (i - 1)).classList.add("on"); }
+        else if (j <= (st.B ? st.B.m : 0)) document.getElementById("pe" + (i - 1)).classList.add("on2");
+      } }
+      const lastD = k.n + k.m - 2;
+      if ((st.cs ? Math.floor(st.t / 2) : st.t) > lastD && (!st.cs || st.t % 2 === 1)) {
+        document.querySelectorAll("#mat td.front").forEach(td => { td.classList.remove("front"); td.classList.add("done"); });
+        document.querySelectorAll(".pe").forEach(p => p.classList.remove("on", "on2"));
+        st.phase = "tb"; if (k.bv >= 0) document.getElementById(`c${k.bi}_${k.bj}`).classList.add("max");
+      }
+    } else if (st.tbStep < k.path.length) {
+      const [i, j] = k.path[st.tbStep]; const td = document.getElementById(`c${i}_${j}`); td.classList.add("path"); if (!k.Hm[i][j]) td.classList.add("zr"); st.tbStep++;
+    } else { clearInterval(timer); timer = null; $("srun").textContent = "Run"; }
+    readout();
+  }
+  $("srun").addEventListener("click", () => { if (timer) { clearInterval(timer); timer = null; $("srun").textContent = "Run"; return; } if (st.phase === "tb" && st.tbStep >= st.A.path.length) build(); $("srun").textContent = "Pause"; timer = setInterval(step, 640 - +$("sspd").value); });
+  $("sstep").addEventListener("click", () => step());
+  $("sreset").addEventListener("click", build);
+  ["sq", "sr", "sm", "sx", "so", "se", "scs"].forEach(id => $(id).addEventListener("change", build));
+  build();
+  // complete at rest: show the finished fill and path on load
+  while (st.phase === "fill") step(); while (st.tbStep < st.A.path.length) step(); readout();
+})();
+
+/* ---------- power / throughput explorer ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+  const meas = {rl: [[200, 54.2], [230, 57.8], [250, 60.5]], qx: [[200, 51.4], [230, 57.6], [250, 62.2]], rlb: [[250, 57.8]], full: [[275, 58.9], [293.5, 55.7]], sus: [[293, 65.1]]};
+  function upd() {
+    const E = +$("pe").value, F = +$("pc").value, pj = +$("pj").value, idle = +$("pi").value, ports = +$("pp").value;
+    $("pev").textContent = E; $("pcv").textContent = F; $("pjv").textContent = pj; $("piv").textContent = idle;
+    const g = E * 256 * F * 0.967 / 1000;                    // GCUPS
+    const p = idle + g * 1e9 * pj * 1e-12;                     // W, before the temperature rise
+    const leak = Math.max(0, (p - 50) * 0.35 * 0.6);           // hotter die: ~0.35 W/C, ~0.6 C per W above 50 W (rough)
+    const P = p + leak;
+    const lut = (E * 23.0 + 111.3 + 24.0) / 871.7 * 100;      // engines + shell + HBM switch
+    const bram = (E * 48 + Math.ceil(E / 4) * 16 + 177) / 1344 * 100;
+    const nCU = Math.ceil(E / 4), hp = nCU * ports;
+    const set = (id, v, max, txt) => { $(id).style.width = Math.min(100, 100 * v / max) + "%"; $(id + "v").textContent = txt; };
+    set("mg", g, 2250, Math.round(g) + " G"); set("mp", P, 80, P.toFixed(1) + " W"); set("ml", lut, 100, lut.toFixed(0) + " %"); set("mb", bram, 100, bram.toFixed(0) + " %"); set("mh", hp, 32, hp + " / 32");
+    const fails = [];
+    if (P > 66) fails.push("over the 66 W guard"); if (lut > 85) fails.push("LUT past the placement limit"); if (bram > 90) fails.push("BRAM past the placement limit"); if (hp > 32) fails.push("more HBM ports than the switch has");
+    if (F > 300 && E >= 16) fails.push("clock above anything a 16+ engine build has closed (300 MHz)");
+    $("pverd").innerHTML = (g >= 1500 ? "Reaches 1.5 TCUPS" : `${(g / 1000).toFixed(2)} TCUPS`) + (fails.length ? ` · <span style="color:var(--bad)">${fails.join("; ")}</span>` : ` · <span style="color:var(--good)">within every measured limit</span>`);
+    drawChart(E, pj, idle);
+  }
+  function drawChart(E, pj, idle) {
+    const s = $("pchart"); s.innerHTML = ""; const W = 440, Hh = 300, l = 44, r = 12, t = 12, b = 36;
+    const x = v => l + (v - 180) / (320 - 180) * (W - l - r), y = v => t + (1 - (v - 40) / (75 - 40)) * (Hh - t - b);
+    el("rect", {x: l, y: t, width: W - l - r, height: y(66) - t, fill: "var(--bad)", opacity: .08}, s);
+    [40, 50, 60, 66, 70].forEach(v => { el("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v === 66 ? "var(--bad)" : "var(--grid)", "stroke-dasharray": v === 66 ? "4 3" : ""}, s); const tx = el("text", {x: l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v; });
+    [200, 250, 300].forEach(v => { const tx = el("text", {x: x(v), y: Hh - 14, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v + " MHz"; });
+    let d = ""; for (let f = 180; f <= 320; f += 5) { const g = E * 256 * f * 0.967 / 1000, p = idle + g * pj / 1000, P = p + Math.max(0, (p - 50) * 0.21); d += (f === 180 ? "M" : "L") + x(f) + "," + y(P) + " "; }
+    el("path", {d, fill: "none", stroke: "var(--accent)", "stroke-width": 2}, s);
+    const dot = (pts, c, lab) => pts.forEach(([f, w]) => { const ci = el("circle", {cx: x(f), cy: y(w), r: 4.5, fill: c}, s); const tt = el("title", {}, ci); tt.textContent = `${lab}: ${f} MHz, ${w} W`; });
+    dot(meas.qx, "var(--muted)", "v4_qx sweep"); dot(meas.rl, "var(--hot)", "v4_rl sweep (card hot from a previous design)"); dot(meas.rlb, "var(--accent)", "v4_rl baseline M8a"); dot(meas.full, "var(--good)", "v4_rl peak, full runs with host gaps"); dot(meas.sus, "var(--bad)", "v4_rl sustained back-to-back, M9");
+    const lg = [["qx sweep", "var(--muted)"], ["rl sweep", "var(--hot)"], ["rl M8a", "var(--accent)"], ["rl gapped", "var(--good)"], ["rl sustained", "var(--bad)"]];
+    lg.forEach(([n, c], i) => { el("circle", {cx: l + 10 + i * 78, cy: t + 10, r: 4, fill: c}, s); const tx = el("text", {x: l + 17 + i * 78, y: t + 14, "font-size": 10, fill: "var(--ink)"}, s); tx.textContent = n; });
+  }
+  ["pe", "pc", "pj", "pi", "pp"].forEach(id => $(id).addEventListener("input", upd)); upd();
+  const bars = (id, rows, unit) => { const mx = Math.max(...rows.map(r => r[1])); $(id).innerHTML = rows.map(([n, v]) => `<div class="bar"><span>${n}</span><div class="t"><i style="width:${(100 * v / mx).toFixed(1)}%"></i></div><span class="v">${v} ${unit}</span></div>`).join(""); };
+  bars("pwr1", [["4 kernels (CUs)", 23.5], ["HBM switch (hmss)", 9.4], ["Shell (blp)", 8.4], ["Static", 3.3]], "W");
+  bars("pwr2", [["Signals", 10.1], ["LUT logic", 5.8], ["Clocks", 5.6], ["HBM", 6.7], ["GTY", 4.4], ["DSP (max tracker)", 3.0], ["BRAM", 2.8]], "W");
+})();
+
+/* ---------- layout ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+  if (!L || !L.grid) { $("lflags").innerHTML = "<p>Layout data missing.</p>"; return; }
+  const cv = $("lc"), ctx = cv.getContext("2d");
+  const GW = L.grid.w, GH = L.grid.h;
+  const sc = Math.max(3, Math.floor(Math.min(900, Math.max(320, cv.parentElement.clientWidth - 4)) / GW));
+  cv.width = GW * sc; cv.height = GH * sc;
+  const pal = ["#0d7a86", "#c2571a", "#6b5bb5", "#2f7d4b", "#b7831c", "#b4373d", "#3a6ea5", "#8a5a2b"];
+  const cuColor = cu => pal[(cu - 1) % pal.length];
+  const Y = by => (GH - 1 - by) * sc; // device y up
+  function draw() {
+    const view = $("lv").value; ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = css("--panel2"); ctx.fillRect(0, 0, cv.width, cv.height);
+    // capacity background
+    L.cap.forEach(([bx, by, sl, rb, ds, ur, hb]) => { ctx.fillStyle = hb ? css("--rule") : css("--panel"); if (sl || rb || ds || ur || hb) ctx.fillRect(bx * sc, Y(by), sc, sc); });
+    const legend = [];
+    if (view === "owner") {
+      L.owner.forEach(([bx, by, g, frac]) => { const c = g.startsWith("cu") ? cuColor(+g.slice(2)) : g === "hmss" ? css("--muted") : g === "shell" ? css("--ink") : css("--rule"); ctx.globalAlpha = 0.25 + 0.75 * frac; ctx.fillStyle = c; ctx.fillRect(bx * sc, Y(by), sc, sc); });
+      ctx.globalAlpha = 1; L.cus.forEach(cu => legend.push([`CU ${cu}`, cuColor(cu)])); legend.push(["HBM switch", css("--muted")], ["shell", css("--ink")]);
+    } else if (view === "engine") {
+      const keys = L.engines.map(e => e.g);
+      L.engbins.forEach(([bx, by, k, frac]) => { const g = keys[k], cu = +g.match(/cu(\d+)/)[1], e = +(g.match(/FillTask_(\d+)/) || [0, 0])[1]; ctx.globalAlpha = 0.3 + 0.7 * frac; ctx.fillStyle = cuColor(cu); ctx.fillRect(bx * sc, Y(by), sc, sc); ctx.globalAlpha = 1; if (e % 2) { ctx.fillStyle = css("--panel"); ctx.fillRect(bx * sc + sc / 3, Y(by) + sc / 3, sc / 3, sc / 3); } });
+      L.cus.forEach(cu => legend.push([`CU ${cu} fills (dot = odd engine)`, cuColor(cu)]));
+    } else if (view === "density") {
+      L.density.forEach(([bx, by, d]) => { const c = d > 0.9 ? css("--bad") : d > 0.75 ? css("--hot") : d > 0.5 ? css("--warn") : css("--accent"); ctx.globalAlpha = Math.min(1, 0.2 + d); ctx.fillStyle = c; ctx.fillRect(bx * sc, Y(by), sc, sc); });
+      ctx.globalAlpha = 1; legend.push(["< 50 % LUT", css("--accent")], ["50–75 %", css("--warn")], ["75–90 %", css("--hot")], ["> 90 %", css("--bad")]);
+    } else {
+      L.hard.forEach(([bx, by, rb, ds, ur]) => { if (rb) { ctx.fillStyle = css("--accent"); ctx.fillRect(bx * sc, Y(by), sc / 3, sc); } if (ds) { ctx.fillStyle = css("--hot"); ctx.fillRect(bx * sc + sc / 3, Y(by), sc / 3, sc); } if (ur) { ctx.fillStyle = css("--pend"); ctx.fillRect(bx * sc + 2 * sc / 3, Y(by), sc / 3, sc); } });
+      legend.push(["RAMB36/18 used", css("--accent")], ["DSP48E2 used", css("--hot")], ["URAM used", css("--pend")]);
+    }
+    // clock regions + SLR line
+    ctx.strokeStyle = css("--muted"); ctx.lineWidth = 0.6; ctx.globalAlpha = 0.6;
+    L.cr.forEach(c => { ctx.strokeRect(c.bx0 * sc, Y(c.by1), (c.bx1 - c.bx0 + 1) * sc, (c.by1 - c.by0 + 1) * sc); });
+    ctx.globalAlpha = 1; ctx.fillStyle = css("--muted"); ctx.font = `${Math.max(9, sc * 2)}px IBM Plex Mono, monospace`;
+    L.cr.forEach(c => ctx.fillText(c.cr, c.bx0 * sc + 2, Y(c.by1) + Math.max(9, sc * 2)));
+    if (L.slrY != null) { ctx.strokeStyle = css("--bad"); ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(0, Y(L.slrY) + sc); ctx.lineTo(cv.width, Y(L.slrY) + sc); ctx.stroke(); ctx.setLineDash([]); legend.push(["SLR boundary", css("--bad")]); }
+    if ($("lb").checked) { L.engines.forEach(e => { const cu = +e.g.match(/cu(\d+)/)[1]; ctx.strokeStyle = cuColor(cu); ctx.lineWidth = 2; ctx.strokeRect(e.x0 / L.bin * sc, Y(e.y1 / L.bin), (e.x1 - e.x0) / L.bin * sc, (e.y1 - e.y0) / L.bin * sc); }); }
+    if ($("lp").checked) { L.paths.slice(0, 60).forEach(p => { ctx.strokeStyle = css("--bad"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.sx / L.bin * sc, Y(p.sy / L.bin) + sc / 2); ctx.lineTo(p.ex / L.bin * sc, Y(p.ey / L.bin) + sc / 2); ctx.stroke(); ctx.fillStyle = css("--bad"); ctx.beginPath(); ctx.arc(p.ex / L.bin * sc, Y(p.ey / L.bin) + sc / 2, 2.5, 0, 7); ctx.fill(); }); legend.push(["worst 60 setup paths (start → dot)", css("--bad")]); }
+    $("llegend").innerHTML = legend.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("");
+  }
+  const hov = {}; L.hover.forEach(h => hov[h[0] + "," + h[1]] = h[2]);
+  cv.addEventListener("mousemove", ev => { const r = cv.getBoundingClientRect(); const bx = Math.floor((ev.clientX - r.left) * cv.width / r.width / sc), by = GH - 1 - Math.floor((ev.clientY - r.top) * cv.height / r.height / sc); const h = hov[bx + "," + by]; $("lhov").textContent = `bin (${bx}, ${by}) · RPM x ${bx * L.bin}–${bx * L.bin + L.bin - 1}, y ${by * L.bin}–${by * L.bin + L.bin - 1}\n` + (h || "no placed kernel or shell cells"); });
+  ["lv", "lp", "lb"].forEach(id => $(id).addEventListener("change", draw)); draw();
+  $("lflags").innerHTML = L.flags.map(f => `<div class="flag"><span class="sev ${f.sev}">${f.sev}</span><div><b>${esc(f.title)}</b><br>${esc(f.detail)}</div></div>`).join("");
+  document.querySelector("#engtab tbody").innerHTML = L.engines.map(e => `<tr><td class="mono">${esc(e.g)}</td><td class="num">${e.cells.toLocaleString()}</td><td class="num">${e.x1 - e.x0} × ${e.y1 - e.y0}</td><td class="num">${e.ncr}</td><td class="mono" style="font-size:11px">${esc(e.crs)}</td><td>${esc(e.slr)}</td></tr>`).join("");
+  document.querySelector("#pathtab tbody").innerHTML = L.paths.slice(0, 25).map(p => `<tr><td class="num">${p.slack.toFixed(3)}</td><td class="num">${p.delay.toFixed(3)}</td><td class="num">${p.levels}</td><td class="num">${p.fo}</td><td class="num">${p.span}</td><td class="mono" style="font-size:11px">${esc(p.sg)}</td><td class="mono" style="font-size:11px">${esc(p.eg)}</td></tr>`).join("");
+})();
+
+
+/* ---------- efficiency comparison ---------- */
+(function () {
+  const R = [
+    {n: "swg_v4_rl (this work)", hw: "Alveo U50, 16 nm, 1 card", w: "DNA local affine SWG + 3-bit pointers + full traceback", g: 1098.6, p: "65.1 (measured)", e: 16.9, b: "this", basis: "board power, sustained, card sensors"},
+    {n: "swg_v4_rl, above idle", hw: "Alveo U50", w: "same", g: 1098.6, p: "36.9 (65.1 − 28.2 idle)", e: 29.8, b: "this", basis: "dynamic power only"},
+    {n: "CUDASW++4.0 best", hw: "GPU (paper)", w: "protein SW affine, score-only DB scan", g: null, p: "–", e: 15.7, b: "pub", basis: "paper's own figure"},
+    {n: "CUDASW++4.0", hw: "H100 PCIe", w: "protein SW affine, score-only", g: 5710, p: "350 TDP", e: 16.3, b: "tdp", basis: "peak TCUPS ÷ TDP; PCIe vs SXM not confirmed"},
+    {n: "CUDASW++4.0", hw: "L40S", w: "protein SW affine, score-only", g: 5010, p: "350 TDP", e: 14.3, b: "tdp", basis: "peak TCUPS ÷ TDP"},
+    {n: "CUDASW++4.0", hw: "H100 SXM", w: "protein SW affine, score-only", g: 5710, p: "700 TDP", e: 8.2, b: "tdp", basis: "peak TCUPS ÷ TDP; PCIe vs SXM not confirmed"},
+    {n: "CUDASW++4.0", hw: "A100", w: "protein SW affine, score-only", g: 1940, p: "250–400 TDP", e: 6.4, b: "tdp", basis: "peak ÷ TDP (4.9–7.8)"},
+    {n: "MMseqs2-GPU prefilter", hw: "1× L40S", w: "protein gapless (no gaps, no traceback)", g: 13500, p: "350 TDP", e: 38.6, b: "gap", basis: "peak ÷ TDP; 11.3 TCUPS on real sequences = 32.3"},
+    {n: "MMseqs2-GPU prefilter", hw: "8× L40S", w: "protein gapless", g: 102000, p: "2,800 TDP (GPUs only)", e: 36.4, b: "gap", basis: "peak ÷ TDP"},
+    {n: "U50 gapless filter (cited by MMseqs2)", hw: "Alveo U50", w: "protein gapless", g: 1700, p: "≤ 75 board limit", e: 22.7, b: "gap", basis: "lower bound: TCUPS ÷ 75 W slot limit"},
+  ];
+  const C = {this: "var(--accent)", pub: "var(--hot)", tdp: "var(--muted)", gap: "var(--pend)"};
+  const mx = Math.max(...R.map(r => r.e));
+  document.getElementById("effbars").innerHTML = R.map(r => `<div class="bar" style="grid-template-columns: 230px minmax(0,1fr) 60px"><span>${esc(r.n)} <span style="color:var(--muted)">· ${esc(r.hw)}</span></span><div class="t"><i style="width:${(100 * r.e / mx).toFixed(1)}%;background:${C[r.b]}"></i></div><span class="v">${r.e.toFixed(1)}</span></div>`).join("");
+  document.querySelector("#efftab tbody").innerHTML = R.map(r => `<tr><td>${esc(r.n)}</td><td>${esc(r.hw)}</td><td>${esc(r.w)}</td><td class="num">${r.g ? r.g.toLocaleString() : "–"}</td><td class="num">${esc(r.p)}</td><td class="num"><b>${r.e.toFixed(1)}</b></td><td style="font-size:12px;color:var(--muted)">${esc(r.basis)}</td></tr>`).join("");
+})();
+
+/* difficulties + improvements */
+document.getElementById("diffs").innerHTML = H.difficulties.map(d => `<div class="card"><h4>${esc(d.title)}</h4><p>${esc(d.detail)}</p><p class="res"><b>Resolution.</b> ${esc(d.resolution)}</p></div>`).join("");
+document.getElementById("improve").innerHTML = (H.improvements || []).map((m, i) => `<div class="card" style="margin:10px 0"><div class="eyebrow">${i + 1} · ${esc(m.cost)} · expected ${esc(m.gain)}</div><h4>${esc(m.title)}</h4><p>${esc(m.detail)}</p><p class="res"><b>Risk.</b> ${esc(m.risk)}</p></div>`).join("");
+</script>
+</body>
+</html>
