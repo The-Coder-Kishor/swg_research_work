@@ -2244,7 +2244,7 @@
     "gcups_proj": null
    },
    "learned": "The device grid (sites, clock regions) came out in minutes; binning 1.47 M placed primitives in a Tcl loop was far slower than expected, so the per-module layout views are not in the report yet.",
-   "difficulty": "The per-cell Tcl loop ran for hours: the probe (146316) showed every read of a large global variable in Vivado Tcl costs a full copy (~190 ms on a 1.4 M list). Moving the work into a proc fixed it (146317)."
+   "difficulty": "The per-cell Tcl loop ran for hours: the probe (146316) showed every read of a large global variable in Vivado Tcl costs a full copy (~190 ms on a 1.4 M list). A proc did not help (146317); Tcl arrays, whose element reads do not copy the container, replaced the dicts (146318)."
   },
   {
    "id": "M7_mixed",

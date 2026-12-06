@@ -47,28 +47,27 @@ proc main {dcp out} {
     set sites [get_sites -filter {SITE_TYPE =~ SLICE* || SITE_TYPE =~ RAMB36* || SITE_TYPE =~ RAMB18* || SITE_TYPE == DSP48E2 || SITE_TYPE == URAM288 || SITE_TYPE =~ HBM*}]
     set st [get_property SITE_TYPE $sites]; set rx [get_property RPM_X $sites]; set ry [get_property RPM_Y $sites]
     set crs [get_property CLOCK_REGION $sites]
-    set cap [dict create]; set crbox [dict create]; set binslr [dict create]
-    set i 0
-    set sitepos [dict create]
+    # Tcl arrays, not dicts: reading a large dict/list value ($var) costs a copy in Vivado's Tcl (probe R1c),
+    # while an array element read touches only that element.
+    array set cap {}; array set crbox {}; array set binslr {}; array set pos {}
     foreach s $sites t $st x $rx y $ry c $crs {
-        dict set sitepos $s [list $x $y $c]
+        set pos($s) [list $x $y $c]
         set bx [expr {$x / $BIN}]; set by [expr {$y / $BIN}]
         switch -glob -- $t { SLICE* {set k SLICE} RAMB36* {set k RAMB36} DSP* {set k DSP} URAM* {set k URAM} HBM* {set k HBM} default {set k OTHER} }
-        dict incr cap "$bx,$by,$k"
-        if {[dict exists $crbox $c]} {
-            lassign [dict get $crbox $c] a b cc d
-            dict set crbox $c [list [expr {min($a,$x)}] [expr {min($b,$y)}] [expr {max($cc,$x)}] [expr {max($d,$y)}]]
-        } else { dict set crbox $c [list $x $y $x $y] }
-        if {![dict exists $binslr "$bx,$by"]} { dict set binslr "$bx,$by" $c }
-        incr i
+        if {[info exists cap($bx,$by,$k)]} { incr cap($bx,$by,$k) } else { set cap($bx,$by,$k) 1 }
+        if {[info exists crbox($c)]} {
+            lassign $crbox($c) a b cc d
+            set crbox($c) [list [expr {min($a,$x)}] [expr {min($b,$y)}] [expr {max($cc,$x)}] [expr {max($d,$y)}]]
+        } else { set crbox($c) [list $x $y $x $y] }
+        if {![info exists binslr($bx,$by)]} { set binslr($bx,$by) $c }
     }
     set f [open $out/sites.csv w]; puts $f "bx,by,kind,count,cr"
-    dict for {k v} $cap { lassign [split $k ,] bx by t; puts $f "$bx,$by,$t,$v,[dict get $binslr $bx,$by]" }
+    foreach k [array names cap] { lassign [split $k ,] bx by t; puts $f "$bx,$by,$t,$cap($k),$binslr($bx,$by)" }
     close $f
     set f [open $out/cr.csv w]; puts $f "cr,x0,y0,x1,y1,slr"
-    dict for {c b} $crbox {
+    foreach c [array names crbox] {
         set sl [get_property SLR_INDEX [get_slrs -of [get_clock_regions $c]]]
-        puts $f "$c,[join $b ,],$sl"
+        puts $f "$c,[join $crbox($c) ,],$sl"
     }
     close $f
 
@@ -77,33 +76,34 @@ proc main {dcp out} {
     set cells [get_cells -hier -filter {IS_PRIMITIVE && STATUS != UNPLACED && PRIMITIVE_LEVEL != INTERNAL}]
     set nm [get_property NAME $cells]; set rf [get_property REF_NAME $cells]
     set loc [get_property LOC $cells]
-    set rpm $sitepos
     prog "cells: [llength $cells] primitives, binning"
-    set cnt [dict create]; set gb [dict create]; set gcr [dict create]
-    set gcache [dict create]
+    array set cnt {}; array set gb {}; array set gcr {}; array set gcache {}
     set ii 0
     foreach n $nm r $rf l $loc {
         if {[incr ii] % 200000 == 0} { prog "binned $ii" }
-        if {$l eq "" || ![dict exists $rpm $l]} continue
-        # hierarchy prefix (drop leaf) for the cache
+        if {$l eq "" || ![info exists pos($l)]} continue
         set p [file dirname $n]
-        if {[dict exists $gcache $p]} { set g [dict get $gcache $p] } else { set g [group_of $n]; dict set gcache $p $g }
-        lassign [dict get $rpm $l] x y c
+        if {[info exists gcache($p)]} { set g $gcache($p) } else { set g [group_of $n]; set gcache($p) $g }
+        lassign $pos($l) x y c
         set k [kind_of $r]
-        dict incr cnt "$g,$k,[expr {$x/$BIN}],[expr {$y/$BIN}]"
-        if {[dict exists $gb $g]} {
-            lassign [dict get $gb $g] n0 sx sy a b cc d
-            dict set gb $g [list [incr n0] [expr {$sx+$x}] [expr {$sy+$y}] [expr {min($a,$x)}] [expr {min($b,$y)}] [expr {max($cc,$x)}] [expr {max($d,$y)}]]
-        } else { dict set gb $g [list 1 $x $y $x $y $x $y] }
-        dict set gcr $g $c 1
+        set key "$g,$k,[expr {$x/$BIN}],[expr {$y/$BIN}]"
+        if {[info exists cnt($key)]} { incr cnt($key) } else { set cnt($key) 1 }
+        if {[info exists gb($g)]} {
+            lassign $gb($g) n0 sx sy a b cc d
+            set gb($g) [list [incr n0] [expr {$sx+$x}] [expr {$sy+$y}] [expr {min($a,$x)}] [expr {min($b,$y)}] [expr {max($cc,$x)}] [expr {max($d,$y)}]]
+        } else { set gb($g) [list 1 $x $y $x $y $x $y] }
+        set gcr($g|$c) 1
     }
+    prog "binned all $ii, writing"
     set f [open $out/cells.csv w]; puts $f "group,kind,bx,by,count"
-    dict for {k v} $cnt { puts $f "$k,$v" }
+    foreach k [array names cnt] { puts $f "$k,$cnt($k)" }
     close $f
     set f [open $out/bbox.csv w]; puts $f "group,cells,cx,cy,x0,y0,x1,y1,ncr,crs"
-    dict for {g b} $gb {
-        lassign $b n0 sx sy a bb c d
-        set crl [lsort [dict keys [dict get $gcr $g]]]
+    foreach g [array names gb] {
+        lassign $gb($g) n0 sx sy a bb c d
+        set crl {}
+        foreach kk [array names gcr "$g|*"] { lappend crl [lindex [split $kk |] 1] }
+        set crl [lsort $crl]
         puts $f "$g,$n0,[expr {$sx/double($n0)}],[expr {$sy/double($n0)}],$a,$bb,$c,$d,[llength $crl],[join $crl { }]"
     }
     close $f
