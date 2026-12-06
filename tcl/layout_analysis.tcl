@@ -9,6 +9,9 @@
 #   util_slr.rpt, design_analysis.rpt, clock_util.rpt, timing_summary.rpt
 lassign $argv dcp out
 file mkdir $out
+set PF [open $out/progress.txt w]
+proc prog {m} { global PF; puts $PF "[clock format [clock seconds] -format %H:%M:%S] $m"; flush $PF }
+prog "open checkpoint"
 open_checkpoint $dcp
 set BIN 8   ;# RPM units per bin (both axes)
 
@@ -34,13 +37,15 @@ proc kind_of {r} {
 }
 
 # --- device grid -----------------------------------------------------------------------------------------------------
-puts "grid..."
-set sites [get_sites -filter {SITE_TYPE =~ SLICE* || SITE_TYPE =~ RAMB36* || SITE_TYPE == DSP48E2 || SITE_TYPE == URAM288 || SITE_TYPE =~ HBM*}]
+prog "grid"
+set sites [get_sites -filter {SITE_TYPE =~ SLICE* || SITE_TYPE =~ RAMB36* || SITE_TYPE =~ RAMB18* || SITE_TYPE == DSP48E2 || SITE_TYPE == URAM288 || SITE_TYPE =~ HBM*}]
 set st [get_property SITE_TYPE $sites]; set rx [get_property RPM_X $sites]; set ry [get_property RPM_Y $sites]
 set crs [get_property CLOCK_REGION $sites]
 set cap [dict create]; set crbox [dict create]; set binslr [dict create]
 set i 0
+set sitepos [dict create]
 foreach s $sites t $st x $rx y $ry c $crs {
+    dict set sitepos $s [list $x $y $c]
     set bx [expr {$x / $BIN}]; set by [expr {$y / $BIN}]
     switch -glob -- $t { SLICE* {set k SLICE} RAMB36* {set k RAMB36} DSP* {set k DSP} URAM* {set k URAM} HBM* {set k HBM} default {set k OTHER} }
     dict incr cap "$bx,$by,$k"
@@ -62,20 +67,17 @@ dict for {c b} $crbox {
 close $f
 
 # --- placed cells ----------------------------------------------------------------------------------------------------
-puts "cells..."
+prog "cells query"
 set cells [get_cells -hier -filter {IS_PRIMITIVE && STATUS != UNPLACED && PRIMITIVE_LEVEL != INTERNAL}]
-puts "placed primitives: [llength $cells]"
 set nm [get_property NAME $cells]; set rf [get_property REF_NAME $cells]
 set loc [get_property LOC $cells]
-# site -> rpm map (only the sites used)
-set used [lsort -unique $loc]
-set us [get_sites $used]
-set urx [get_property RPM_X $us]; set ury [get_property RPM_Y $us]; set ucr [get_property CLOCK_REGION $us]; set un [get_property NAME $us]
-set rpm [dict create]
-foreach n $un x $urx y $ury c $ucr { dict set rpm $n [list $x $y $c] }
+set rpm $sitepos
+prog "cells: [llength $cells] primitives, binning"
 set cnt [dict create]; set gb [dict create]; set gcr [dict create]
 set gcache [dict create]
+set ii 0
 foreach n $nm r $rf l $loc {
+    if {[incr ii] % 200000 == 0} { prog "binned $ii" }
     if {$l eq "" || ![dict exists $rpm $l]} continue
     # hierarchy prefix (drop leaf) for the cache
     set p [file dirname $n]
@@ -101,7 +103,7 @@ dict for {g b} $gb {
 close $f
 
 # --- worst setup paths ----------------------------------------------------------------------------------------------
-puts "paths..."
+prog "paths"
 set f [open $out/paths.csv w]; puts $f "slack,delay,datapath,levels,maxfanout,sg,eg,sx,sy,ex,ey,start,end"
 foreach p [get_timing_paths -setup -max_paths 2000 -nworst 1 -unique_pins -group [get_clocks clk_kernel_00_unbuffered_net]] {
     set sp [get_property STARTPOINT_PIN $p]; set ep [get_property ENDPOINT_PIN $p]
@@ -114,8 +116,10 @@ foreach p [get_timing_paths -setup -max_paths 2000 -nworst 1 -unique_pins -group
 }
 close $f
 
+prog "reports"
 report_utilization -slr -file $out/util_slr.rpt
 report_design_analysis -congestion -complexity -timing -max_paths 100 -file $out/design_analysis.rpt
 report_clock_utilization -file $out/clock_util.rpt
 report_timing_summary -max_paths 10 -file $out/timing_summary.rpt
+prog "done"
 puts "LAYOUT_DONE $out"
