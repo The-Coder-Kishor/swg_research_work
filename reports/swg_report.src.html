@@ -169,7 +169,7 @@ footer { margin-top: 60px; font-size: 12px; color: var(--muted); }
     <div class="kpi"><b id="kpi-n">88</b><span>experiments recorded</span></div>
   </div>
   <p><b>Where it ended up.</b> The best design is <code>swg_v4_rl</code>: 4 compute units × 4 engines on 4 separate HBM channel groups,
-  2-way C-slowed difference cells (5-bit V/U, 3-bit a/b, 11-bit H), a DSP48 column carry for the running maximum, and 3-bit relocated traceback
+  2-way C-slowed difference cells (4-bit V/U and 2-bit gap offsets at the default scoring, H carried in the column), a DSP48 column carry for the running score and maximum, and 3-bit relocated traceback
   pointers stored in 48 RAMB36 per engine. On the card it runs 200,000 full 256×256 pairs at <b>1,162.9–1,164.3 GCUPS</b> with every path identical to
   <code>tools/swg_ref.py</code>, ties included.</p>
   <p><b>Why it stops there.</b> Three limits meet at 16 engines. Power: the PCIe slot gives about 66 W, and with kernels running back to back at full clock the card draws 65.1 W (5.18 A against a 5.2 A guard). The 55.7 W peak seen in the correctness runs was lower only because the host leaves gaps between launches.
@@ -191,7 +191,7 @@ Click any box for what was changed, what it measured and what it taught. <b>Play
     <span class="legend"><span><i style="background:var(--accent)"></i>best</span><span><i style="background:var(--good)"></i>kept</span><span><i style="background:var(--muted)"></i>superseded</span><span><i style="background:var(--warn)"></i>dropped</span><span><i style="background:var(--bad)"></i>failed</span><span><i style="background:var(--pend)"></i>pending</span></span>
   </div>
   <div class="flowgrid">
-    <div class="scrollx" id="flowsvg"></div>
+    <div class="scrollx" id="flowsvg" style="max-height:640px;overflow:auto"></div>
     <aside id="detail" aria-live="polite"><h4>Pick an experiment</h4><p>Click a box in the chart, or press <b>Play the lineage</b>.</p></aside>
   </div>
 </div>
@@ -216,6 +216,18 @@ Click any box for what was changed, what it measured and what it taught. <b>Play
 <p>The kernel is one HLS dataflow region per compute unit (CU). Four CUs are linked into the U50 shell, two per SLR, each with its own HBM channels.
 The animation follows one batch through a CU: queries and references are read from HBM, every engine's fill streams one reference column per cycle through 256 PEs,
 pointers land in the engine's double-buffered BRAM store, two walkers trace paths back from the maximum cell, and the Gather and AxiW write packed 3-bit path codes back to HBM.</p>
+
+<h3>Explore the design: chip → engine → PE cell</h3>
+<p>Three zoom levels of the same design. <b>Chip</b> shows where the four CUs sit on the two dies (SLRs) and which HBM channels each one uses, taken from the link configuration of the routed build. Click any engine tile to open it.
+<b>Engine</b> shows one engine at work: the wavefront moves down the 256 PEs with the two C-slow pair streams one step apart, the DSP column carries the running score and maximum, pointers land in the store, and the two walkers trace back while credits flow back to the fill.
+<b>PE cell</b> shows one processing element: the two pipeline stages and how the two pair streams take turns. Hover anything for details.</p>
+<div class="fig">
+<div class="controls" style="margin-bottom:8px"><button class="vtab primary" type="button" data-v="chip">Chip</button><button class="vtab" type="button" data-v="engine">Engine</button><button class="vtab" type="button" data-v="pe">PE cell</button><button id="vizplay" type="button">Pause</button></div>
+<div class="scrollx"><svg id="viz" viewBox="0 0 1000 560" width="100%" role="img" aria-label="Interactive view of the final design at chip, engine and PE level"></svg></div>
+<div class="readout" id="vizinfo">Hover a block.</div>
+<p class="cap">Schematic, not to scale. Block positions on the chip follow the SLR assignment in link.cfg (CU 1 and 3 in SLR0, CU 2 and 4 in SLR1); the real placement is in the layout section below.</p>
+</div>
+
 <div class="fig"><div class="scrollx"><svg id="arch" class="arch" viewBox="0 0 1000 470" width="100%" role="img" aria-label="Compute unit dataflow"></svg></div>
 <div class="controls" style="margin-top:8px"><button id="archplay" type="button">Pause flow</button><span class="cap" style="margin:0">Hover a block for its resources (routed rl build, per CU).</span></div>
 <div class="readout" id="archinfo">LoaderQ → engines → Gather → AxiW. Hover a block.</div></div>
@@ -231,7 +243,7 @@ pointers land in the engine's double-buffered BRAM store, two walkers trace path
 
 <h3>How the cell got small enough for 16 engines</h3>
 <p>Every PE holds one query base and sees one reference base per cycle. A plain Gotoh cell keeps absolute H, E and F scores, which would need about 11–12 bits each and wide comparators.
-The final cell keeps <b>differences</b> instead (the Suzuki-Kasahara form): V and U are 5 bits, the gap offsets a = H − I and b = H − D are 3 bits saturated at −open + 1, and only the column carry keeps an absolute 11-bit H.
+The final cell keeps <b>differences</b> instead (the Suzuki-Kasahara form). Every field is stored as an unsigned offset from its compile-time minimum: at the default 2/−3/−2/−1 scoring V and U take 4 bits, the gap offsets x and y 2 bits, and ci/cd/z/s′/di/dd 4 bits (5–7 bits before v4_narrow). H itself is not stored per PE at all: it is accumulated in the column carry (10-bit DSP lanes, modulo 2<sup>10</sup>).
 That one change, with the clamp test folded into a value precomputed one column ahead, turned the critical loop into add → compare → select. The fill is C-slowed two ways: two independent pair streams interleave on alternate cycles, so each stage gets a full clock period.
 The running maximum rides in a DSP48E2: one 48-bit add per two rows, with guard bits keeping the lanes separate, so 128 DSPs per engine replace a LUT comparator tree.</p>
 <p>Traceback pointers went from 4 bits (2-bit H source + I-extend + D-extend) to <b>3 bits</b>: a diagonal step keeps both gap flags, a left or up step keeps only the flag of the gap it enters,
@@ -265,14 +277,14 @@ When the fill ends, the walker starts at the maximum cell and follows the stored
 
 <section>
 <h2 id="power">Power and throughput</h2>
-<p>Throughput is engines × 256 PEs × clock × 0.967 (the measured fill utilisation). Power is the card's idle floor plus energy per cell above idle, plus leakage that rises with die temperature.
-The model below uses the measured values; drag the sliders to see what a design point needs. Area limits come from the routed builds: 23k LUT and 48 RAMB36 per engine, 4 m_axi ports per CU (3 in v4_rm), 32 user ports on the HBM switch.</p>
+<p>Throughput is engines × 256 PEs × clock × 0.967 (the measured fill utilisation). Power is the card's idle floor plus energy per cell above idle. The defaults are the sustained full-clock measurement M9: 28.2 W idle and 65.1 W at 1,163 GCUPS, so about 31.7 pJ per cell (this already includes the extra leakage of a warm die; a cooler card draws a few watts less).
+The model below starts from those values; drag the sliders to see what a design point needs. Area limits come from the routed builds: 23k LUT and 48 RAMB36 per engine, 4 m_axi ports per CU (3 in v4_rm), 32 user ports on the HBM switch.</p>
 <div class="fig">
   <div class="controls">
     <label for="pe">Engines <input type="range" id="pe" min="8" max="32" step="1" value="16"><b id="pev" class="mono">16</b></label>
     <label for="pc">Clock <input type="range" id="pc" min="150" max="380" step="0.5" value="293.5"><b id="pcv" class="mono">293.5</b> MHz</label>
-    <label for="pj">Energy per cell <input type="range" id="pj" min="12" max="40" step="0.5" value="26"><b id="pjv" class="mono">26</b> pJ</label>
-    <label for="pi">Idle <input type="range" id="pi" min="18" max="32" step="0.5" value="26"><b id="piv" class="mono">26</b> W</label>
+    <label for="pj">Energy per cell <input type="range" id="pj" min="12" max="40" step="0.1" value="31.7"><b id="pjv" class="mono">31.7</b> pJ</label>
+    <label for="pi">Idle <input type="range" id="pi" min="18" max="32" step="0.1" value="28.2"><b id="piv" class="mono">28.2</b> W</label>
     <label for="pp">Ports per CU <select id="pp"><option value="4">4 (rl)</option><option value="3">3 (rm)</option></select></label>
   </div>
   <div class="cols2">
@@ -286,7 +298,7 @@ The model below uses the measured values; drag the sliders to see what a design 
       <p class="cap">Red marks: 1.5 TCUPS on a 2.25 TCUPS scale, the 66 W guard on an 80 W scale, ~85 % LUT and ~90 % BRAM as the practical placement limits seen in builds, 32 switch ports.</p>
     </div>
     <div><svg id="pchart" viewBox="0 0 440 300" width="100%" role="img" aria-label="Measured card power versus kernel clock"></svg>
-    <div class="cap">Measured sustained card power vs kernel clock (guarded sweeps). The line is the model at the current slider settings; the shaded band is the 66 W guard.</div></div>
+    <div class="cap">Measured card power vs kernel clock: guarded sweeps (10 s back to back), the full correctness runs (with host gaps, so lower), and the sustained full-clock point M9. The line is the model at the current slider settings; the shaded band is above the 66 W guard.</div></div>
   </div>
 </div>
 <h3>Where the joules go (Vivado, vectorless, 300 MHz)</h3>
@@ -309,7 +321,7 @@ The power run itself (sustain mode, 293 MHz) reached 1,098.6 GCUPS, so the most 
 <div class="fig scrollx" style="padding:0"><table id="efftab"><thead><tr><th>System</th><th>Hardware</th><th>What a "cell" includes</th><th class="num">GCUPS</th><th class="num">Watts</th><th class="num">GCUPS/W</th><th>Basis</th></tr></thead><tbody></tbody></table></div>
 <h3>How to read the comparison</h3>
 <ul>
-<li><b>Equal-work caveat.</b> CUDASW++4.0 and Accelign compute scores only; Accelign can also report start and end positions. MMseqs2-GPU's big numbers are its gapless prefilter. This design computes the full affine recurrence, writes a 3-bit pointer per cell into BRAM, and walks the path back to row 0 or column 0 for every pair. That pointer path is about 18 % of the fill's power, so a score-only version of this array would sit at roughly 20 GCUPS/W board.</li>
+<li><b>Equal-work caveat.</b> CUDASW++4.0 and Accelign compute scores only; Accelign can also report start and end positions. MMseqs2-GPU's big numbers are its gapless prefilter. This design computes the full affine recurrence, writes a 3-bit pointer per cell into BRAM, and walks the path back to row 0 or column 0 for every pair. That pointer path is about 18 % of the fill's power, so a score-only version of this array would sit at about 19 GCUPS/W board (65.1 W minus ~3.7 W).</li>
 <li><b>Alphabet.</b> The GPU numbers are protein: 20 letters, a BLOSUM substitution lookup, and long database sequences. This design is DNA with 256×256 pairs. A DNA cell is cheaper than a protein cell on a GPU too.</li>
 <li><b>Process and age.</b> The U50 is a 16 nm part from 2019 with a 75 W board limit. The L40S (2023) and H100 (2022) are 4–5 nm parts with 350–700 W budgets. Per watt, a 16 nm FPGA running full traceback stays level with or ahead of 4–5 nm GPUs running score-only kernels. In absolute throughput it is 4–5× slower than one H100 or L40S.</li>
 <li><b>Power basis.</b> Our watts are measured on the board under sustained load. The CUDASW++4.0 paper states its own best efficiency (15.7 GCUPS/W). The other GPU rows divide the published peak TCUPS by the card's rated TDP, which overstates the power a GPU actually draws in a run and so understates its efficiency. Those rows are estimates.</li>
@@ -320,8 +332,10 @@ The power run itself (sustain mode, 293 MHz) reached 1,098.6 GCUPS, so the most 
 
 <section>
 <h2 id="layout">Layout analysis</h2>
-<p>The routed checkpoint of the rl link (impx directives, 300 MHz met) was analysed with <code>tcl/layout_analysis.tcl</code> (job __LJOB__): every placed primitive was binned on the device's RPM grid
-and tagged with its owner. The floorplan shows the two SLRs, the clock-region grid, and where each CU and engine landed. Choose a view, then hover for the cell counts of a bin.</p>
+<p>The routed checkpoint of the rl link (impx directives, 300 MHz met) is analysed with <code>tcl/layout_analysis.tcl</code> (job __LJOB__), which bins every placed primitive on the device's RPM grid
+and tags it with its owner. The floorplan shows the two SLRs, the clock-region grid, and where each CU and engine landed. Choose a view, then hover for the cell counts of a bin.</p>
+<div class="warnbox" id="lnodata" hidden></div>
+<div id="lwrap">
 <div class="fig">
   <div class="controls">
     <label for="lv">View <select id="lv"><option value="owner">owner (CU / shell / HBM switch)</option><option value="engine">engines (fill tasks)</option><option value="density">LUT density vs capacity</option><option value="hard">BRAM / DSP / URAM</option></select></label>
@@ -339,6 +353,7 @@ and tagged with its owner. The floorplan shows the two SLRs, the clock-region gr
 <h3>Worst setup paths</h3>
 <div class="fig scrollx" style="padding:0"><table id="pathtab"><thead><tr><th class="num">Slack ns</th><th class="num">Delay ns</th><th class="num">Levels</th><th class="num">Fanout</th><th class="num">Span</th><th>From</th><th>To</th></tr></thead><tbody></tbody></table></div>
 <p class="cap">From the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): the worst paths start at an <code>addr_reg</code> with fanout ~100 that drives the deskew SRL16Es, then 6 LUT levels into the fill's state registers; 74–80 % of the delay is routing. That is the shift-register address broadcast inside each FillTask.</p>
+</div>
 </section>
 
 <section>
@@ -349,7 +364,7 @@ and tagged with its owner. The floorplan shows the two SLRs, the clock-region gr
 
 <section>
 <h2 id="next">Further improvements</h2>
-<p>Ranked by expected gain per week of work, with what each would need and what it risks. Numbers are estimates from the measurements above, not results.</p>
+<p>Ranked by what each would add <b>under the 66 W power cap</b>, since the sustained measurement (M9) showed the current design already at that limit: energy-per-cell savings first, clock gains last. Each lists what it would need and what it risks. Numbers are estimates from the measurements above, not results.</p>
 <div id="improve"></div>
 </section>
 
@@ -435,7 +450,7 @@ function showDetail(id) {
   Object.entries(nodes).forEach(([k, g]) => g.querySelector("rect").setAttribute("stroke-width", k === id ? 3.2 : 1.4));
   const m = e.metrics || {};
   const rows = [["design", e.design], ["date", e.date], ["parent", e.parent], ["kind", e.kind], ["clock", m.mhz ? `${m.mhz} MHz${m.clock_kind ? " (" + m.clock_kind + ")" : ""}` : null],
-    ["card GCUPS", m.gcups], ["projected", m.gcups_proj], ["engines", m.engines], ["LUT", m.lut], ["BRAM", m.bram], ["power", m.power_w ? m.power_w + " W" : null], ["exact", m.exact == null ? null : (m.exact ? "yes" : "no")]]
+    ["card GCUPS", m.gcups], ["projected", m.gcups_proj], ["engines", m.engines], ["LUT", m.lut], ["BRAM", m.bram], ["power", m.power_note || (m.power_w ? m.power_w + " W" : null)], ["exact", m.exact == null ? null : (m.exact ? "yes" : "no")]]
     .filter(r => r[1] != null && r[1] !== "");
   document.getElementById("detail").innerHTML = `<h4>${esc(e.id)}</h4><span class="chip o-${e.outcome}">${esc(e.outcome)}</span>
     <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${fmt(r[1])}</dd>`).join("")}</dl>
@@ -563,6 +578,203 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
   document.getElementById("archplay").addEventListener("click", ev => { run = !run; ev.target.textContent = run ? "Pause flow" : "Resume flow"; });
 })();
 
+/* ---------- design explorer: chip -> engine -> PE ---------- */
+(function () {
+  const S = document.getElementById("viz"), info = document.getElementById("vizinfo");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let view = "chip", run = !reduce, sel = {cu: 1, e: 0}, tickf = null, t0 = performance.now(), paused = 0;
+  const R = (x, y, w, h, a, p) => el("rect", Object.assign({x, y, width: w, height: h, rx: 4, fill: "var(--panel)", stroke: "var(--rule)"}, a || {}), p || S);
+  const T = (x, y, s, a, p) => { const t = el("text", Object.assign({x, y, "font-size": 12, fill: "var(--ink)"}, a || {}), p || S); t.textContent = s; return t; };
+  const M = (x, y, s, a, p) => T(x, y, s, Object.assign({style: "font-family:var(--f-mono)", "font-size": 10.5, fill: "var(--muted)"}, a || {}), p);
+  const hov = (g, txt, click) => {
+    g.setAttribute("tabindex", 0); g.style.cursor = click ? "pointer" : "default";
+    const r = g.querySelector("rect");
+    const on = () => { info.textContent = txt; if (r) { r.dataset.s = r.getAttribute("stroke"); r.setAttribute("stroke", "var(--hot)"); r.setAttribute("stroke-width", 2); } };
+    const off = () => { if (r && r.dataset.s) { r.setAttribute("stroke", r.dataset.s); r.setAttribute("stroke-width", 1); } };
+    g.addEventListener("mouseenter", on); g.addEventListener("focus", on); g.addEventListener("mouseleave", off); g.addEventListener("blur", off);
+    if (click) { g.addEventListener("click", click); g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); click(); } }); }
+    return g;
+  };
+  const pkt = (d, color, speed, off) => { const p = el("path", {d, fill: "none", stroke: "none"}, S); const c = el("circle", {r: 3.6, fill: color}, S); return {p, c, speed, off}; };
+  const movePk = (list, t) => list.forEach(k => { const L = k.p.getTotalLength(); const f = ((t * k.speed + k.off) % 1 + 1) % 1; const q = k.p.getPointAtLength(f * L); k.c.setAttribute("cx", q.x); k.c.setAttribute("cy", q.y); });
+
+  /* --- chip --- */
+  const CUS = [{id: 2, slr: 1, x: 60}, {id: 4, slr: 1, x: 425}, {id: 1, slr: 0, x: 60}, {id: 3, slr: 0, x: 425}];
+  const ROLE = ["queries + references (gmem0, gmem3)", "query/reference lengths + penalties (gmem1)", "path output: tb_streams, tb_is, tb_js (gmem2)"];
+  const cw = 740 / 32, hx = c => 50 + c * cw;
+  function chip() {
+    R(40, 18, 920, 452, {fill: "var(--panel2)", rx: 10});
+    [["SLR1 (upper die)", 30], ["SLR0 (lower die, next to HBM)", 240]].forEach(([n, y]) => { R(50, y, 740, 200, {fill: "var(--panel)", "stroke-dasharray": "5 4"}); M(58, y + 14, n, {fill: "var(--accent)", "font-weight": 600}); });
+    el("line", {x1: 50, x2: 790, y1: 235, y2: 235, stroke: "var(--bad)", "stroke-width": 1.5, "stroke-dasharray": "8 5"}, S); M(640, 232, "SLR crossing (SLL wires)", {fill: "var(--bad)"});
+    hov(el("g", {}, S), "Shell / static region: PCIe, DMA, clocking, card management. Fixed by the U50 platform, about 8.4 W in the Vivado estimate.").appendChild(R(800, 30, 150, 410, {fill: "var(--panel2)"}, null));
+    const sg = S.lastChild; T(875, 225, "Shell", {"text-anchor": "middle", "font-weight": 600}, sg); M(875, 242, "PCIe · DMA · clocks", {"text-anchor": "middle"}, sg);
+    const sw = hov(el("g", {}, S), "HBM switch (hmss): 32 AXI ports into 32 HBM pseudo-channels; every CU port goes through it. About 9.4 W in the Vivado estimate. Many CUs route poorly through it, which capped the CU count.");
+    R(50, 410, 740, 24, {fill: "var(--accent-soft)", stroke: "var(--accent)"}, sw); M(780, 426, "HBM switch (hmss) · 32 ports", {"text-anchor": "end", fill: "var(--ink)"}, sw);
+    const ks = [];
+    CUS.forEach(cu => {
+      const y = cu.slr ? 48 : 258, base = (cu.id - 1) * 3;
+      [0, 1, 2].forEach(k => {
+        const sx = cu.x + 150 + k * 22, cx = hx(base + k) + cw / 2;
+        const d = cu.slr ? `M${sx},${y + 140} L${sx},236 L${411 + cu.id},236 L${411 + cu.id},404 L${cx},440 L${cx},476` : `M${sx},${y + 140} L${sx},404 L${cx},440 L${cx},476`;
+        el("path", {d, fill: "none", stroke: k === 2 ? "var(--hot)" : "var(--accent)", "stroke-width": 1.4, opacity: .55}, S);
+        ks.push(pkt(d, k === 2 ? "var(--hot)" : "var(--accent)", k === 2 ? 0.32 : -0.32, (cu.id * 0.21 + k * 0.33) % 1));
+      });
+    });
+    CUS.forEach(cu => {
+      const y = cu.slr ? 48 : 258, base = (cu.id - 1) * 3;
+      const g = hov(el("g", {}, S), `CU ${cu.id} (seq_align_multiple_static_${cu.id}) in SLR${cu.slr}. HBM[${base}] ${ROLE[0]}; HBM[${base + 1}] ${ROLE[1]}; HBM[${base + 2}] ${ROLE[2]}. Routed CU ≈ 91.5k LUT, 143k FF, 192 RAMB36 (4 × 48 store), 18 URAM (m_axi buffers), 512 DSP.` + (cu.slr ? " Its memory traffic crosses into SLR0 to reach the HBM switch." : ""));
+      R(cu.x, y, 345, 140, {fill: "var(--panel)", stroke: "var(--accent)"}, g);
+      T(cu.x + 10, y + 17, `CU ${cu.id}`, {"font-weight": 600}, g); M(cu.x + 52, y + 17, `HBM ${base}–${base + 2} · 4 engines`, {}, g);
+      for (let e = 0; e < 4; e++) {
+        const ex = cu.x + 12 + e * 82, eg = hov(el("g", {}, S), `Engine ${e} of CU ${cu.id}: 256 PEs (fill), 128 DSP48E2 column carry, 48 RAMB36 pointer store, 2 walkers. ≈ 19.7k LUT, 32k FF. Click to open it.`, () => { sel = {cu: cu.id, e}; show("engine"); });
+        R(ex, y + 26, 74, 74, {fill: "var(--panel2)"}, eg);
+        el("rect", {x: ex + 8, y: y + 32, width: 12, height: 62, rx: 2, fill: "var(--accent)", opacity: .8}, eg);
+        el("rect", {x: ex + 23, y: y + 32, width: 6, height: 62, rx: 1, fill: "var(--hot)", opacity: .55}, eg);
+        for (let b = 0; b < 4; b++) el("rect", {x: ex + 34 + b * 9, y: y + 34, width: 7, height: 26, rx: 1, fill: "var(--rule)"}, eg);
+        el("rect", {x: ex + 34, y: y + 66, width: 33, height: 10, rx: 2, fill: "var(--pend)", opacity: .7}, eg);
+        el("rect", {x: ex + 34, y: y + 80, width: 33, height: 10, rx: 2, fill: "var(--pend)", opacity: .7}, eg);
+        M(ex + 37, y + 61 + 0, "", {}, eg); T(ex + 50, y + 113, `E${e}`, {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)"}, eg);
+      }
+      [["Loaders", 12, 98, "LoaderQ (queries, 149 LUT) and LoaderR (references, lengths, penalties, per-call commands; 1,058 LUT)."], ["Gather", 116, 98, "Gather: collects path codes from the 8 walkers in pair order and packs them (1,583 LUT)."], ["AxiW", 220, 112, "AxiW: writes 512-bit path beats and the (i, j) of each pair to HBM (1,843 LUT)."]].forEach(([n, dx, w, tx]) => {
+        const bg = hov(el("g", {}, S), tx); R(cu.x + dx, y + 116, w, 18, {fill: "var(--panel2)"}, bg); M(cu.x + dx + w / 2, y + 129, n, {"text-anchor": "middle"}, bg);
+      });
+    });
+    for (let c = 0; c < 32; c++) {
+      const used = c < 12, cu = used ? Math.floor(c / 3) + 1 : 0;
+      const g = hov(el("g", {}, S), used ? `HBM pseudo-channel ${c}: CU ${cu}, ${ROLE[c % 3]}.` : `HBM pseudo-channel ${c}: unused. Sharing fewer channels (compact map, M6) cost 36 % throughput.`);
+      R(hx(c) + 1, 476, cw - 2, 30, {fill: used ? (c % 3 === 2 ? "var(--hot)" : "var(--accent)") : "var(--panel2)", opacity: used ? .85 : 1, rx: 2}, g);
+      if (c % 4 === 0) M(hx(c) + cw / 2, 520, String(c), {"text-anchor": "middle"});
+    }
+    M(50, 540, "HBM stack 0 · pseudo-channels 0–15", {}); M(790, 540, "HBM stack 1 · 16–31 · 8 GB total", {"text-anchor": "end"});
+    const lg = [["var(--accent)", "input traffic (HBM → CU)"], ["var(--hot)", "path output (CU → HBM)"]];
+    lg.forEach(([c, n], i) => { el("circle", {cx: 812, cy: 486 + i * 18, r: 4, fill: c}, S); M(822, 490 + i * 18, n, {}); });
+    info.textContent = "Chip: 4 CUs × 4 engines = 16 engines, 4,096 PEs at 293.5 MHz. Kernel uses 511,680 LUT (58.7 %), 951.5 RAMB36 (70.8 %), 2,052 DSP (34.5 %). Hover a block; click an engine tile.";
+    return t => movePk(ks, t);
+  }
+
+  /* --- engine --- */
+  function engine() {
+    const top = 70, H = 400, gh = H / 32;
+    T(30, 30, `CU ${sel.cu} · engine ${sel.e}`, {"font-weight": 600, "font-size": 15}); 
+    // reference input
+    const ri = hov(el("g", {}, S), "Reference bases enter at the top, one per clock per stream, from LoaderR through the registered query/reference staging (v4_qr).");
+    R(110, 42, 120, 18, {fill: "var(--panel2)"}, ri); M(170, 55, "ref base in ↓", {"text-anchor": "middle"}, ri);
+    // PE column
+    const pg = hov(el("g", {}, S), "Fill: 256 PEs in a line, one query base each (drawn as 32 groups of 8). Each PE is a 2-way C-slow difference cell, so two pair streams (A and B) move down the array one step apart. ≈ 19.7k LUT and 32k FF for the whole engine.");
+    const groups = [];
+    for (let g = 0; g < 32; g++) groups.push(el("rect", {x: 120, y: top + g * gh + 0.5, width: 100, height: gh - 1.5, rx: 1.5, fill: "var(--panel2)"}, pg));
+    el("rect", {x: 115, y: top - 4, width: 110, height: H + 8, rx: 5, fill: "none", stroke: "var(--rule)"}, pg).parentNode.insertBefore(pg.lastChild, pg.firstChild);
+    M(170, top + H + 22, "Fill · 256 PEs", {"text-anchor": "middle", fill: "var(--ink)"});
+    // DSP column
+    const dg = hov(el("g", {}, S), "Column carry: 128 DSP48E2 per engine. One 48-bit add carries two rows' running score (hacc) and relative maximum in 10-bit lanes with guard bits. The bottom tracker knows the best cell (i, j) when the pair finishes.");
+    for (let g = 0; g < 32; g++) el("rect", {x: 236, y: top + g * gh + 0.5, width: 26, height: gh - 1.5, rx: 1.5, fill: "var(--hot)", opacity: .35}, dg);
+    M(249, top - 8, "DSP", {"text-anchor": "middle", fill: "var(--ink)"});
+    const mx = hov(el("g", {}, S), "Bottom max tracker: when the last column of a pair leaves PE 255 it issues the walker job: start cell (i, j) of the maximum.");
+    R(200, top + H + 32, 120, 22, {fill: "var(--accent-soft)", stroke: "var(--accent)"}, mx); M(260, top + H + 47, "best cell (i, j)", {"text-anchor": "middle", fill: "var(--ink)"}, mx);
+    // deskew
+    const dk = hov(el("g", {}, S), "Deskew: the PEs finish a column at different clocks (the wavefront is diagonal). Shift registers (SRL) line up each 32-row group's 3-bit pointers into one 96-bit word per column. ~1.4k LUT per engine; its address fan-out is among the worst timing paths.");
+    R(285, top, 50, H, {fill: "var(--panel2)"}, dk); T(310, top + H / 2, "deskew", {"text-anchor": "middle", transform: `rotate(-90 310 ${top + H / 2})`, fill: "var(--muted)"}, dk);
+    // store: 8 banks x 4 slots
+    const sx = 370, sw = 230, bh = H / 8;
+    const st = hov(el("g", {}, S), "Pointer store: 8 banks (32 PE rows each) × 4 slots × 256 columns of 96-bit words (32 rows × 3 bits), and 2 such sets (double buffer). 3 RAMB36 per bank and set = 48 RAMB36 per engine. A slot holds one finished pair until its walker has read it, so the fill never waits.");
+    R(sx - 6, top - 6, sw + 12, H + 12, {fill: "none"}, st);
+    const slots = [];
+    for (let b = 0; b < 8; b++) { const row = []; for (let s = 0; s < 4; s++) row.push(el("rect", {x: sx + s * (sw / 4) + 2, y: top + b * bh + 2, width: sw / 4 - 4, height: bh - 4, rx: 3, fill: "var(--panel2)", stroke: "var(--rule)"}, st)); slots.push(row); }
+    for (let s = 0; s < 4; s++) M(sx + s * (sw / 4) + sw / 8, top + H + 18, `slot ${s}`, {"text-anchor": "middle"});
+    M(sx + sw / 2, top + H + 38, "pointer store · 48 RAMB36 (×2 sets)", {"text-anchor": "middle", fill: "var(--ink)"});
+    for (let b = 0; b < 8; b++) M(sx - 10, top + b * bh + bh / 2 + 4, `b${b}`, {"text-anchor": "end"});
+    // walkers
+    const W = [{n: "Walker a", y: 120, c: "var(--accent)", s: "A"}, {n: "Walker b", y: 300, c: "var(--pend)", s: "B"}];
+    W.forEach(w => {
+      const g = hov(el("g", {}, S), `${w.n} (stream ${w.s}): a small state machine (states MM / INS / DEL plus pending PI / PD). It starts at the best cell and reads one 96-bit word per step from the store, emitting one path code per cell until row 0 or column 0. Its words FIFO holds 8 packets; it returns one credit per packet.`);
+      R(650, w.y, 150, 90, {fill: "var(--panel)", stroke: w.c}, g); T(725, w.y + 26, w.n, {"text-anchor": "middle", "font-weight": 600}, g); M(725, w.y + 46, `stream ${w.s} · MM/INS/DEL`, {"text-anchor": "middle"}, g); M(725, w.y + 64, "codes M · I · D", {"text-anchor": "middle"}, g);
+    });
+    const ga = hov(el("g", {}, S), "To Gather and AxiW: path codes are packed (3 bits each, FAST_TBOUT=3) into 512-bit beats and written to HBM in pair order.");
+    R(850, 215, 120, 60, {fill: "var(--panel2)"}, ga); T(910, 240, "Gather", {"text-anchor": "middle", "font-weight": 600}, ga); M(910, 258, "→ AxiW → HBM", {"text-anchor": "middle"}, ga);
+    const cr = hov(el("g", {}, S), "Credit FIFO (v4_qc): the fill holds one credit per free slot in each walker's words FIFO (8 at power-on) and walkers hand a 1-bit token back per packet. So no 'FIFO full' signal ever has to stall the fill: this took the design past 1 TCUPS.");
+    const credD = "M650,140 L630,140 L630,62 C560,14 330,14 225,58", credD2 = "M650,330 L630,330 L630,62 C560,14 330,14 225,58";
+    el("path", {d: credD, fill: "none", stroke: "var(--pend)", "stroke-dasharray": "4 4", "stroke-width": 1.4}, cr); el("path", {d: credD2, fill: "none", stroke: "var(--pend)", "stroke-dasharray": "4 4", "stroke-width": 1.4}, cr);
+    M(430, 14, "credits back to the fill", {"text-anchor": "middle", fill: "var(--pend)"});
+    const wires = [`M220,${top + H / 2} L285,${top + H / 2}`, `M335,${top + H / 2} L364,${top + H / 2}`, `M${sx + sw + 6},170 L650,165`, `M${sx + sw + 6},330 L650,345`, "M800,165 C830,165 830,240 850,240", "M800,345 C830,345 830,255 850,255"];
+    wires.forEach(d => el("path", {d, fill: "none", stroke: "var(--rule)", "stroke-width": 1.6}, S));
+    const pk = [pkt(wires[2], "var(--accent)", 0.9, 0), pkt(wires[3], "var(--pend)", 0.9, .5), pkt(wires[4], "var(--hot)", 0.7, 0), pkt(wires[5], "var(--hot)", 0.7, .5), pkt(credD, "var(--pend)", 0.5, 0), pkt(credD2, "var(--pend)", 0.5, .5)];
+    const wdot = [el("circle", {r: 5, fill: "var(--accent)", stroke: "var(--panel)", "stroke-width": 1.5}, S), el("circle", {r: 5, fill: "var(--pend)", stroke: "var(--panel)", "stroke-width": 1.5}, S)];
+    const ph = el("text", {x: 30, y: 548, "font-size": 12, fill: "var(--muted)", style: "font-family:var(--f-mono)"}, S);
+    info.textContent = "Engine (one free-running FillTask + two WalkTasks, II = 1): the fill streams one reference column per clock per stream through 256 PEs; pointers go through the deskew into the store; two walkers trace back; credits keep the fill from ever stalling. Hover a block.";
+    let lastKey = "";
+    return t => {
+      const P = 7.0, ph01 = (t / P) % 1, cyc = Math.floor(t / P), ws = cyc % 4;
+      const g = Math.floor(ph01 * 40), key = g + "," + ws;
+      if (key !== lastKey) { lastKey = key;
+      groups.forEach((r, i) => r.setAttribute("fill", i === g ? "var(--accent)" : i === g - 1 ? "var(--pend)" : (i < g - 1 && i > g - 9) ? "var(--accent-soft)" : "var(--panel2)"));
+      slots.forEach((row, b) => row.forEach((r, s) => {
+        let f = "var(--panel2)", k = "var(--rule)";
+        if (s === ws) { f = b * 4 < g ? "var(--accent-soft)" : "var(--panel2)"; k = "var(--accent)"; }
+        else if (s === (ws + 3) % 4 || s === (ws + 2) % 4) { f = "var(--accent-soft)"; k = "var(--hot)"; }
+        r.setAttribute("fill", f); r.setAttribute("stroke", k);
+      }));
+      ph.textContent = `fill writes slot ${ws} (pair n+1); walkers read slots ${(ws + 3) % 4} and ${(ws + 2) % 4} (earlier pairs), from the best cell upward to row 0`;
+      }
+      [(ws + 3) % 4, (ws + 2) % 4].forEach((s, i) => { const yy = top + H - ((ph01 + i * 0.35) % 1) * H; wdot[i].setAttribute("cx", sx + s * (sw / 4) + sw / 8); wdot[i].setAttribute("cy", yy); });
+      movePk(pk, t);
+    };
+  }
+
+  /* --- PE cell --- */
+  function pe() {
+    T(30, 30, "One PE (row i): a 2-way C-slow difference cell", {"font-weight": 600, "font-size": 15});
+    const nb = (y, n, tx) => { const g = hov(el("g", {}, S), tx); R(330, y, 300, 34, {fill: "var(--panel2)"}, g); M(480, y + 21, n, {"text-anchor": "middle", fill: "var(--ink)"}, g); };
+    nb(48, "PE i − 1 (row above)", "The PE above passes its cell's differences down and the reference base, one clock later.");
+    nb(500, "PE i + 1 (row below)", "This PE passes its result down to the next row. The reference base moves on with it.");
+    const box = el("g", {}, S); R(250, 100, 460, 380, {fill: "var(--panel)", stroke: "var(--accent)", "stroke-width": 1.5}, box);
+    M(262, 118, "PE i · holds query base q[i] (fixed for the pair)", {fill: "var(--accent)"}, box);
+    const st1 = hov(el("g", {}, S), "Stage 1: ci / cd candidates, the compares and the z select. The local-alignment clamp is folded into s′ = max(s, −Hd), precomputed one column ahead so it is not on this path.");
+    R(290, 140, 380, 80, {fill: "var(--accent-soft)", stroke: "var(--accent)"}, st1); T(480, 170, "Stage 1", {"text-anchor": "middle", "font-weight": 600}, st1); M(480, 192, "ci, cd · compares · z select", {"text-anchor": "middle"}, st1);
+    const r1 = hov(el("g", {}, S), "Pipeline register between the stages. It is what lets the clock run fast; and because the two halves would otherwise idle half the time, the second pair stream fills the gap.");
+    R(290, 232, 380, 12, {fill: "var(--ink)", stroke: "var(--ink)", rx: 2}, r1);
+    const st2 = hov(el("g", {}, S), "Stage 2: new differences v′, u′, the gap offsets di, dd and the gap flags; emits the 3-bit pointer. Fields are unsigned offsets at compile-time widths: at 2/−3/−2/−1, V/U 4 bits, x/y 2 bits, ci/cd/z/s′/di/dd 4 bits. H itself is not stored per PE: it is accumulated in the DSP column carry.");
+    R(290, 256, 380, 80, {fill: "var(--accent-soft)", stroke: "var(--accent)"}, st2); T(480, 286, "Stage 2", {"text-anchor": "middle", "font-weight": 600}, st2); M(480, 308, "v′, u′, di, dd, gap flags", {"text-anchor": "middle"}, st2);
+    const r2 = hov(el("g", {}, S), "Output register: the result moves to PE i + 1 and the pointer to the deskew.");
+    R(290, 348, 380, 12, {fill: "var(--ink)", stroke: "var(--ink)", rx: 2}, r2);
+    const pt = hov(el("g", {}, S), "3-bit pointer (bin-flag relocation, v4_rl): the cell stores its outgoing gap flags. DIAG keeps both flags (4 codes), LEFT keeps only nD (I must be extending), UP keeps only nI: 8 codes in 3 bits instead of 4 bits.");
+    R(720, 260, 240, 70, {fill: "var(--panel2)", stroke: "var(--hot)"}, pt); T(840, 286, "3-bit pointer", {"text-anchor": "middle", "font-weight": 600}, pt); M(840, 306, "→ deskew → store", {"text-anchor": "middle"}, pt);
+    const ca = hov(el("g", {}, S), "Column carry lane: this row's contribution to the running score (hacc) and the relative maximum e = cm − hacc, added in the shared DSP48E2 (two rows per DSP). Is this the new best? becomes a sign bit.");
+    R(720, 140, 240, 70, {fill: "var(--panel2)", stroke: "var(--hot)"}, ca); T(840, 166, "DSP column carry", {"text-anchor": "middle", "font-weight": 600}, ca); M(840, 186, "hacc + running max", {"text-anchor": "middle"}, ca);
+    const ins = hov(el("g", {}, S), "Inputs each clock: reference base and differences from the PE above, this PE's own previous column (kept in its registers), and the fixed query base.");
+    R(30, 150, 190, 150, {fill: "var(--panel2)"}, ins); T(125, 176, "Inputs", {"text-anchor": "middle", "font-weight": 600}, ins);
+    ["ref base r[j]", "from row above", "own last column", "query base q[i]"].forEach((s, i) => M(125, 200 + i * 20, s, {"text-anchor": "middle"}, ins));
+    [["M220,225 L290,180"], ["M480,82 L480,140"], ["M480,360 L480,500"], ["M670,296 L720,296"], ["M670,180 L720,175"]].forEach(([d]) => el("path", {d, fill: "none", stroke: "var(--rule)", "stroke-width": 1.6}, S));
+    const tokA = el("g", {}, S), tokB = el("g", {}, S);
+    [[tokA, "var(--accent)", "A"], [tokB, "var(--pend)", "B"]].forEach(([g, c, n]) => { el("circle", {r: 15, fill: c, stroke: "var(--panel)", "stroke-width": 2}, g); const t = el("text", {"text-anchor": "middle", y: 5, "font-size": 13, "font-weight": 700, fill: "var(--panel)"}, g); t.textContent = n; });
+    const clk = el("text", {x: 30, y: 548, "font-size": 12, fill: "var(--muted)", style: "font-family:var(--f-mono)"}, S);
+    M(30, 400, "stream A = pair n", {fill: "var(--accent)"}); M(30, 418, "stream B = pair n + 1", {fill: "var(--pend)"});
+    M(30, 446, "A and B swap stages", {}); M(30, 462, "every clock: both stages", {}); M(30, 478, "always busy.", {});
+    info.textContent = "PE cell: the update is cut into two stages with a register between them (C-slow). Two independent pairs take turns, so each stage works every clock and no pair ever waits for its own previous result. Hover a block.";
+    return t => {
+      const k = Math.floor(t / 1.3), f = (t / 1.3) % 1, ease = f < .35 ? f / .35 : 1;
+      const yS1 = 180, yS2 = 296, yOut = 470, yIn = 120;
+      const a = k % 2 === 0, from1 = yIn + (yS1 - yIn) * ease, from2 = yS1 + (yS2 - yS1) * ease;
+      const ya = a ? from1 : from2, yb = a ? from2 : from1;
+      tokA.setAttribute("transform", `translate(${a ? 440 : 520},${ya})`); tokB.setAttribute("transform", `translate(${a ? 520 : 440},${yb})`);
+      clk.textContent = `clock ${k}: stage 1 = stream ${a ? "A" : "B"}, stage 2 = stream ${a ? "B" : "A"}`;
+    };
+  }
+
+  const views = {chip, engine, pe};
+  function show(v) {
+    view = v; while (S.firstChild) S.removeChild(S.firstChild);
+    document.querySelectorAll(".vtab").forEach(b => b.classList.toggle("primary", b.dataset.v === v));
+    tickf = views[v](); t0 = performance.now(); paused = 0; if (tickf) tickf(0.0001);
+    if (!run && tickf) tickf(v === "engine" ? 3.2 : 0.4);
+  }
+  document.querySelectorAll(".vtab").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+  const pb = document.getElementById("vizplay");
+  if (reduce) pb.textContent = "Play";
+  pb.addEventListener("click", () => { run = !run; pb.textContent = run ? "Pause" : "Play"; if (run) t0 = performance.now() - paused * 1000; });
+  const loop = now => { if (run && tickf) { const t = (now - t0) / 1000; paused = t; tickf(t); } requestAnimationFrame(loop); };
+  show("chip"); requestAnimationFrame(loop);
+})();
+
 /* ---------- systolic SWG simulation ---------- */
 (function () {
   const NEG = -1e9;
@@ -665,11 +877,9 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     const E = +$("pe").value, F = +$("pc").value, pj = +$("pj").value, idle = +$("pi").value, ports = +$("pp").value;
     $("pev").textContent = E; $("pcv").textContent = F; $("pjv").textContent = pj; $("piv").textContent = idle;
     const g = E * 256 * F * 0.967 / 1000;                    // GCUPS
-    const p = idle + g * 1e9 * pj * 1e-12;                     // W, before the temperature rise
-    const leak = Math.max(0, (p - 50) * 0.35 * 0.6);           // hotter die: ~0.35 W/C, ~0.6 C per W above 50 W (rough)
-    const P = p + leak;
+    const P = idle + g * 1e9 * pj * 1e-12;                     // W; pj is calibrated on the sustained M9 point (65.1 W at 1,163 GCUPS), so it already includes the warm-die leakage
     const lut = (E * 23.0 + 111.3 + 24.0) / 871.7 * 100;      // engines + shell + HBM switch
-    const bram = (E * 48 + Math.ceil(E / 4) * 16 + 177) / 1344 * 100;
+    const bram = (E * 48 + 183.5) / 1344 * 100;             // 48 per engine + shell/HBM/misc (951.5 - 768 in the routed rl build); m_axi buffers are in URAM
     const nCU = Math.ceil(E / 4), hp = nCU * ports;
     const set = (id, v, max, txt) => { $(id).style.width = Math.min(100, 100 * v / max) + "%"; $(id + "v").textContent = txt; };
     set("mg", g, 2250, Math.round(g) + " G"); set("mp", P, 80, P.toFixed(1) + " W"); set("ml", lut, 100, lut.toFixed(0) + " %"); set("mb", bram, 100, bram.toFixed(0) + " %"); set("mh", hp, 32, hp + " / 32");
@@ -685,7 +895,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     el("rect", {x: l, y: t, width: W - l - r, height: y(66) - t, fill: "var(--bad)", opacity: .08}, s);
     [40, 50, 60, 66, 70].forEach(v => { el("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v === 66 ? "var(--bad)" : "var(--grid)", "stroke-dasharray": v === 66 ? "4 3" : ""}, s); const tx = el("text", {x: l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v; });
     [200, 250, 300].forEach(v => { const tx = el("text", {x: x(v), y: Hh - 14, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v + " MHz"; });
-    let d = ""; for (let f = 180; f <= 320; f += 5) { const g = E * 256 * f * 0.967 / 1000, p = idle + g * pj / 1000, P = p + Math.max(0, (p - 50) * 0.21); d += (f === 180 ? "M" : "L") + x(f) + "," + y(P) + " "; }
+    let d = ""; for (let f = 180; f <= 320; f += 5) { const g = E * 256 * f * 0.967 / 1000, P = idle + g * pj / 1000; d += (f === 180 ? "M" : "L") + x(f) + "," + y(P) + " "; }
     el("path", {d, fill: "none", stroke: "var(--accent)", "stroke-width": 2}, s);
     const dot = (pts, c, lab) => pts.forEach(([f, w]) => { const ci = el("circle", {cx: x(f), cy: y(w), r: 4.5, fill: c}, s); const tt = el("title", {}, ci); tt.textContent = `${lab}: ${f} MHz, ${w} W`; });
     dot(meas.qx, "var(--muted)", "v4_qx sweep"); dot(meas.rl, "var(--hot)", "v4_rl sweep (card hot from a previous design)"); dot(meas.rlb, "var(--accent)", "v4_rl baseline M8a"); dot(meas.full, "var(--good)", "v4_rl peak, full runs with host gaps"); dot(meas.sus, "var(--bad)", "v4_rl sustained back-to-back, M9");
@@ -701,7 +911,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 /* ---------- layout ---------- */
 (function () {
   const $ = id => document.getElementById(id);
-  if (!L || !L.grid) { $("lflags").innerHTML = "<p>Layout data missing.</p>"; return; }
+  if (!L || !L.grid) { $("lwrap").hidden = true; const nd = $("lnodata"); nd.hidden = false; nd.textContent = "The layout data is not in this build of the report yet: the Vivado analysis of the routed checkpoint (tcl/layout_analysis.tcl) had not finished when the page was generated. The worst-path summary from the build's own timing report is below; rerun tools/make_report.py once out/layout/ holds cells.csv, bbox.csv and paths.csv."; nd.insertAdjacentHTML("afterend", "<p class=\"cap\">From the plain rl build's own report (impl/design_analysis_routed.rpt, 300 MHz target before auto-scaling): the worst paths start at an addr_reg with fanout ~100 that drives the deskew SRL16Es, then 6 LUT levels into the fill's state registers; 74–80 % of the delay is routing.</p>"); return; }
   const cv = $("lc"), ctx = cv.getContext("2d");
   const GW = L.grid.w, GH = L.grid.h;
   const sc = Math.max(3, Math.floor(Math.min(900, Math.max(320, cv.parentElement.clientWidth - 4)) / GW));

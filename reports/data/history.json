@@ -34,7 +34,7 @@
    "id": "p5",
    "title": "2 TCUPS push: memory, chip-only clock paths, placement",
    "period": "2026-12-01 to 2026-12-04",
-   "summary": "With the target raised to 2 TCUPS, BRAM was found to be 99 % full at 16 engines, which scatters every engine over 7-13 clock regions. Memory levers (NSLOT 2, URAM stores v4_ur/un/uh), per-CU pblocks, hard-block placement, DREAMPlaceFPGA and placer sweeps were tried. The wins were chip-path fixes: the credit-based words FIFO (v4_qc, first result above 1 TCUPS: 1,043.8 GCUPS) and the combination of 1-bank walker windows with fan-out splits (v4_qx: 1,082.8 GCUPS at 273.3 MHz)."
+   "summary": "With the target raised to 2 TCUPS, BRAM was found to be 99 % full at 16 engines (RAMB36 of the kernel region), which scatters every engine over 7-13 clock regions. Memory levers (NSLOT 2, URAM stores v4_ur/un/uh), per-CU pblocks, hard-block placement, DREAMPlaceFPGA and placer sweeps were tried. The wins were chip-path fixes: the credit-based words FIFO (v4_qc, first result above 1 TCUPS: 1,043.8 GCUPS) and the combination of 1-bank walker windows with fan-out splits (v4_qx: 1,082.8 GCUPS at 273.3 MHz)."
   },
   {
    "id": "p6",
@@ -46,13 +46,13 @@
    "id": "p7",
    "title": "Course-work ideas and pointer compaction: v4_rl",
    "period": "2026-12-05",
-   "summary": "A review of the earlier course_work project ranked ideas by energy. Bin-flag relocation (3-bit pointers, v4_rl) cut the store from 64 to 48 RAMB36/engine. That freed BRAM placement, so the chip closed at 293.5 MHz and drew less power. v4_rl ran at its full clock on the card: 1,162.9 GCUPS EXACT at a 55.7 W peak, the current best. Gated store reads (v4_qg) and an FRP fill pipeline (v4_qf) did not help."
+   "summary": "A review of the earlier course_work project ranked ideas by energy. Bin-flag relocation (3-bit pointers, v4_rl) cut the store from 64 to 48 RAMB36/engine. That freed BRAM placement, so the chip closed at 293.5 MHz and drew less power. v4_rl ran at its full clock on the card: 1,162.9 GCUPS EXACT, the current best (55.7 W peak in that run because of host gaps; 65.1 W sustained, M9). Gated store reads (v4_qg) and an FRP fill pipeline (v4_qf) did not help."
   },
   {
    "id": "p8",
    "title": "Scaling past 16 engines and the 1.5 TCUPS power plan",
    "period": "2026-12-05 to 2026-12-07",
-   "summary": "Attempts at 20 engines failed on structural limits: NB must be a power of two (FAST_TBOUT=3), the HBM switch has 32+1 ports, and 2x10 CUs could not be routed through hmss_0. impx (300 MHz) tripped the firewall again, and hbp did not help rl. Thread M measured where the joules go (pointers ~18 % of fill power). It rejected score-only fill with banded traceback, lower HBM clock, power_opt_design and a compact HBM map (-36 % throughput). A per-CU-NB host passed regression at 1,164.3 GCUPS; a mixed 20-engine build (4xNB4 + 2xNB2) was pending."
+   "summary": "Attempts at 20 engines failed on structural limits: NB must be a power of two (FAST_TBOUT=3), the HBM switch has 32+1 ports, and 2x10 CUs could not be routed through hmss_0. impx (300 MHz) tripped the firewall again, and hbp did not help rl. Thread M measured where the joules go (pointers ~18 % of fill power). It rejected score-only fill with banded traceback, lower HBM clock, power_opt_design and a compact HBM map (-36 % throughput). A per-CU-NB host passed regression at 1,164.3 GCUPS; a mixed 20-engine build (4xNB4 + 2xNB2) was pending. M9 then measured 65.1 W sustained at full clock: the design is at the slot's power limit, so 1.5 TCUPS needs less energy per cell, not more engines."
   }
  ],
  "experiments": [
@@ -1763,9 +1763,10 @@
     "power_w": 55.7,
     "exact": true,
     "gcups_proj": null,
-    "ooc_mhz": 358
+    "ooc_mhz": 358,
+    "power_note": "55.7 W peak in the full runs (host gaps between launches); 65.1 W sustained back to back (M9)"
    },
-   "learned": "Same OOC clock, but -16 RAMB36/engine (BRAM 99 % -> ~75 %) let the engines place compactly: chip 293.5 MHz (+7.4 % over qx). The 3-bit store also lowers dynamic power (-1.7 W vs qx at 250 MHz).",
+   "learned": "Same OOC clock, but -16 RAMB36/engine (kernel-region BRAM 99 % -> ~75 %; whole chip 89.7 % -> 70.8 %) let the engines place compactly: chip 293.5 MHz (+7.4 % over qx). The 3-bit store also lowers dynamic power (-1.7 W vs qx at 250 MHz).",
    "difficulty": null
   },
   {
@@ -1842,7 +1843,8 @@
     "edge_gcups": 13.0,
     "affedge_gcups": 331.7,
     "twelve_v_a": 4.43,
-    "fpga_c": 45
+    "fpga_c": 45,
+    "power_note": "55.7 W peak in the full runs (host gaps between launches); 65.1 W sustained back to back (M9)"
    },
    "learned": "Current best: 1,162.9 GCUPS EXACT, no trip. The peak was below the 275 MHz run's because the card started cool: leakage is a large share of power.",
    "difficulty": null
@@ -2173,6 +2175,78 @@
    "difficulty": null
   },
   {
+   "id": "M9_sustained",
+   "design": "rl sustained power at full clock (M9)",
+   "phase": "p8",
+   "parent": "v4_rl",
+   "date": "2026-12-07",
+   "change": "Power sweep at 293 MHz (0.5 below routed, timing-safe): 3 s idle, then 10 s of back-to-back kernel passes, guard on, card parked after.",
+   "kind": "power",
+   "outcome": "kept",
+   "metrics": {
+    "gcups": 1098.6,
+    "mhz": 293,
+    "clock_kind": "card",
+    "engines": 16,
+    "pes": 256,
+    "lut": null,
+    "bram": null,
+    "power_w": 65.1,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Sustained, the card draws 65.1 W (peak 65.4 W, 5.18 A) against the 66 W / 5.2 A guard: 16 engines at full clock already sit at the slot limit. The 55.7 W of the full runs came from host gaps. 1.5 TCUPS therefore needs ~30 % less energy per cell, not more engines. Efficiency 17.9 GCUPS/W board (16.9 with this run's own 1,098.6 GCUPS).",
+   "difficulty": null
+  },
+  {
+   "id": "E1_gpu_compare",
+   "design": "GCUPS/W against CUDASW++4.0, MMseqs2-GPU, Accelign",
+   "phase": "p8",
+   "parent": "M9_sustained",
+   "date": "2026-12-07",
+   "change": "Efficiency comparison: our measured board power against the GPU tools' published peak TCUPS (CUDASW++4.0's own 15.7 GCUPS/W figure, others divided by TDP).",
+   "kind": "analysis",
+   "outcome": "kept",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": null,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "17.9 GCUPS/W board puts the U50 level with or ahead of CUDASW++4.0 (15.7 own figure; 6-16 by TDP), while doing more work per cell (pointers + full traceback). MMseqs2's ~38 GCUPS/W prefilter is gapless and not comparable. Full-text tables were not accessible; Accelign has no number yet.",
+   "difficulty": "Publisher, PMC and bioRxiv pages blocked automated access, so the figures come from abstracts and summaries."
+  },
+  {
+   "id": "R1_layout",
+   "design": "layout analysis of the routed rl checkpoint (R1/R1b)",
+   "phase": "p8",
+   "parent": "v4_rl",
+   "date": "2026-12-07",
+   "change": "tcl/layout_analysis.tcl on the impx routed DCP: device grid, placed cells per module per bin, per-module bounding boxes, worst 2000 setup paths (jobs 146313, 146315).",
+   "kind": "analysis",
+   "outcome": "pending",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": null,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "The device grid (sites, clock regions) came out in minutes; binning 1.47 M placed primitives in a Tcl loop was far slower than expected, so the per-module layout views are not in the report yet.",
+   "difficulty": "The per-cell Tcl loop in Vivado ran for hours; a timing probe (146316) checks which step is slow."
+  },
+  {
    "id": "M7_mixed",
    "design": "swg_v4_mx (4xNB4 + 2xNB2 v4_rm, 146292 -> 146293)",
    "phase": "p8",
@@ -2372,9 +2446,9 @@
    "Other stream depths: qws/rws 8, metas 4, req 2, jobs 4, cmds 2, beats 32, ijs 4; up to 3 outstanding pairs per stream (4 slots); sticky drop flag returned in tb_i bit 15.",
    "I/O: FAST_IO 512-bit beats, FAST_KB (n_kb batches per call), FAST_TBOUT=3 (packed 3-bit path codes per output beat; needs a power-of-two NB). 4 m_axi bundles per CU: gmem0 querys, gmem3 references, gmem1 lengths + penalties, gmem2 tb_streams / tb_is / tb_js; each CU on its own HBM channels (compact map tested: -36 %).",
    "OOC (NB4 CU, 2.6 ns): 358 MHz, 23.0k LUT/engine (CU 92,138 LUT, 143,406 FF, 208 RAMB36); routed chip CU 91.9k LUT.",
-   "Chip: Vitis 2025.1 with the patched U50 platform, auto-scaled 300 -> 293.5 MHz (+7.4 % over v4_qx's 273.3); BRAM utilisation 99 % -> ~75 % (notes).",
+   "Chip: Vitis 2025.1 with the patched U50 platform, auto-scaled 300 -> 293.5 MHz (+7.4 % over v4_qx's 273.3); RAMB36 in the kernel region 99 % -> ~75 % (whole chip 1,205.5 -> 951.5 = 89.7 % -> 70.8 %).",
    "Card (U50 on node08): 1,162.9 GCUPS kernel, EXACT on 200k full 256x256 pairs (1,164.3 with the per-CU-NB host); correct_mix 726.0 / adv 616.0 / edge 13.0 / affedge 331.7 GCUPS, all EXACT.",
-   "Power: guard peak 55.7 W, 12 V 4.43 A, FPGA 45 C at 293.5 MHz; 60.5 W sustained at 250 MHz (-1.7 W vs v4_qx); ~26 pJ per cell above a ~25-28 W idle; slot limit ~66 W (5.5 A).",
+   "Power (card sensors, guard on): sustained back-to-back at 293 MHz 65.1 W mean / 65.4 W peak, 5.18 A, 28.2 W idle (M9), so ~32 pJ per cell above idle and 17.9 GCUPS/W board; the full correctness runs peaked at 55.7 W only because the host leaves gaps between launches. 57.8 W sustained at 250 MHz (-1.7 W vs v4_qx). Guard 66 W / 5.2 A (slot ~5.5 A).",
    "Efficiency: fill efficiency 0.972 (96.7 % PE utilisation); GCUPS = engines x 256 x clock x 0.972 / 1000.",
    "Vivado power (impx DCP, 300 MHz, vectorless): 44.9 W on-chip; 4 kernels x ~5.87 W, HBM switch 9.4 W, shell 8.4 W; pointer-related share of the fill ~18 %.",
    "Verification gates: csim bit-exact vs tools/swg_ref.py with every mutant caught (46 runs), cosim PASS, every card run EXACT with no drop flag."
