@@ -1,0 +1,1 @@
+source_build=gl_bin_pe160_nb8_nk6_L192_short150clk_k30 restamped_up_mhz=325 signed_mhz=327.8

@@ -1,0 +1,1 @@
+source_build=gl_bin_pe256_nb8_nk4_L256_short4clk_k30 restamped_up_mhz=325 signed_mhz=328.6

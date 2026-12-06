@@ -1,0 +1,3 @@
+NAME=gl_bin_pe256_nb8_nk4_L256_short4clk_k30 STAGE=hw FREQ=300 DEFS=-DMAX_QUERY_LENGTH=256 -DMAX_REFERENCE_LENGTH=256 -DPE_NUM=256 -DN_BLOCKS=8 -DVPP_CLI -DFAST_IO -DFAST_KB -DFAST_KB_MAX=64 -DFAST_TBOUT=3 -DFAST_DIFF 
+LINK_XO XO=/home/aditya.shankar/genomic_ternary_packing_idea/builds/gl_bin_pe256_nb8_nk4_L256_short4clk/xo/seq_align_multiple_static.xo K=seq_align_multiple_static NK=4 CFG= LINK_SLR= RW_PBLOCK_TCL=/home/aditya.shankar/genomic_ternary_packing_idea/scripts/tcl/kclk_3p0.tcl RW_POST_TCL=post_route_short3.tcl RW_PLACE_DIR= SAVE_DCP= IPCACHE_DIR= STOP_AT= FROM_DIR= FROM_STEP= VPP_EXTRA= host=node02.local job=143976
+link_xo_seconds=12204 rc=0 stop_at=end from_step=
