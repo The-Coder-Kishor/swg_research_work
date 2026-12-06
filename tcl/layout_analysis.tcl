@@ -14,8 +14,9 @@ file mkdir $out
 set PF [open $out/progress.txt w]
 proc group_of {n} {
     if {[regexp {seq_align_multiple_static_(\d+)/inst/(.*)$} $n -> cu rest]} {
-        foreach m {FillTask_\d+_U0 WalkTask_\d+_U0 WalkTask_U0 LoaderQ\w*_U0 LoaderR\w*_U0 Gather\w*_U0 AxiW\w*_U0 Loader\w*_U0 Walk\w*_U0 Fill\w*_U0} {
-            if {[regexp "($m)" $rest -> mm]} { regsub {_U0$} $mm {} mm; return "cu$cu/$mm" }
+        # each pattern braced: an unbraced list element loses its backslashes (\d -> d) when the list is split
+        foreach m {{FillTask_\d+_U0} {WalkTask_\d+_\d+_U0} {WalkTask_\d+_U0} {words_\d+_\d+_U} {LoaderQ\w*_U0} {LoaderR\w*_U0} {Gather\w*_U0} {AxiW\w*_U0} {Loader\w*_U0} {Walk\w*_U0} {Fill\w*_U0}} {
+            if {[regexp "($m)" $rest -> mm]} { regsub {_U0?$} $mm {} mm; return "cu$cu/$mm" }
         }
         if {[regexp {m_axi_(gmem\d)} $rest -> g]} { return "cu$cu/maxi_$g" }
         return "cu$cu/ctrl_other"
