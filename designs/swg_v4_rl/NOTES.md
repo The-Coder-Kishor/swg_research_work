@@ -73,3 +73,10 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   1.8 W lower load is just less work; energy per cell is higher. Not used. Per-CU HBM channels stay.
 - Full card run of the compact build at 300 MHz (M8d): all sets EXACT, tput 659.5 GCUPS at 57.7 W peak, i.e. 43 %
   below rl at 293.5 MHz. The extra clock does nothing while the CUs wait on the shared HBM channels.
+
+## Sustained power at full clock (M9, 2026-12-07)
+- setclk 293 MHz, 10 s of back-to-back kernel passes: load 65.1 W mean / 65.4 W peak, 5.18 A, 41 C, idle 28.2 W,
+  1,098.6 kernel GCUPS. The full correctness+tput runs reported 55.7 W peak because the host leaves gaps between
+  launches. Energy efficiency: 16.9 GCUPS/W (board), 29.8 GCUPS/W above idle.
+- This is the slot limit already. A 20-engine build at the same power needs ~235 MHz (~1.16 TCUPS): more engines
+  only help if the energy per cell falls.

@@ -85,3 +85,6 @@ Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W id
   if item 1 lands and is power-limited, not area-limited.
 - **Results (2026-12-07, card M8 at 250 MHz):** item 2 (compact HBM) -36 % throughput, dropped; power_opt no
   measurable saving after the temperature correction, dropped. Remaining lever: item 1 (mixed 20 engines, link 146293).
+- **M9 (2026-12-07): sustained full-clock power of rl is 65.1 W (5.18 A)**, not 55.7 W (that was with host gaps).
+  16 engines at 293.5 MHz already sit at the 66 W / 5.2 A guard. 1.5 TCUPS therefore needs ~30 % less energy per cell
+  (or a lower idle), not more engines; the mixed 20-engine build can only run at ~235 MHz under the cap.
