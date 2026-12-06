@@ -51,3 +51,10 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   copies of the CU glue (loaders, gather, 3 HBM ports each) instead of 4. NB=4 x NK=5 was rejected: CU 5 would
   put 12 engines (576 RAMB36) on SLR0, which only has ~512 free for engines.
 - 146268 (v4_rl20, 2 x 10 CUs) FAILED at link: 4 m_axi bundles per CU -> 40 HBM switch ports > 32. Follow-up: designs/swg_v4_rm (references on gmem1, 3 ports per CU).
+
+## impx relink and hard-block placement (2026-12-06)
+- 146260 impx relink of the rl XO: **300 MHz met, no auto-scaling** (plain rl 293.5). Card run L4c.
+- hbp chain: export 146275, tools/hbp_place.py (2,816 sites), relink 146276 with impx settings: **294.8 MHz**, i.e.
+  worse than impx alone. With 48 RAMB36 per engine and BRAM at 57 %, Vivado's own placement is already compact
+  enough; forcing blocks into bisected regions (some engines went 4 -> 8 clock regions) costs more than it saves.
+  Not taken to the card.

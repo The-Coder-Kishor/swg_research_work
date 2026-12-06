@@ -11,3 +11,8 @@
 - **Runs (2026-12-06):** 146269 csim, 146270 csynth, 146271 OOC, 146272 chip build of the 20-engine preset v4_rm20
   (after csim), 146273 cosim (preset v4_rm, NB4 NK4 parameters).
 - **Win condition:** chip clock above 235 MHz (20 x 235 = 16 x 293.5) at a card peak under the guard limits.
+- Results: csim PASS (46), cosim PASS, OOC NB2 CU 346 MHz / 25.0k LUT per engine. Chip build 146272 (2 x 10 CUs)
+  FAILED at route: 41,287 node overlaps inside the HBM switch (hmss_0). 30 AXI ports into the HBM crossbar plus
+  10 CUs' adapters in SLR0's HBM region cannot be routed. 4 x 5 CUs does not fit either (the fifth CU puts 12
+  engines = 576 RAMB36 on one SLR, ~512 free). 20 engines needs either fewer HBM ports per engine or a smaller
+  per-engine store.
