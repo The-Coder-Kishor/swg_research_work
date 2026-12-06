@@ -38,3 +38,8 @@ Best today: v4_rl, 16 engines x 256 PEs at 293.5 MHz, **1,162.9 GCUPS EXACT** (9
 5. Then 20-24 engines with whichever of 2-4 paid off.
 
 Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W idle that is ~52 W.
+
+## Results
+- Step 2 (HBM clock, card, M2): hbm_aclk 450 -> 300 -> 200 saved only 0.4-0.8 W idle / 0.5-0.7 W load, and cost
+  2.5 % kernel throughput (the loaders wait on HBM). The ~9 W "HBM subsystem" in the Vivado estimate is mostly not
+  clock-dependent switching. Dropped; the idle floor has to come from elsewhere (or not at all).
