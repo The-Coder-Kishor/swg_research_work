@@ -261,6 +261,7 @@ design, then go to the chip build and card.
 | M8a | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbm450 (M2 copy kept as ..._hbm450_M2), log out/power_sweep_M8.log | rl baseline rerun, 250 MHz, 10 s sustained, guard on | DONE: idle 26.8 W, load 57.8 W (peak 57.9, 4.58 A, 41 C), 973.7 kernel GCUPS (matches M2) |
 | M8b | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbmc, same log | compact HBM map, 250 MHz | DONE: idle 27.0 W, load 56.0 W (4.46 A, 43 C) but **625.2 kernel GCUPS (-36 %)**, CU spread 7.6 ms vs 0.2: the 4 CUs serialise on 3 shared HBM channels. ~46 pJ/cell above idle vs ~32. **Dropped** |
 | M8c | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_popt, same log | power_opt_design relink, 250 MHz | DONE: idle 27.2 W, load 58.7 W (4.65 A, 45 C), 985.9 kernel GCUPS. +0.9 W vs M8a at +4 C (~+1.4 W leakage at ~0.35 W/C) -> no measurable saving. **Dropped**; parked on vadd |
+| M8d | card (node08) | results/card/swg_v4_rl_pe256_nb4_nk4_L256_hbmc, log out/card_rl_hbmc300.log | compact HBM build at its full 300 MHz (user request), full correctness + tput, guard on | DONE: all 5 sets EXACT, **tput 659.5 GCUPS** (rl 1,162.9 at 293.5); peak 57.7 W, 4.61 A, 46 C; parked. Confirms the HBM-channel bottleneck: 300 MHz cannot recover the -36 % |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

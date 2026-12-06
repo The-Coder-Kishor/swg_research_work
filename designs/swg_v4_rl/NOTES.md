@@ -71,3 +71,5 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
 - HBMMAP=compact relink (146291, all CUs on HBM[0..2]): 300 MHz met, but on the card kernel throughput falls 36 %
   (625 vs 974 GCUPS at 250 MHz; per-CU kernel times spread 7.6 ms) because the CUs share three HBM channels. The
   1.8 W lower load is just less work; energy per cell is higher. Not used. Per-CU HBM channels stay.
+- Full card run of the compact build at 300 MHz (M8d): all sets EXACT, tput 659.5 GCUPS at 57.7 W peak, i.e. 43 %
+  below rl at 293.5 MHz. The extra clock does nothing while the CUs wait on the shared HBM channels.
