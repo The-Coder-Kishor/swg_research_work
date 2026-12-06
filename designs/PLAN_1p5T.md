@@ -51,3 +51,12 @@ Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W id
   column-carry max) **W=32: 98.3 %, W=64: 100 %**, every certified path equal to the oracle. Cost: the band engine
   runs 2 recurrences over 23 % (W=32) of the cells, so the redesign only saves energy if pointers + store + deskew
   are more than ~35-40 % of today's per-cell energy -> power breakdown M1b decides. Full run M4.
+- **Step 4 verdict: not worth building (2026-12-06).** Full model run (M4): certified W=32 / W=48 = mix 98.3 / 99.7 %,
+  adv 91.9 / 97.0 %, affedge 95.0 / 95.7 %, but the headline tput set (random pairs) only **52.6 / 88.6 %**. Its max
+  cell lies anywhere and the zero region is full of small random hits, so the column-max bounds are loose. At
+  W=48 the band engine does 2 recurrences over ~21 % of the cells (~0.4 fill-equivalents) and 11 % of the pairs
+  still need a full-pointer engine. Power breakdown (M1b, vectorless): the pointer store + deskew + pointer logic
+  are ~18 % of the fill's 20.7 W; break-even needs ~35-40 %. Net: more energy per pair, not less.
+- Where the fill's energy actually goes (chip-wide, 300 MHz): signals 10.1 W, LUT logic 5.8, clocks 5.6,
+  **DSP 3.0 W (the column-carry max tracker, 128 DSP48 per engine)**, BRAM 2.8. Next levers: a cheaper max
+  tracker (~14 % of the fill), power_opt (M3), and the C-slow register load (clocks + signals).
