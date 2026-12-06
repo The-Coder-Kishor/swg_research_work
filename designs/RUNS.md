@@ -256,6 +256,11 @@ design, then go to the chip build and card.
 | M6 | **146291** | swg_v4_rl_pe256_nb4_nk4_L256_hbmc | relink of the rl XO with HBMMAP=compact (all CUs on HBM[0..2]: 2 MCs) -> card A/B at 250 MHz | PENDING |
 | M7 | **146292** -> **146293** | swg_v4_mx2_xo (XO, kernel seq_align_b2, NB2) -> swg_v4_mx_pe256_nb4x4_nb2x2_L256 | mixed CUs: 4 x NB4 + 2 x NB2 (v4_rm), 20 engines, 10 per SLR, 18 HBM ports | PENDING (link waits for the XO) |
 | M7h | card (node08) | results/card/swg_v4_rl_pe256_nb4_nk4_L256_newhost, log out/card_rl_newhost.log | regression: rl bundle with the per-CU-NB host (--cus default) | DONE: all 5 sets EXACT, **tput 1,164.3 GCUPS** (old host 1,162.9); peak 56.5 W, 4.50 A, 49 C; parked. New host OK |
+| M3b | 146286 slurm (link) | builds/swg_v4_rl_pe256_nb4_nk4_L256_popt | rl XO relinked with power_opt_design | DONE 4 h 31 m: 293.5 MHz (same as rl) |
+| M6b | 146291 slurm (link) | builds/swg_v4_rl_pe256_nb4_nk4_L256_hbmc | rl XO relinked with HBMMAP=compact (all 4 CUs on HBM[0..2]) | DONE 4 h 07 m: 300 MHz met |
+| M8a | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbm450 (M2 copy kept as ..._hbm450_M2), log out/power_sweep_M8.log | rl baseline rerun, 250 MHz, 10 s sustained, guard on | DONE: idle 26.8 W, load 57.8 W (peak 57.9, 4.58 A, 41 C), 973.7 kernel GCUPS (matches M2) |
+| M8b | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbmc, same log | compact HBM map, 250 MHz | DONE: idle 27.0 W, load 56.0 W (4.46 A, 43 C) but **625.2 kernel GCUPS (-36 %)**, CU spread 7.6 ms vs 0.2: the 4 CUs serialise on 3 shared HBM channels. ~46 pJ/cell above idle vs ~32. **Dropped** |
+| M8c | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_popt, same log | power_opt_design relink, 250 MHz | DONE: idle 27.2 W, load 58.7 W (4.65 A, 45 C), 985.9 kernel GCUPS. +0.9 W vs M8a at +4 C (~+1.4 W leakage at ~0.35 W/C) -> no measurable saving. **Dropped**; parked on vadd |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

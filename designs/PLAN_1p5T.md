@@ -83,3 +83,5 @@ Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W id
   item 1 at lower power, with headroom only if more engines also fit by LUT (~22k each -> 24 is about the limit).
   Cost: port every v4 change (credit FIFO, walkers, rl pointers, rm ports) onto the v3_cell fill: weeks. Worth it only
   if item 1 lands and is power-limited, not area-limited.
+- **Results (2026-12-07, card M8 at 250 MHz):** item 2 (compact HBM) -36 % throughput, dropped; power_opt no
+  measurable saving after the temperature correction, dropped. Remaining lever: item 1 (mixed 20 engines, link 146293).

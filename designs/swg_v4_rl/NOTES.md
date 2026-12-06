@@ -64,3 +64,10 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   power was low (57.8 W, 47 C), and routed timing is clean (WNS 0.000, hold +0.007). Common factor with the v4_qc
   impx build (same trip): the impx link settings (post-route phys_opt AggressiveExplore). Cause unknown; the impx
   bundle is not used. Best stays plain rl at 293.5 MHz, 1,162.9 GCUPS.
+
+## power_opt and compact HBM map (2026-12-07, M3b/M6b/M8)
+- power_opt_design relink (146286): 293.5 MHz. Card at 250 MHz: load 58.7 W vs 57.8 W for plain rl, but 4 C hotter;
+  after the leakage correction no measurable saving. Not used.
+- HBMMAP=compact relink (146291, all CUs on HBM[0..2]): 300 MHz met, but on the card kernel throughput falls 36 %
+  (625 vs 974 GCUPS at 250 MHz; per-CU kernel times spread 7.6 ms) because the CUs share three HBM channels. The
+  1.8 W lower load is just less work; energy per cell is higher. Not used. Per-CU HBM channels stay.
