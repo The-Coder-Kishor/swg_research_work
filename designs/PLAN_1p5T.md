@@ -43,3 +43,11 @@ Target arithmetic: 22 engines at 280 MHz = 1,525 GCUPS; at ~20 pJ/cell + 21 W id
 - Step 2 (HBM clock, card, M2): hbm_aclk 450 -> 300 -> 200 saved only 0.4-0.8 W idle / 0.5-0.7 W load, and cost
   2.5 % kernel throughput (the loaders wait on HBM). The ~9 W "HBM subsystem" in the Vivado estimate is mostly not
   clock-dependent switching. Dropped; the idle floor has to come from elsewhere (or not at all).
+- Step 4 model (tools/band_tb_model.py, 2026-12-06): the traceback is not the local path; it runs from the max cell
+  to row 0 / column 0, and EXACT compares the path incl. ties. Exactness by construction: the band engine computes
+  lower and upper bounds of H / I / D (unknown outside cells get provable bounds), and a pair is accepted only if
+  every traceback decision is the same for all values in [L, U]; otherwise fallback. Smoke test (60 mix pairs):
+  bounds from S* only certify 18-62 %; with the fill's column maxima as the outside bound (already computed by the
+  column-carry max) **W=32: 98.3 %, W=64: 100 %**, every certified path equal to the oracle. Cost: the band engine
+  runs 2 recurrences over 23 % (W=32) of the cells, so the redesign only saves energy if pointers + store + deskew
+  are more than ~35-40 % of today's per-cell energy -> power breakdown M1b decides. Full run M4.

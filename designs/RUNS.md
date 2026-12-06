@@ -247,7 +247,9 @@ design, then go to the chip build and card.
 ## Thread M: toward 1.5 TCUPS (designs/PLAN_1p5T.md), 2026-12-06
 | stage | job | output | what | status |
 |---|---|---|---|---|
-| M1 | **146285** | out/power/rl_impx/power.rpt | Vivado hierarchical power of the rl impx routed DCP (tcl/power_report.tcl): where the joules go | PENDING |
+| M1 | **146285** | out/power/rl_impx/power.rpt | Vivado power, rl impx routed DCP, vectorless, depth 4 | DONE: on-chip 44.9 W at 300 MHz: kernels 4 x ~5.87 W = 23.5 W, hmss (HBM switch) 9.4 W, blp (shell) 8.4 W; by type: signals 10.2, CLB logic 7.8, HBM 6.7, clocks 5.6, GTY 4.4, DSP 3.0, BRAM 2.8 (whole chip), static 3.3 W. Depth 4 stops at the CU, rerun deeper (M1b) |
+| M1b | 146288 (cancelled: bad empty arg) -> **146289** | out/power/rl_impx_d9/power.rpt | same at hierarchy depth 9, toggle 12.5 % (tcl/power_report.tcl 4th arg = depth): fill vs walker vs store split | PENDING |
+| M4 | **146287** | logs/band_model-146287.out | tools/band_tb_model.py: score-only fill + certified banded traceback (lower/upper bound recompute, column-max bound), W 16/24/32/48, all five datasets (tput: first 20k pairs) | PENDING |
 | M2 | card (node08) | out/power_sweep/swg_v4_rl_pe256_nb4_nk4_L256_hbm{450,300,200}, log out/power_sweep_rl_hbm.log | kernel 250 MHz, hbm_aclk 450 / 300 / 200, 10 s sustained each | DONE, no trip, parked: idle 26.7 / 26.3 / 25.9 W; load 57.8 / 57.3 / 57.1 W (FPGA 40 / 43 / 45 C, so the true saving is ~1 W at most); kernel GCUPS 984.3 / 959.6 / 960.3 (**-2.5 %** below 450 MHz: the loaders feel HBM latency). Not worth it: -2.5 % throughput for ~-1.5 % power. hbm_aclk stays 450 |
 | M3 | **146286** | swg_v4_rl_pe256_nb4_nk4_L256_popt | relink of the rl XO with power_opt_design enabled (plain settings otherwise, no impx) | PENDING |
 
