@@ -7,7 +7,7 @@ import argparse, collections, csv, datetime, json, math, os, re, statistics, sub
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument("--layout", default=os.path.join(R, "out/layout/rl_impx_d"))
-ap.add_argument("--ljob", default="146319")
+ap.add_argument("--ljob", default="146320")
 a = ap.parse_args()
 XB, YB = 32, 8          # display bin in RPM units (x is ~4x finer than y in RPM; this gives near-square clock regions)
 SRC_BIN = 8             # bin size used by layout_analysis.tcl
@@ -71,7 +71,7 @@ def layout():
             fg, fn = max(fc.items(), key=lambda t: t[1])
             engbins.append([b[0], b[1], fidx[fg], round(fn / tot, 2)])
         top = ", ".join(f"{g} {n:,}" for g, n in gc.most_common(4))
-        lt = f"LUT {lu:,} of {capl:,} ({100 * lu / capl:.0f} %)\n" if capl else ""
+        lt = f"{lu:,} LUT cells on {capl:,} LUT6 sites ({lu / capl:.2f} per site; 2 can share a fractured LUT6)\n" if capl else ""
         hover.append([b[0], b[1], lt + "cells by owner: " + top])
     hardl = [[b[0], b[1], round(v[0], 1), v[1], v[2]] for b, v in hard.items() if any(v)]
     capl = [[b[0], b[1], v[0], v[1], v[2], v[3], v[4]] for b, v in cap.items()]
@@ -162,16 +162,16 @@ def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0):
                     F.append({"sev": "med", "title": f"{g['g']} sits far from its fill",
                               "detail": f"Centroid distance ~{d:.0f} RPM-y units (a clock region is ~124). The walker reads the fill's pointer store every cycle, so the BRAM read path gets long."})
     # 4. density hot spots
-    hot = [d for d in dens if d[2] > 0.9]
+    hot = [d for d in dens if d[2] > 1.0]
     if hot:
         bycr = collections.Counter()
         for bx, by, d in hot:
             for c in cr:
                 if c["bx0"] <= bx <= c["bx1"] and c["by0"] <= by <= c["by1"]:
                     bycr[c["cr"]] += 1
-        F.append({"sev": "med", "title": f"{len(hot)} bins above 90 % LUT occupancy",
+        F.append({"sev": "med", "title": f"{len(hot)} of {len(dens)} bins hold more LUT cells than LUT6 sites",
                   "detail": "Over-full bins by clock region: " + ", ".join(f"{k} {v}" for k, v in bycr.most_common(8)) +
-                  ". Dense packing raises local routing demand; the worst paths are 74-80 % route delay."})
+                  ". There the placer paired LUTs into fractured LUT6s; dense packing raises local routing demand, and the worst paths are 74-80 % route delay."})
     # 5. BRAM saturation per clock region
     crb = collections.defaultdict(lambda: [0, 0])
     for b, v in cap.items():

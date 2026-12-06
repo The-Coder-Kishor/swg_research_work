@@ -45,7 +45,7 @@ proc main {dcp out} {
 
     # --- device grid -----------------------------------------------------------------------------------------------------
     prog "grid"
-    set sites [get_sites -filter {SITE_TYPE =~ SLICE* || SITE_TYPE =~ RAMB36* || SITE_TYPE =~ RAMB18* || SITE_TYPE == DSP48E2 || SITE_TYPE == URAM288 || SITE_TYPE =~ HBM*}]
+    set sites [get_sites -filter {SITE_TYPE =~ SLICE* || SITE_TYPE =~ RAMB* || SITE_TYPE == DSP48E2 || SITE_TYPE == URAM288 || SITE_TYPE =~ HBM*}]
     set st [get_property SITE_TYPE $sites]; set rx [get_property RPM_X $sites]; set ry [get_property RPM_Y $sites]
     set crs [get_property CLOCK_REGION $sites]
     # Tcl arrays, not dicts: reading a large dict/list value ($var) costs a copy in Vivado's Tcl (probe R1c),
@@ -54,7 +54,8 @@ proc main {dcp out} {
     foreach s $sites t $st x $rx y $ry c $crs {
         set pos($s) [list $x $y $c]
         set bx [expr {$x / $BIN}]; set by [expr {$y / $BIN}]
-        switch -glob -- $t { SLICE* {set k SLICE} RAMB36* {set k RAMB36} DSP* {set k DSP} URAM* {set k URAM} HBM* {set k HBM} default {set k OTHER} }
+        # a free 36 Kb BRAM site reports RAMBFIFO36, a used one RAMB36 (R1e counted only the 949 used ones); 18 Kb halves are not capacity
+        switch -glob -- $t { SLICE* {set k SLICE} RAMB36* - RAMBFIFO36* {set k RAMB36} RAMB18* - RAMBFIFO18* - RAMB181* {set k RAMB18H} DSP* {set k DSP} URAM* {set k URAM} HBM* {set k HBM} default {set k OTHER} }
         if {[info exists cap($bx,$by,$k)]} { incr cap($bx,$by,$k) } else { set cap($bx,$by,$k) 1 }
         if {[info exists crbox($c)]} {
             lassign $crbox($c) a b cc d

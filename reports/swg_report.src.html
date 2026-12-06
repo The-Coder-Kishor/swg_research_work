@@ -338,7 +338,7 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 <div id="lwrap">
 <div class="fig">
   <div class="controls">
-    <label for="lv">View <select id="lv"><option value="owner">owner (CU / shell / HBM switch)</option><option value="engine">engines (fill tasks)</option><option value="density">LUT density vs capacity</option><option value="hard">BRAM / DSP / URAM</option></select></label>
+    <label for="lv">View <select id="lv"><option value="owner">owner (CU / shell / HBM switch)</option><option value="engine">engines (fill tasks)</option><option value="density">LUT cells per LUT6 site</option><option value="hard">BRAM / DSP / URAM</option></select></label>
     <label for="lp"><input type="checkbox" id="lp" checked> worst timing paths</label>
     <label for="lb"><input type="checkbox" id="lb"> engine bounding boxes</label>
   </div>
@@ -933,8 +933,8 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
       L.engbins.forEach(([bx, by, k, frac]) => { const g = keys[k], cu = +g.match(/cu(\d+)/)[1], e = +(g.match(/FillTask_(\d+)/) || [0, 0])[1]; ctx.globalAlpha = 0.3 + 0.7 * frac; ctx.fillStyle = cuColor(cu); ctx.fillRect(bx * sc, Y(by), sc, sc); ctx.globalAlpha = 1; if (e % 2) { ctx.fillStyle = css("--panel"); ctx.fillRect(bx * sc + sc / 3, Y(by) + sc / 3, sc / 3, sc / 3); } });
       L.cus.forEach(cu => legend.push([`CU ${cu} fills (dot = odd engine)`, cuColor(cu)]));
     } else if (view === "density") {
-      L.density.forEach(([bx, by, d]) => { const c = d > 0.9 ? css("--bad") : d > 0.75 ? css("--hot") : d > 0.5 ? css("--warn") : css("--accent"); ctx.globalAlpha = Math.min(1, 0.2 + d); ctx.fillStyle = c; ctx.fillRect(bx * sc, Y(by), sc, sc); });
-      ctx.globalAlpha = 1; legend.push(["< 50 % LUT", css("--accent")], ["50–75 %", css("--warn")], ["75–90 %", css("--hot")], ["> 90 %", css("--bad")]);
+      L.density.forEach(([bx, by, d]) => { const c = d > 1.0 ? css("--bad") : d > 0.75 ? css("--hot") : d > 0.5 ? css("--warn") : css("--accent"); ctx.globalAlpha = Math.min(1, 0.2 + d * 0.8); ctx.fillStyle = c; ctx.fillRect(bx * sc, Y(by), sc, sc); });
+      ctx.globalAlpha = 1; legend.push(["< 0.5 LUT cells per LUT6 site", css("--accent")], ["0.5–0.75", css("--warn")], ["0.75–1.0", css("--hot")], ["> 1.0 (fractured LUT pairs)", css("--bad")]);
     } else {
       L.hard.forEach(([bx, by, rb, ds, ur]) => { if (rb) { ctx.fillStyle = css("--accent"); ctx.fillRect(bx * sc, Y(by), sc / 3, sc); } if (ds) { ctx.fillStyle = css("--hot"); ctx.fillRect(bx * sc + sc / 3, Y(by), sc / 3, sc); } if (ur) { ctx.fillStyle = css("--pend"); ctx.fillRect(bx * sc + 2 * sc / 3, Y(by), sc / 3, sc); } });
       legend.push(["RAMB36/18 used", css("--accent")], ["DSP48E2 used", css("--hot")], ["URAM used", css("--pend")]);
