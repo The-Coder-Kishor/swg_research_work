@@ -16,3 +16,9 @@
   10 CUs' adapters in SLR0's HBM region cannot be routed. 4 x 5 CUs does not fit either (the fifth CU puts 12
   engines = 576 RAMB36 on one SLR, ~512 free). 20 engines needs either fewer HBM ports per engine or a smaller
   per-engine store.
+
+## Mixed 20-engine build (M7 link 146293, M10 card 2026-12-07)
+- Link 146293 done in 11 h 19 min, auto-scaled to 221.2 MHz (rl 293.5); vectorless power 67.0 W (63 W budget).
+- Card (guard on, parked on vadd): tput **882.8 GCUPS EXACT**; correct_mix 650.7 / adv 615.0 / edge 9.2 / affedge
+  258.1 EXACT; guard peak 57.1 W, 12V 4.52 A, FPGA 51 C. Projection was 20 x 256 x 221.2 x 0.97 = 1,099 GCUPS, so
+  ~20 % is lost on top of the clock drop (the NB2 CUs and the host's per-CU split). Verdict: closed, rl stays best.
