@@ -352,7 +352,7 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 <div class="fig scrollx" style="padding:0"><table id="engtab"><thead><tr><th>Engine</th><th class="num">Cells</th><th class="num">Bbox W×H (RPM)</th><th class="num">Clock regions</th><th>Regions</th><th>SLR</th></tr></thead><tbody></tbody></table></div>
 <h3>Worst setup paths</h3>
 <div class="fig scrollx" style="padding:0"><table id="pathtab"><thead><tr><th class="num">Slack ns</th><th class="num">Delay ns</th><th class="num">Levels</th><th class="num">Fanout</th><th class="num">Span</th><th>From</th><th>To</th></tr></thead><tbody></tbody></table></div>
-<p class="cap">From the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): the worst paths start at an <code>addr_reg</code> with fanout ~100 that drives the deskew SRL16Es, then 6 LUT levels into the fill's state registers; 74–80 % of the delay is routing. That is the shift-register address broadcast inside each FillTask.</p>
+<p class="cap">Cross-check with the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): its worst paths are <code>words_b_s_U/addr_reg</code> (fanout ~100) → the SRL16E storage of the SRL-based <b>words FIFO</b> between a fill and its walker → 6 LUT levels → the walker's word registers (<code>n0</code>/<code>n1</code>); 74–80 % of the delay is routing. The layout analysis above finds the same class at the top of its list.</p>
 </div>
 </section>
 
@@ -672,7 +672,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     const mx = hov(el("g", {}, S), "Bottom max tracker: when the last column of a pair leaves PE 255 it issues the walker job: start cell (i, j) of the maximum.");
     R(200, top + H + 32, 120, 22, {fill: "var(--accent-soft)", stroke: "var(--accent)"}, mx); M(260, top + H + 47, "best cell (i, j)", {"text-anchor": "middle", fill: "var(--ink)"}, mx);
     // deskew
-    const dk = hov(el("g", {}, S), "Deskew: the PEs finish a column at different clocks (the wavefront is diagonal). Shift registers (SRL) line up each 32-row group's 3-bit pointers into one 96-bit word per column. ~1.4k LUT per engine; its address fan-out is among the worst timing paths.");
+    const dk = hov(el("g", {}, S), "Deskew: the PEs finish a column at different clocks (the wavefront is diagonal). Shift registers (SRL) line up each 32-row group's 3-bit pointers into one 96-bit word per column. ~1.4k LUT per engine.");
     R(285, top, 50, H, {fill: "var(--panel2)"}, dk); T(310, top + H / 2, "deskew", {"text-anchor": "middle", transform: `rotate(-90 310 ${top + H / 2})`, fill: "var(--muted)"}, dk);
     // store: 8 banks x 4 slots
     const sx = 370, sw = 230, bh = H / 8;
@@ -691,7 +691,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     });
     const ga = hov(el("g", {}, S), "To Gather and AxiW: path codes are packed (3 bits each, FAST_TBOUT=3) into 512-bit beats and written to HBM in pair order.");
     R(850, 215, 120, 60, {fill: "var(--panel2)"}, ga); T(910, 240, "Gather", {"text-anchor": "middle", "font-weight": 600}, ga); M(910, 258, "→ AxiW → HBM", {"text-anchor": "middle"}, ga);
-    const cr = hov(el("g", {}, S), "Credit FIFO (v4_qc): the fill holds one credit per free slot in each walker's words FIFO (8 at power-on) and walkers hand a 1-bit token back per packet. So no 'FIFO full' signal ever has to stall the fill: this took the design past 1 TCUPS.");
+    const cr = hov(el("g", {}, S), "Credit FIFO (v4_qc): the fill holds one credit per free slot in each walker's words FIFO (8 at power-on) and walkers hand a 1-bit token back per packet. So no 'FIFO full' signal ever has to stall the fill: this took the design past 1 TCUPS. The words FIFO itself is SRL-based; its address register (fanout ~100) starts most of the chip's worst timing paths.");
     const credD = "M650,140 L630,140 L630,62 C560,14 330,14 225,58", credD2 = "M650,330 L630,330 L630,62 C560,14 330,14 225,58";
     el("path", {d: credD, fill: "none", stroke: "var(--pend)", "stroke-dasharray": "4 4", "stroke-width": 1.4}, cr); el("path", {d: credD2, fill: "none", stroke: "var(--pend)", "stroke-dasharray": "4 4", "stroke-width": 1.4}, cr);
     M(430, 14, "credits back to the fill", {"text-anchor": "middle", fill: "var(--pend)"});
@@ -911,7 +911,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 /* ---------- layout ---------- */
 (function () {
   const $ = id => document.getElementById(id);
-  if (!L || !L.grid) { $("lwrap").hidden = true; const nd = $("lnodata"); nd.hidden = false; nd.textContent = "The layout data is not in this build of the report yet: the Vivado analysis of the routed checkpoint (tcl/layout_analysis.tcl) had not finished when the page was generated. The worst-path summary from the build's own timing report is below; rerun tools/make_report.py once out/layout/ holds cells.csv, bbox.csv and paths.csv."; nd.insertAdjacentHTML("afterend", "<p class=\"cap\">From the plain rl build's own report (impl/design_analysis_routed.rpt, 300 MHz target before auto-scaling): the worst paths start at an addr_reg with fanout ~100 that drives the deskew SRL16Es, then 6 LUT levels into the fill's state registers; 74–80 % of the delay is routing.</p>"); return; }
+  if (!L || !L.grid) { $("lwrap").hidden = true; const nd = $("lnodata"); nd.hidden = false; nd.textContent = "The layout data is not in this build of the report yet: the Vivado analysis of the routed checkpoint (tcl/layout_analysis.tcl) had not finished when the page was generated. The worst-path summary from the build's own timing report is below; rerun tools/make_report.py once out/layout/ holds cells.csv, bbox.csv and paths.csv."; nd.insertAdjacentHTML("afterend", "<p class=\"cap\">From the plain rl build's own report (impl/design_analysis_routed.rpt, 300 MHz target before auto-scaling): the worst paths start at the addr_reg (fanout ~100) of the SRL-based words FIFO between a fill and its walker, go through its SRL16E storage and 6 LUT levels into the walker's word registers; 74–80 % of the delay is routing.</p>"); return; }
   const cv = $("lc"), ctx = cv.getContext("2d");
   const GW = L.grid.w, GH = L.grid.h;
   const sc = Math.max(3, Math.floor(Math.min(900, Math.max(320, cv.parentElement.clientWidth - 4)) / GW));
@@ -950,7 +950,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     $("llegend").innerHTML = legend.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("");
   }
   const hov = {}; L.hover.forEach(h => hov[h[0] + "," + h[1]] = h[2]);
-  cv.addEventListener("mousemove", ev => { const r = cv.getBoundingClientRect(); const bx = Math.floor((ev.clientX - r.left) * cv.width / r.width / sc), by = GH - 1 - Math.floor((ev.clientY - r.top) * cv.height / r.height / sc); const h = hov[bx + "," + by]; $("lhov").textContent = `bin (${bx}, ${by}) · RPM x ${bx * L.bin}–${bx * L.bin + L.bin - 1}, y ${by * L.bin}–${by * L.bin + L.bin - 1}\n` + (h || "no placed kernel or shell cells"); });
+  cv.addEventListener("mousemove", ev => { const r = cv.getBoundingClientRect(); const bx = Math.floor((ev.clientX - r.left) * cv.width / r.width / sc), by = GH - 1 - Math.floor((ev.clientY - r.top) * cv.height / r.height / sc); const h = hov[bx + "," + by]; $("lhov").textContent = `bin (${bx}, ${by}) · RPM x ${bx * (L.xbin || L.bin)}–${bx * (L.xbin || L.bin) + (L.xbin || L.bin) - 1}, y ${by * L.bin}–${by * L.bin + L.bin - 1}\n` + (h || "no placed kernel or shell cells"); });
   ["lv", "lp", "lb"].forEach(id => $(id).addEventListener("change", draw)); draw();
   $("lflags").innerHTML = L.flags.map(f => `<div class="flag"><span class="sev ${f.sev}">${f.sev}</span><div><b>${esc(f.title)}</b><br>${esc(f.detail)}</div></div>`).join("");
   document.querySelector("#engtab tbody").innerHTML = L.engines.map(e => `<tr><td class="mono">${esc(e.g)}</td><td class="num">${e.cells.toLocaleString()}</td><td class="num">${e.x1 - e.x0} × ${e.y1 - e.y0}</td><td class="num">${e.ncr}</td><td class="mono" style="font-size:11px">${esc(e.crs)}</td><td>${esc(e.slr)}</td></tr>`).join("");

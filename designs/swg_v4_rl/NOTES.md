@@ -91,3 +91,10 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
 - Headline efficiency (2026-12-07, for the report and slides): 1,162.9 GCUPS (200k-pair EXACT kernel figure) / 65.1 W
   sustained kernel-on board power = **17.9 GCUPS/W** (31.5 above idle, ~32 pJ/cell), the same pairing GPU peak figures
   use. 16.9 is the conservative pair measured inside the M9 power run (sustain mode, 1,098.6 GCUPS).
+- Layout analysis (R1g, job 146320, impx routed DCP; reports/swg_report.html#layout): engines span 6-15 clock regions
+  (median 10); 6 of 32 walkers sit more than a clock region from their fill; the two CUs of each SLR interleave
+  (CU 2/4: 436 mixed bins, CU 1/3: 330). Worst 200 setup paths: 79 start at the **words FIFO** address register
+  (fanout ~100) and pass its SRL16E storage into the walker (not the deskew, as assumed before), 60 go walker -> outs
+  FIFO, 42 stay inside a fill (longest: in_tok_reg fanout 353 stretched across scattered cu2/FillTask_3). Levers if
+  clock ever matters again: registered LUTRAM words FIFO or per-slice address copies; soft pblocks per CU/engine.
+  Tooling note: in Vivado Tcl, reading a large dict/list costs a copy (~190 ms for 1.4 M elements); use arrays.

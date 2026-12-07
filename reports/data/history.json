@@ -2228,9 +2228,9 @@
    "phase": "p8",
    "parent": "v4_rl",
    "date": "2026-12-07",
-   "change": "tcl/layout_analysis.tcl on the impx routed DCP: device grid, placed cells per module per bin, per-module bounding boxes, worst 2000 setup paths (jobs 146313, 146315, then 146317).",
+   "change": "tcl/layout_analysis.tcl on the impx routed DCP: device grid, all 1.47 M placed primitives binned per module, per-module bounding boxes, worst 2000 setup paths (final run 146320, 17 min).",
    "kind": "analysis",
-   "outcome": "pending",
+   "outcome": "kept",
    "metrics": {
     "gcups": null,
     "mhz": null,
@@ -2243,8 +2243,8 @@
     "exact": null,
     "gcups_proj": null
    },
-   "learned": "The device grid (sites, clock regions) came out in minutes; binning 1.47 M placed primitives in a Tcl loop was far slower than expected, so the per-module layout views are not in the report yet.",
-   "difficulty": "The per-cell Tcl loop ran for hours: the probe (146316) showed every read of a large global variable in Vivado Tcl costs a full copy (~190 ms on a 1.4 M list). A proc did not help (146317); Tcl arrays, whose element reads do not copy the container, replaced the dicts (146318)."
+   "learned": "Engines span 6-15 clock regions (median 10; 5 flagged as scattered) and 6 walkers sit more than a clock region from their fill. CU 2/4 and CU 1/3 interleave (436 and 330 mixed bins). Of the worst 200 paths, 79 are words-FIFO address (fanout ~100, SRL16E) -> walker and 60 walker -> output FIFO; the longest is a fanout-353 token broadcast across a scattered fill. 23 clock regions have BRAM over 90 %.",
+   "difficulty": "Three script bugs on the way: Vivado Tcl copies a large dict/list on every read (hours; fixed with arrays), unbraced regex list elements lost \\d (no per-engine groups), and free BRAM sites report RAMBFIFO36 (capacity undercounted)."
   },
   {
    "id": "M7_mixed",

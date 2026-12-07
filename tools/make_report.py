@@ -51,7 +51,7 @@ def layout():
         m = re.match(r"cu(\d+)/", g)
         return f"cu{m.group(1)}" if m else g
 
-    own, dens, hover, engbins = [], [], [], []
+    own, dens, hover, engbins, mix = [], [], [], [], []
     fills = sorted({g for b in allc for g in allc[b] if "FillTask" in g},
                    key=lambda g: (int(re.match(r"cu(\d+)", g).group(1)), int(re.search(r"FillTask_(\d+)", g).group(1))))
     fidx = {g: i for i, g in enumerate(fills)}
@@ -61,6 +61,9 @@ def layout():
             oc[owner(g)] += n
         tot = sum(oc.values())
         o, n = oc.most_common(1)[0]
+        cuc = [(k, v) for k, v in oc.most_common() if k.startswith("cu")]
+        if len(cuc) >= 2 and sum(v for _, v in cuc) >= 0.5 * tot:
+            mix.append((cuc[0][0], cuc[1][0], cuc[1][1] / (cuc[0][1] + cuc[1][1])))
         own.append([b[0], b[1], o, round(n / tot, 2)])
         capl = cap[b][0] * 8
         lu = sum(lut[b].values())
@@ -106,17 +109,23 @@ def layout():
         except ValueError:
             continue
         span = abs(sx - ex) // 4 + abs(sy - ey)   # rough: 4 RPM-x per RPM-y (as the display bins)
+        def refine(name, g):
+            if not g.endswith("ctrl_other"):
+                return g
+            m = re.search(r"/(outs_\d+_\d+|beats|rws_\d+|qws_\d+|qls_\d+|[a-z]+_\d+_\d+)_U/", name) or re.search(r"(gmem\d)_m_axi", name)
+            return g.replace("ctrl_other", m.group(1)) if m else g
+        p["sg"], p["eg"] = refine(p["start"], p["sg"]), refine(p["end"], p["eg"])
         P.append({"slack": float(p["slack"]), "delay": float(p["delay"]), "levels": int(p["levels"]), "fo": int(p["maxfanout"]),
                   "sg": p["sg"], "eg": p["eg"], "sx": round(sx / XB * YB), "sy": sy, "ex": round(ex / XB * YB), "ey": ey, "span": span,
                   "start": p["start"], "end": p["end"]})
     P.sort(key=lambda p: p["slack"])
-    flags = analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0)
-    summ = {"bin": YB, "grid": {"w": gw, "h": gh}, "cap": capl, "owner": own, "density": dens, "hard": hardl, "hover": hover,
+    flags = analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0, mix)
+    summ = {"bin": YB, "xbin": XB, "grid": {"w": gw, "h": gh}, "cap": capl, "owner": own, "density": dens, "hard": hardl, "hover": hover,
             "engbins": engbins, "engines": engines, "cr": cr, "slrY": slr1_y0 // YB - 1, "cus": cus, "paths": P[:300], "flags": flags}
     return summ
 
 
-def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0):
+def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0, mix=()):
     F = []
     # 1. CU spread across SLRs
     for cu in cus:
@@ -150,7 +159,7 @@ def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0):
             why.append(f"bounding box {e['area'] / amed:.1f}x the median engine")
         if why:
             F.append({"sev": "high" if "crosses the SLR boundary" in why else "med", "title": f"{e['g']} is scattered",
-                      "detail": "; ".join(why) + f". Regions: {e['crs']}. A scattered fill stretches the PE chain and the address broadcast to its deskew SRLs."})
+                      "detail": "; ".join(why) + f". Regions: {e['crs']}. A scattered fill stretches its PE chain and its broadcast nets (the in_tok token, the words-FIFO address) across the chip."})
     # 3. walkers far from their fill
     for e in engines:
         m = re.match(r"(cu\d+)/FillTask_(\d+)", e["g"])
@@ -196,6 +205,29 @@ def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0):
         grp = collections.Counter(p["eg"] for p in P[:200])
         F.append({"sev": "low", "title": "Where the worst 200 paths end",
                   "detail": ", ".join(f"{g} {n}" for g, n in grp.most_common(8)) + "."})
+        def kind(name):
+            for rx, k in ((r"/words_\d+_\d+_U/", "words FIFO (fill -> walker)"), (r"/outs_\d+_\d+_U/", "outs FIFO (walker -> Gather)"),
+                          (r"/FillTask_\d+_U0/", "fill"), (r"/WalkTask_\d+_\d+_U0/", "walker"), (r"m_axi", "m_axi"),
+                          (r"/beats_U/|/Gather", "Gather/beats"), (r"/(rws|qws|qls)_\d+_U/", "loader FIFOs")):
+                if re.search(rx, name):
+                    return k
+            return "other"
+        cls = collections.Counter((kind(p["start"]), kind(p["end"])) for p in P[:200])
+        lp = long_[0]
+        F.append({"sev": "med", "title": "What the worst 200 paths are",
+                  "detail": "; ".join(f"{a} -> {b}: {n}" for (a, b), n in cls.most_common(6)) +
+                  f". The longest is {lp['start'].split('/')[-2]} -> {lp['end'].split('/')[-2]} inside {lp['sg']}: one logic level, fanout {lp['fo']}, from RPM x {lp['sx'] * XB // YB} to {lp['ex'] * XB // YB}, i.e. a broadcast stretched across a scattered engine."})
+    # 6b. CUs interleaved with each other
+    pairs = collections.Counter(); deep = collections.Counter()
+    for a, b, sh in mix:
+        k = tuple(sorted((a, b)))
+        pairs[k] += 1
+        if sh >= 0.25:
+            deep[k] += 1
+    for (a, b), n in deep.most_common(3):
+        if n >= 100:
+            F.append({"sev": "med", "title": f"CU {a[2:]} and CU {b[2:]} are interleaved",
+                      "detail": f"{n} bins hold substantial cells of both (the smaller one at least 25 %). The two CUs share no logic, so interleaving only lengthens each one's nets and mixes their routing. A soft pblock per CU (half an SLR each) would keep them apart; earlier floorplans (C1, hbp) lost clock, so this needs an A/B build."})
     # 7. distance to HBM for SLR1 CUs
     for cu in cus:
         parts = [g for g in G.values() if g["g"].startswith(f"cu{cu}/")]
@@ -237,11 +269,11 @@ def main():
         {"title": "Finish the mixed 20-engine build (4 x NB4 + 2 x NB2)", "cost": "days", "gain": "~0 % under the 66 W cap (+20-25 % only if power allowed)",
          "detail": "Link 146293 is in routing. 16 engines at full clock already draw 65.1 W sustained, so 20 engines must run near 235 MHz to stay under the cap: about the same 1.16 TCUPS. It pays only together with a lower energy per cell. Run it guarded with a clock ramp to measure its real watts per engine-MHz.",
          "risk": "Routing congestion in the HBM switch (2 x 10 CUs failed with 41k overlaps); power is the binding limit."},
-        {"title": "Shorten the deskew address broadcast", "cost": "1-2 weeks", "gain": "+3-6 % clock, but only usable with power headroom",
-         "detail": "The worst paths start at an addr_reg with fanout ~100 that feeds the SRL16E deskew, then 6 LUT levels. Replicating the address per 32-row group (or replacing SRL addressing with fixed-length shift registers) cuts fanout and route delay, which is 74-80 % of those paths. A faster clock on today's design would cross the 66 W guard, so this helps a lower-energy design, or a build with more engines at the same clock.",
-         "risk": "More FFs and power per engine; may only move the critical path into the DSP carry."},
+        {"title": "Fix the words-FIFO address broadcast", "cost": "1-2 weeks", "gain": "+3-6 % clock, but only usable with power headroom",
+         "detail": "The worst paths (79 of the worst 200 in the layout analysis, and the top of the build's own report) start at the address register (fanout ~100) of the SRL-based words FIFO between each fill and its walker, pass its SRL16E storage and 6 LUT levels, and end in the walker's word registers; the next 60 go from walker to its output FIFO. A registered-output FIFO (LUTRAM with an output register), or one address copy per 32-bit slice, removes the fanout and the SRL read from the path. A faster clock on today's design would cross the 66 W guard, so this helps a lower-energy design, or more engines at the same clock.",
+         "risk": "More FFs and power per engine; may only move the critical path into the walker or the DSP carry."},
         {"title": "Pblock each engine next to its BRAM columns", "cost": "1 week", "gain": "+2-5 % clock, steadier closure (same power caveat)",
-         "detail": "A soft pblock per engine sized to its 48 RAMB36 (plus its walkers) keeps the store reads local; shorter wires also switch less capacitance, so it may save a little power too. Earlier hard-block placement (hbp) hurt because it forced bisected regions; a per-engine pblock aligned to whole BRAM columns is a milder constraint. The layout analysis (when its data is in) shows how far engines and walkers spread today.",
+         "detail": "A soft pblock per engine sized to its 48 RAMB36 (plus its walkers) keeps the store reads local; shorter wires also switch less capacitance, so it may save a little power too. Earlier hard-block placement (hbp) hurt because it forced bisected regions; a per-engine pblock aligned to whole BRAM columns is a milder constraint. The layout analysis shows why: engines span 6-15 clock regions (median 10), 6 walkers sit more than a clock region from their fill, and the two CUs of each SLR interleave.",
          "risk": "Earlier floorplans (C1, hbp) lost clock; must be checked OOC first."},
         {"title": "Overclock rl to 300 MHz", "cost": "hours", "gain": "none under the cap (+2 % only with headroom)",
          "detail": "rl closed at 293.5 MHz and a kernel clock change is a one-line xclbin edit, but at 293 MHz the card already draws 65.1 W sustained; 300 MHz would be ~66.5 W, over the 66 W guard.",
