@@ -98,3 +98,12 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   FIFO, 42 stay inside a fill (longest: in_tok_reg fanout 353 stretched across scattered cu2/FillTask_3). Levers if
   clock ever matters again: registered LUTRAM words FIFO or per-slice address copies; soft pblocks per CU/engine.
   Tooling note: in Vivado Tcl, reading a large dict/list costs a copy (~190 ms for 1.4 M elements); use arrays.
+
+## Power cap lifted to the card rating (P1, 2026-12-09, user decision)
+- User: "if a run can beat current best with some extra power more than 66W it should be allowed to run". The guard
+  stays on (it is what stops the card's own latching protection) with limits at the U50's 75 W rating: PMAX=75
+  I12MAX=6.25 TMAX=85 (run/card_run.sh now passes PMAX / I12MAX / TMAX through).
+- The best run (1,162.9 GCUPS at 293.5 MHz) never hit the 66 W guard: it ran at the timing limit, so lifting the cap
+  only helps bundles that close at a higher clock. Only untried one in timing: hbp, 294.8 MHz (+0.4 %). impx (300 MHz)
+  is left out: it crashed with an AXI firewall trip at 57.8 W, not a power problem. Overclocking beyond timing still
+  needs the user's explicit OK.

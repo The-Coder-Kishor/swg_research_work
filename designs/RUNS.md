@@ -276,6 +276,7 @@ design, then go to the chip build and card.
 | W1c | **146346** (cosim) | swg_v4_wf2 | cosim pe64 mix n50 | **COSIM_PASS** (0 mismatches) |
 | W1d | **146517** (chip build) | preset v4_wf2_12 (NB2 x NK6 = 12 engines, 3 CUs per SLR) | chip build for a guarded card run: power-bound card, so the question is energy per cell vs rl | **FAILED at route** after 9.6 h: "Design is not legally routed, 981,022 node overlaps" (placer warned the LUTs may not suffice); severe congestion, not marginal |
 | W1e | **146865** (chip build) | preset v4_wf2_10 (NB2 x NK5 = 10 engines, 5,120 cells / clock) | largest wf2 that could plausibly route; beats rl only above ~235 MHz on the chip and within the power cap | RUNNING |
+| P1 | card (node08) | results/card/swg_v4_rl_pe256_nb4_nk4_L256_hbp, log out/card_rl_hbp.log | rl hbp bundle (294.8 MHz, in timing, never run) with the guard raised to the U50 card rating: PMAX 75 W, I12MAX 6.25 A, TMAX 85 C (user 2026-12-09: runs that beat the best may use more than 66 W). Expect ~1,168 GCUPS (+0.4 %) | RUNNING |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).
