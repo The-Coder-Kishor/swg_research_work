@@ -107,3 +107,7 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   only helps bundles that close at a higher clock. Only untried one in timing: hbp, 294.8 MHz (+0.4 %). impx (300 MHz)
   is left out: it crashed with an AXI firewall trip at 57.8 W, not a power problem. Overclocking beyond timing still
   needs the user's explicit OK.
+- P1 result: the 4 correctness sets EXACT, then the tput run crashed exactly like impx (host Bus error, AXI firewall
+  trip, PCI reset) at a guard peak of 57.1 W / 4.55 A / 47 C. The power limit was never approached. hbp was relinked
+  with the impx settings, so every bundle with those settings (qc impx, rl impx, rl hbp) has crashed this way and no
+  bundle without them has. No in-timing bundle beats 293.5 MHz plain rl; higher clocks need overclocking (user OK).
