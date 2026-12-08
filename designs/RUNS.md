@@ -274,7 +274,8 @@ design, then go to the chip build and card.
 | W1 | **146339** (csim) | designs/swg_v4_wf2 | user request: FAST_WF2-style fill on rl, 2 columns per PE per stream turn (2 cells / PE / clock with the C-slow kept) | CSIM_FAIL (max cell wrong): two bugs found with a 32-pair debug csim (out/wf2dbg, jobs 146340-146343): B clamp read xu[i-1] after the commit loop overwrote it; q_next overwritten by the next pair of the stream (a pair now lasts SL/2 turns, the token SPE turns) -> per-parity q_next. Both fixed, debug case exact |
 | W1b | **146344** (csim) + **146345** (OOC) | designs/swg_v4_wf2 (fixed) | full csim gate rerun; OOC NB4 in parallel (Fmax, LUT / DSP per engine) | csim **CSIM_PASS (46 runs, all mutants caught)**; OOC: **322 MHz** (rl 358, -10 %); fill per engine 37.1k LUT / 51.8k FF / 255 DSP (rl 17.3k / 30.9k / 128); per cell-per-clock LUT +7 %, FF -16 %; CU 172k LUT (16 engines ~79 % of the chip) |
 | W1c | **146346** (cosim) | swg_v4_wf2 | cosim pe64 mix n50 | **COSIM_PASS** (0 mismatches) |
-| W1d | **146517** (chip build) | preset v4_wf2_12 (NB2 x NK6 = 12 engines, 3 CUs per SLR) | chip build for a guarded card run: power-bound card, so the question is energy per cell vs rl | RUNNING |
+| W1d | **146517** (chip build) | preset v4_wf2_12 (NB2 x NK6 = 12 engines, 3 CUs per SLR) | chip build for a guarded card run: power-bound card, so the question is energy per cell vs rl | **FAILED at route** after 9.6 h: "Design is not legally routed, 981,022 node overlaps" (placer warned the LUTs may not suffice); severe congestion, not marginal |
+| W1e | **146865** (chip build) | preset v4_wf2_10 (NB2 x NK5 = 10 engines, 5,120 cells / clock) | largest wf2 that could plausibly route; beats rl only above ~235 MHz on the chip and within the power cap | RUNNING |
 
 ## Housekeeping
 - 145934 salvage of the v4_qc bundle (thread A stage 5).

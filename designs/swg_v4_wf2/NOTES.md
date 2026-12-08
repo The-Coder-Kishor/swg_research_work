@@ -41,3 +41,10 @@ swg_v4_wf2: v4_rl with a two-column-per-turn fill (FAST_WF2 idea, user request 2
   count per cell (maybe 5-10 % less dynamic power per cell). Only a card power measurement settles it.
 - Chip build 146517: preset v4_wf2_12 (2 engines x 6 CUs, 3 per SLR, 18 HBM banks, 24 switch ports). 12 x 512 =
   6,144 cells per clock (rl 4,096), so ~195 MHz gives rl's 1.16 TCUPS; the card run ramps the clock under the guard.
+
+## Chip builds
+- 146517 (v4_wf2_12, 12 engines): **failed at route**, 981,022 node overlaps after 9.6 h; Vivado warned the LUTs may
+  not suffice. Not marginal: 12 wf2 engines (~520k LUT incl. glue, 255 DSP columns each) do not route on the U50.
+- 146865 (v4_wf2_10, 10 engines = 5,120 cells / clock): last size worth trying. Needs >= ~235 MHz on the chip to match
+  rl's 1,162.9 GCUPS (rl's mixed 20-engine build of similar LUT total closed at only 221 MHz, M7), so the expected
+  answer is "not faster"; the build settles it.
