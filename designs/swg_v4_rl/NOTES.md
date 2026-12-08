@@ -111,3 +111,21 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
   trip, PCI reset) at a guard peak of 57.1 W / 4.55 A / 47 C. The power limit was never approached. hbp was relinked
   with the impx settings, so every bundle with those settings (qc impx, rl impx, rl hbp) has crashed this way and no
   bundle without them has. No in-timing bundle beats 293.5 MHz plain rl; higher clocks need overclocking (user OK).
+
+## Why the hbp / impx bundles crash (P1b, 2026-12-09)
+- dmesg: AXI Firewall 5 (ep_firewall_data_h2c) tripped with status 0x100010 = ERRS_RID | ERRS_BRESP (decoded with
+  the bit table in XRT's driver/xocl/subdev/firewall.c). The memory side of the host-DMA path returned responses with
+  IDs / write responses that do not match any request: corrupted traffic, not a hang and not power (peak 57.1 W).
+  xclmgmt then reset the card over PCI; the host's mapped buffers disappeared, hence the Bus error.
+- Every crash (qc hbp, qc impx, rl impx, rl hbp) is a relink with the aggressive impx flow at 292-300 MHz, and each
+  died after 12-14 full-load tput passes; plain rl (293.5) and the plain 300 MHz hbmc link (lighter HBM traffic) do
+  not crash, nor did impx at 243 MHz (B1). Hypothesis: the post-route re-optimisation leaves a marginal path in the
+  HBM / DMA interconnect (hbm_aclk slack +0.02-0.04 ns) that fails under full load. Consequence: placement fixes F1/F2
+  use plain link settings.
+
+## Placement fixes from the layout analysis (F1 / F2, 2026-12-09, user request)
+- F2 146971 (_fo): tcl/fanout_rl.tcl after placement replicates the words-FIFO address registers (fanout ~100) and
+  the fill token in_tok_reg (fanout 353), the two drivers behind 121 of the worst 200 paths. One change: hook only.
+- F1 146972 (_fpcu): FLOORPLAN=cu (one pblock per CU = half of its SLR) against interleaved CUs (R1g: 330-436
+  mixed bins) and scattered engines. Plain rl clock 293.5 MHz; success = higher chip clock with the card stable.
+- Next if one helps: combine them; then per-engine soft regions / walker-next-to-fill (needs the words FIFO fixed first).
