@@ -20,8 +20,7 @@ swg_v4_wf2: v4_rl with a two-column-per-turn fill (FAST_WF2 idea, user request 2
   shared column chain / staging / control); it cannot simply run more cells per second at the same energy.
 - Also watch: walker throughput (pairs now finish every SL / 2 turns per stream; each walker step is one cell).
 
-## csim 146339
-- pending
+## csim 146339 / 146344
 - 146339: CSIM_FAIL, max cell (i, j) wrong in most pairs while the traceback from the wrong cell joined the oracle path.
   Debug csim (out/wf2dbg: 4 pairs, tracker + per-cell V dumps vs a Python DP, csim-only WF2_DBG prints):
   1. B clamp: Hd_B = D0 + U_A(i - 1) was computed inside the commit loop after row i - 1 had overwritten xu[i - 1]
@@ -30,4 +29,15 @@ swg_v4_wf2: v4_rl with a two-column-per-turn fill (FAST_WF2 idea, user request 2
      later. A pair used to last SL = SPE turns; now SL / 2, so the stream's next token overwrote q_next while the
      previous token was still in rows >= 128 (first wrong cells: column 0, row 131). Fix: q_next per pair parity
      (qn / qm rings), the parity bit travels with the token. +2 x 3 b registers per PE.
-- 146344: **CSIM_PASS (46 runs, every mutant caught)**. Cosim and OOC 146345 started.
+- 146344: **CSIM_PASS (46 runs, every mutant caught)**. Cosim 146346 **COSIM_PASS** (pe64 mix n50, 0 mismatches).
+
+## OOC 146345 (NB4 CU)
+- Fmax **322 MHz** (rl 358, -10 %; the expected -14 % of a whole-cell path came in a bit better).
+- FillTask per engine: 37.1k LUT, 51.8k FF, 255 DSP (rl 17.3k / 30.9k / 128). Per cell computed per clock (wf2 512,
+  rl 256): LUT 72 vs 68 (+7 %), FF 101 vs 121 (-16 %; the C-slow mid registers are gone). CU 172k LUT, so 16 engines
+  would take ~690k LUT (~79 % of the U50) - not buildable at a useful clock.
+- Projection: per engine 2 x 322 / 358 = 1.8x rl at the same utilisation. But the card is power-bound (rl at 293 MHz is
+  65.1 W sustained). At equal energy per cell wf2 also lands at ~1.16 TCUPS; any gain must come from the lower FF
+  count per cell (maybe 5-10 % less dynamic power per cell). Only a card power measurement settles it.
+- Chip build 146517: preset v4_wf2_12 (2 engines x 6 CUs, 3 per SLR, 18 HBM banks, 24 switch ports). 12 x 512 =
+  6,144 cells per clock (rl 4,096), so ~195 MHz gives rl's 1.16 TCUPS; the card run ramps the clock under the guard.

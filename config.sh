@@ -85,6 +85,9 @@ case $PRESET in
     DESIGN=swg_v4_rl; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2)    # v4_rl with a two-column-per-turn fill (user request 2026-12-07, FAST_WF2 idea): 2 cells / PE / clock
     DESIGN=swg_v4_wf2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_wf2_12) # v4_wf2 with 12 engines (2 x 6 CUs, 3 per SLR): 16 wf2 engines would need ~690k LUT (79 % of the chip);
+             # the card is power-bound anyway, so 12 engines at ~200 MHz reach the same cells/s as 16 at ~150
+    DESIGN=swg_v4_wf2; NB=2; NK=6; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_rl20)   # v4_rl with 20 engines: the 3-bit store frees 256 RAMB36 (48 instead of 64 per engine). NB must be a power
              # of two (FAST_TBOUT=3; NB=5 failed, 146261), so 2 engines x 10 CUs, 5 CUs per SLR, HBM ports 0-29
     DESIGN=swg_v4_rl; NB=2; NK=10; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
