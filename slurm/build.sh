@@ -6,8 +6,11 @@
 # patched platform copy from tools/make_u50_platform_2025.sh (2025.1 cannot decrypt the stock platform's 2019.1-encrypted
 # clk_metadata_adapter; the copy uses AMD's plain-text version of that wire). U50_PLATFORM_REPO overrides the platform repo.
 # VPP_LINK_EXTRA='<v++ -l options>': extra link options (e.g. impl directives for relink experiments).
-# LINK_FREQ=<MHz>: kernel clock target of the link (--clock.defaultFreqHz; default = platform 300 MHz). Vitis
-# auto-scales down to the routed ceiling, so a target above 300 shows the real ceiling (F3c: --kernel_frequency failed).
+# LINK_FREQ=<MHz>: --clock.defaultFreqHz. Only sets the CU's ap_clk FREQ_HZ attribute: placement and routing still
+# target the platform's 300 MHz (probe 147175: is_user_set false, freq 300). Do not use it to raise the clock.
+# KCLK=<MHz>: real kernel clock target. --kernel_frequency 0:<MHz> (is_user_set true; the auto-scaler then caps at
+# <MHz> instead of 300) + OPT_DESIGN pre-hook tcl/kclk_override.tcl.in, which fixes the constraint Vitis writes at
+# 100 MHz (F3c). The xclbin gets min(<MHz>, routed ceiling), so it stays timing-closed.
 # FLOORPLAN=<name>: PLACE_DESIGN pre-hook tcl/floorplan_<name>.tcl (e.g. cu: one pblock per CU; hbp: hard-block
 # placement file HBP_LOCS=<locs.tcl> from tools/hbp_place.py).
 #SBATCH -J swg_build
@@ -32,7 +35,7 @@ W=$SCRATCH/build_${BUILD_NAME}_${SLURM_JOB_ID:-local}; rm -rf $W; mkdir -p $W; c
 cp -r $REPO/designs/$DESIGN src; D=$W/src
 ( cd $REPO; git rev-parse HEAD 2>/dev/null; git status --porcelain designs/$DESIGN 2>/dev/null ) > $OUT/git_rev.txt || true
 DEFS_B="${DEFS//$REPO\/designs\/$DESIGN/$D}"; INCS_B="-I$D/kernels/local_affine -I$D/include"
-echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_SC='${FIXED_SC:-}' FLOORPLAN=${FLOORPLAN:-} LINK_FREQ=${LINK_FREQ:-} VPP_LINK_EXTRA='${VPP_LINK_EXTRA:-}' DEFS=$DEFS_B" | tee $OUT/build_params.txt
+echo "PRESET=$PRESET DESIGN=$DESIGN NB=$NB NK=$NK PE=$PE L=$L FREQ=$FREQ FIXED_SC='${FIXED_SC:-}' FLOORPLAN=${FLOORPLAN:-} LINK_FREQ=${LINK_FREQ:-} KCLK=${KCLK:-} VPP_LINK_EXTRA='${VPP_LINK_EXTRA:-}' DEFS=$DEFS_B" | tee $OUT/build_params.txt
 
 t0=$(date +%s)
 if [ -n "${XO:-}" ]; then cp $XO $K.xo; echo "reused XO=$XO" | tee -a $OUT/build_params.txt; else
@@ -68,11 +71,13 @@ if [ -n "${XO2:-}" ]; then cp $XO2 ${K2}.xo; echo "XO2=$XO2 K2=$K2 NK2=$NK2" | t
 if [ -n "${HBMMAP:-}" ]; then echo "HBMMAP=$HBMMAP" | tee -a $OUT/build_params.txt; fi
 cp link.cfg $OUT/
 export PRESCALE_OUT=$OUT/impl; mkdir -p $PRESCALE_OUT
+[ -n "${KCLK:-}" ] && sed "s/@KCLK@/$KCLK/" $REPO/tcl/kclk_override.tcl.in > $W/kclk_override.tcl
 v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
     --vivado.prop run.impl_1.STEPS.ROUTE_DESIGN.TCL.POST=$REPO/tcl/post_route_short3.tcl \
     ${PLACE:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=$PLACE} \
     ${FLOORPLAN:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.TCL.PRE=$REPO/tcl/floorplan_$FLOORPLAN.tcl} \
     ${LINK_FREQ:+--clock.defaultFreqHz ${LINK_FREQ}000000} \
+    ${KCLK:+--kernel_frequency 0:$KCLK --vivado.prop run.impl_1.STEPS.OPT_DESIGN.TCL.PRE=$W/kclk_override.tcl} \
     ${VPP_LINK_EXTRA:-} \
     --temp_dir _x --report_dir _x/reports --log_dir _x/logs -o $BUILD_NAME.xclbin $K.xo ${XO2:+${K2}.xo} 2>&1 | tee vpp_link.log
 echo "link_seconds=$(( $(date +%s) - t0 ))" >> $OUT/build_params.txt

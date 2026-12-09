@@ -65,5 +65,15 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   clock.default_freqhz): dr.bd.tcl sets every CU's ap_clk FREQ_HZ to 330000000. The impl constraint is checked when
   C1 reaches placement (remote check of the impl logs on node07).
 
+- **Correction (P3 probe 147175, 2026-12-10):** C1-C5 do NOT target 330. In C1's impl scripts kernel_clock_freqs is
+  {ulp_ucs/aclk_kernel_00 is_user_set false freq 300} and the clock wizard requests 300; --clock.defaultFreqHz (and
+  --clock.freqHz) only set the CU's ap_clk FREQ_HZ attribute. Only --kernel_frequency sets is_user_set true / freq 330.
+  Its constraint comes from write_user_impl_clock_constraint in _vpl_post_init.tcl, whose clock-wizard solver gives
+  M/D = 1 here, hence F3c's 10 ns. C1 cancelled (duplicate of R2); C2-C5 left running as 300-target combos.
+- Fix: KCLK=<MHz> in build.sh = --kernel_frequency 0:<MHz> + OPT_DESIGN pre-hook (tcl/kclk_override.tcl.in) that
+  re-creates clk_kernel_00_unbuffered_net with the right ratio (x33/10 for 330). The post-route scaler then caps at
+  <MHz>, not 300, and writes min(<MHz>, ceiling) into the xclbin. K1-K4 (147177-147180): wk, wk2, wk + impx + fanout,
+  wk2 + impx + fanout, all at 330. First check: "kclk_override: after period 3.03" in each impl log.
+
 ## Layout analysis of wk (R2, 2026-12-10)
 - 147169 relinks the wk XO with SAVE_DCP=1 (147004 did not keep its checkpoint); 147170 runs tcl/layout_analysis.tcl on it into out/layout/wk/ for the microarchitecture report. Check that 147169 closes at 300 MHz like 147004 before using its layout as wk's.

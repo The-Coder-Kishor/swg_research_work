@@ -9,4 +9,7 @@ swg_v4_wk2: v4_wk + walker output register (2026-12-09, user: improve the base i
 
 ## Results so far (2026-12-10)
 - csim 147132: **CSIM_PASS** (46 runs, mutants caught). cosim 147136: **COSIM_PASS** (pe64 mix n50, 0 mismatches).
-- csynth 147133 done. OOC 147134 and chip build 147135 (300 MHz link target) running; the XO is relinked at 330 MHz with the C1-C5 winners once it exists.
+- csynth 147133 done. **OOC 147134: CU Fmax 388 MHz** (wk: 358) at the same area (92,552 vs 92,563 LUT): registering the
+  outs write removed the CU's worst OOC path class. Chip build 147135 (300 target) running.
+- The C1-C5 "330" links turned out to target 300 (wk NOTES, probe P3). wk2 goes to a real 330 target in K2 (147178,
+  plain) and K4 (147180, impx + fanout_rl) via the new KCLK option.
