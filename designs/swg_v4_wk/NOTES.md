@@ -47,3 +47,4 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   instead of spread (F5a-c), HLS target above 300 (F5d); (3) cut FF / LUT per PE (move cell adds / compares into the
   idle DSPs, fewer C-slow registers) so engines pack denser -> shorter nets or more engines; (4) power headroom to
   75 W (P2 measures it).
+- P2 sustained power at 300 MHz: 65.8 W mean / 66.0 W peak / 5.23 A (idle 28.2 W). ~9 W left under the 75 W guard.
