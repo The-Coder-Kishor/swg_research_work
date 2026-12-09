@@ -13,3 +13,4 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   throughput moves. Expectation: the walker path drops from 7 to ~4 levels, so the chip limit moves to the next class
   (fill-internal / walker -> outs, ~ +2-4 % clock).
 - Jobs: csim 147001, csynth 147002, OOC 147003, chip build 147004 (after csim), cosim 147005.
+- csim 147001 **CSIM_PASS** (46 runs, every mutant caught), cosim 147005 **COSIM_PASS** (pe64 mix n50, 0 mismatches).
