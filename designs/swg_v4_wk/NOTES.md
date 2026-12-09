@@ -59,3 +59,8 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   300 (DATA_H2C firewall, recovered by driver reset); if C2/C4/C5 win, the card run decides.
 - F5a-c (placer directives) and F5d (HLS 340) still link at 300: their WNS gives the ceiling; the winners get relinked
   at 330 with the levers above. Same for the wk2 XO.
+- F3c recheck (2026-12-10): its prescale routed report has clk_kernel_00 at **10 ns (100 MHz)** while v++ called the
+  nominal 330 MHz and auto-scaled to 106.5. So `--kernel_frequency` (passed straight to vpl) only renamed the nominal;
+  the constraint fell back to 100 MHz. C1-C5 instead go through cfgen (`--clock.defaultFreqHz`, deprecated alias of
+  clock.default_freqhz): dr.bd.tcl sets every CU's ap_clk FREQ_HZ to 330000000. The impl constraint is checked when
+  C1 reaches placement (remote check of the impl logs on node07).
