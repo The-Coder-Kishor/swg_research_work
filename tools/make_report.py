@@ -241,43 +241,31 @@ def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0, mix=()
 
 def main():
     H = json.load(open(os.path.join(R, "reports/data/history.json")))
-    # pending mixed build: record its live state at generation time
-    try:
-        log = open(os.path.join(R, "logs/swg_build-146293.out")).read()
-        if "BUILD_DONE" in log:
-            st = "built (see RUNS.md for its card run)"
-        elif re.search(r"ERROR|FAILED", log):
-            st = "failed in implementation"
-        else:
-            ph = re.findall(r"Phase [\d.]+ [^\n]+", log)
-            st = f"still in routing ({ph[-1].strip()})" if ph else "still building"
-    except OSError:
-        st = "pending"
-    for e in H["experiments"]:
-        if e["id"] == "M7_mixed":
-            e["status_text"] = st
     H["improvements"] = [
+        {"title": "Combination relinks at a 330 MHz link target (C1-C5)", "cost": "running", "gain": "unknown until routed; every earlier link was capped at the 300 MHz target",
+         "detail": "Every link so far targeted the platform's 300 MHz, so no build could report a higher clock (wk's routed ceiling was 300.9). C1-C5 relink the wk XO at 330 MHz through cfgen (LINK_FREQ): C1 alone, C2 + impx, C3 + fanout replication, C4 impx + fanout, C5 impx + fanout + CU regions. Levers that each lost or gained -3 to +2 % alone on rl (inside the ~3 % run noise) are judged together, by card GCUPS only.",
+         "risk": "impx relinks crashed the card on the AXI firewall (P1b); a C2/C4/C5 win must pass a full card run. The impl constraint is checked when C1 reaches placement."},
+        {"title": "Walker output register (swg_v4_wk2, F6)", "cost": "running", "gain": "removes 48 of wk's worst 200 paths",
+         "detail": "The step writes into a register and the outs FIFO is written from it, so its write enable depends only on that register and the FIFO's full flag. csim and cosim pass; OOC and the chip build are running. Once built, the XO joins the 330 MHz relinks.",
+         "risk": "The next path class (shell boundary, fill) may set the same clock."},
+        {"title": "Placer directives and an HLS 340 MHz target (F5a-d)", "cost": "running", "gain": "unknown; WNS at 300 shows the ceiling",
+         "detail": "CLB sites are 88-92 % occupied at only 59 % LUT because SSI_SpreadLogic_high spreads the logic. Explore, ExtraTimingOpt and AltSpreadLogic_medium (F5a-c) try placements that pack instead; F5d schedules the HLS for 340 MHz (more pipeline registers). Winners get relinked at 330.",
+         "risk": "More registers cost FFs and power; placement results move by ~3 % from run to run."},
+        {"title": "Spend the power headroom up to 75 W", "cost": "per build", "gain": "~+24 % dynamic power available",
+         "detail": "With the guard at the card's 75 W rating, wk at 300 MHz sustains 65.8 W (P2): ~9 W left, i.e. ~+24 % dynamic power for more clock or more PEs, at ~31 pJ per cell.",
+         "risk": "Leakage rises with temperature; P2 already peaked at 5.23 A."},
+        {"title": "Fewer FFs and LUTs per PE", "cost": "weeks", "gain": "denser engines: shorter nets or more engines",
+         "detail": "The fill is ~88 % of an engine's LUT and ~96 % of its FF (68 LUT + 121 FF per PE), and the limit is CLB sites and routing, not LUT count. Moving cell adds and compares into the idle DSPs (66 % free) and trimming C-slow registers would let engines pack denser.",
+         "risk": "DSP-mapped logic can set a new critical path; every exactness gate must be rerun."},
         {"title": "Lower the energy per cell: drop the C-slow and widen to 24 engines", "cost": "weeks", "gain": "~1.31 TCUPS at ~52 W (estimate)",
-         "detail": "Since M9 the binding limit is power (65.1 W sustained at full clock), so the main lever is joules per cell. Without C-slow the cell closes ~220 MHz on chip but needs ~70-130 fewer FFs per PE (clocks and signals are ~16 W of the chip's dynamic power) and half the pointer store. 24 engines x 220 MHz gives ~1.31 TCUPS, at an estimated ~52 W.",
-         "risk": "Estimate only. Every v4 change (credit FIFO, walkers, rl pointers) must be ported to the single-stream fill; LUT may cap at ~22 engines."},
+         "detail": "Without C-slow the cell closes ~220 MHz on chip but needs fewer FFs per PE (clocks and signals are ~16 W of the chip's dynamic power) and half the pointer store. 24 engines x 220 MHz gives ~1.31 TCUPS, at an estimated ~52 W.",
+         "risk": "Estimate only. Every v4 change (credit FIFO, walkers, rl pointers, wk packet register) must be ported to the single-stream fill; more engines failed placement or routing so far (mixed build, wf2)."},
         {"title": "Lower the card's temperature", "cost": "lab", "gain": "~0.35 W per degree C",
          "detail": "Leakage rose ~5 W between 39 and 53 C. Better airflow in node08 buys power headroom that every other step can spend.",
          "risk": "Not under our control."},
-        {"title": "Cheaper max tracker", "cost": "1-2 weeks", "gain": "~1.5 W (~2 % more clock under the cap)",
+        {"title": "Cheaper max tracker", "cost": "1-2 weeks", "gain": "~1.5 W",
          "detail": "The 128 DSPs per engine are lean already; only the max lanes (~1.5 W chip-wide) could go. Worth it as one of several small energy savings.",
          "risk": "The DSP carry sets the clock; re-timing it may cost MHz."},
-        {"title": "Finish the mixed 20-engine build (4 x NB4 + 2 x NB2)", "cost": "days", "gain": "~0 % under the 66 W cap (+20-25 % only if power allowed)",
-         "detail": "Link 146293 is in routing. 16 engines at full clock already draw 65.1 W sustained, so 20 engines must run near 235 MHz to stay under the cap: about the same 1.16 TCUPS. It pays only together with a lower energy per cell. Run it guarded with a clock ramp to measure its real watts per engine-MHz.",
-         "risk": "Routing congestion in the HBM switch (2 x 10 CUs failed with 41k overlaps); power is the binding limit."},
-        {"title": "Fix the words-FIFO address broadcast", "cost": "1-2 weeks", "gain": "+3-6 % clock, but only usable with power headroom",
-         "detail": "The worst paths (79 of the worst 200 in the layout analysis, and the top of the build's own report) start at the address register (fanout ~100) of the SRL-based words FIFO between each fill and its walker, pass its SRL16E storage and 6 LUT levels, and end in the walker's word registers; the next 60 go from walker to its output FIFO. A registered-output FIFO (LUTRAM with an output register), or one address copy per 32-bit slice, removes the fanout and the SRL read from the path. A faster clock on today's design would cross the 66 W guard, so this helps a lower-energy design, or more engines at the same clock.",
-         "risk": "More FFs and power per engine; may only move the critical path into the walker or the DSP carry."},
-        {"title": "Pblock each engine next to its BRAM columns", "cost": "1 week", "gain": "+2-5 % clock, steadier closure (same power caveat)",
-         "detail": "A soft pblock per engine sized to its 48 RAMB36 (plus its walkers) keeps the store reads local; shorter wires also switch less capacitance, so it may save a little power too. Earlier hard-block placement (hbp) hurt because it forced bisected regions; a per-engine pblock aligned to whole BRAM columns is a milder constraint. The layout analysis shows why: engines span 6-15 clock regions (median 10), 6 walkers sit more than a clock region from their fill, and the two CUs of each SLR interleave.",
-         "risk": "Earlier floorplans (C1, hbp) lost clock; must be checked OOC first."},
-        {"title": "Overclock rl to 300 MHz", "cost": "hours", "gain": "none under the cap (+2 % only with headroom)",
-         "detail": "rl closed at 293.5 MHz and a kernel clock change is a one-line xclbin edit, but at 293 MHz the card already draws 65.1 W sustained; 300 MHz would be ~66.5 W, over the 66 W guard.",
-         "risk": "Outside timing sign-off and over the power guard; the last 300 MHz builds also tripped the AXI firewall."},
     ]
     L = layout() if os.path.exists(os.path.join(a.layout, "cells.csv")) else {}
     if L:

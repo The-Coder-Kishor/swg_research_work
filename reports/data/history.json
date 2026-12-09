@@ -46,13 +46,19 @@
    "id": "p7",
    "title": "Course-work ideas and pointer compaction: v4_rl",
    "period": "2026-12-05",
-   "summary": "A review of the earlier course_work project ranked ideas by energy. Bin-flag relocation (3-bit pointers, v4_rl) cut the store from 64 to 48 RAMB36/engine. That freed BRAM placement, so the chip closed at 293.5 MHz and drew less power. v4_rl ran at its full clock on the card: 1,162.9 GCUPS EXACT, the current best (55.7 W peak in that run because of host gaps; 65.1 W sustained, M9). Gated store reads (v4_qg) and an FRP fill pipeline (v4_qf) did not help."
+   "summary": "A review of the earlier course_work project ranked ideas by energy. Bin-flag relocation (3-bit pointers, v4_rl) cut the store from 64 to 48 RAMB36/engine. That freed BRAM placement, so the chip closed at 293.5 MHz and drew less power. v4_rl ran at its full clock on the card: 1,162.9 GCUPS EXACT, the best until v4_wk (55.7 W peak in that run because of host gaps; 65.1 W sustained, M9). Gated store reads (v4_qg) and an FRP fill pipeline (v4_qf) did not help."
   },
   {
    "id": "p8",
    "title": "Scaling past 16 engines and the 1.5 TCUPS power plan",
    "period": "2026-12-05 to 2026-12-07",
-   "summary": "Attempts at 20 engines failed on structural limits: NB must be a power of two (FAST_TBOUT=3), the HBM switch has 32+1 ports, and 2x10 CUs could not be routed through hmss_0. impx (300 MHz) tripped the firewall again, and hbp did not help rl. Thread M measured where the joules go (pointers ~18 % of fill power). It rejected score-only fill with banded traceback, lower HBM clock, power_opt_design and a compact HBM map (-36 % throughput). A per-CU-NB host passed regression at 1,164.3 GCUPS; a mixed 20-engine build (4xNB4 + 2xNB2) was pending. M9 then measured 65.1 W sustained at full clock: the design is at the slot's power limit, so 1.5 TCUPS needs less energy per cell, not more engines."
+   "summary": "Attempts at 20 engines failed on structural limits: NB must be a power of two (FAST_TBOUT=3), the HBM switch has 32+1 ports, and 2x10 CUs could not be routed through hmss_0. impx (300 MHz) tripped the firewall again, and hbp did not help rl. Thread M measured where the joules go (pointers ~18 % of fill power). It rejected score-only fill with banded traceback, lower HBM clock, power_opt_design and a compact HBM map (-36 % throughput). A per-CU-NB host passed regression at 1,164.3 GCUPS; a mixed 20-engine build (4xNB4 + 2xNB2) closed at only 221.2 MHz and ran 882.8 GCUPS (dropped). M9 then measured 65.1 W sustained at full clock: the design is at the slot's power limit, so 1.5 TCUPS needs less energy per cell, not more engines."
+  },
+  {
+   "id": "p9",
+   "title": "Path fixes from the layout: v4_wk at 300 MHz",
+   "period": "2026-12-07 to 2026-12-10",
+   "summary": "A two-cells-per-PE fill (wf2) passed csim and cosim at 322 MHz OOC, but its 12- and 10-engine chip builds failed routing, so it was closed. The guard was raised to the card's 75 W rating; the rl hbp bundle then crashed on the AXI firewall (DATA_H2C, ERRS_RID | ERRS_BRESP) at 57.1 W, like every impx/hbp relink, while plain links stay stable. Placement fixes (fanout replication, CU regions) each lost ~3 MHz. The worst path class from the layout analysis was logic depth in the walker, so v4_wk added a walker packet register: 300 MHz on the chip (the link target) and 1,202.8 GCUPS EXACT on the card, +3.4 % over rl, the new best. It draws 65.8 W sustained. A utilisation audit put the limit on CLB sites and routing, not LUT count. Running: placer directives, an HLS 340 MHz build, wk2 (walker output register) and combination relinks at a 330 MHz link target, after finding that every earlier link targeted 300 MHz."
   }
  ],
  "experiments": [
@@ -1751,7 +1757,7 @@
    "date": "2026-12-05",
    "change": "Bin-flag relocation (course_work 'lemma A'): each cell stores its outgoing gap flags; LEFT forces nI = extend and UP forces nD = extend, so 8 codes fit 3 bits. Store words 128 -> 96 b; walker pending states PI / PD.",
    "kind": "design",
-   "outcome": "best",
+   "outcome": "superseded",
    "metrics": {
     "gcups": 1162.9,
     "mhz": 293.5,
@@ -1826,7 +1832,7 @@
    "date": "2026-12-05",
    "change": "Full card benchmark at the full chip clock (user request), guard on.",
    "kind": "card",
-   "outcome": "best",
+   "outcome": "superseded",
    "metrics": {
     "gcups": 1162.9,
     "mhz": 293.5,
@@ -1846,7 +1852,7 @@
     "fpga_c": 45,
     "power_note": "55.7 W peak in the full runs (host gaps between launches); 65.1 W sustained back to back (M9)"
    },
-   "learned": "Current best: 1,162.9 GCUPS EXACT, no trip. The peak was below the 275 MHz run's because the card started cool: leakage is a large share of power.",
+   "learned": "Best until v4_wk: 1,162.9 GCUPS EXACT, no trip. The peak was below the 275 MHz run's because the card started cool: leakage is a large share of power.",
    "difficulty": null
   },
   {
@@ -2248,26 +2254,26 @@
   },
   {
    "id": "M7_mixed",
-   "design": "swg_v4_mx (4xNB4 + 2xNB2 v4_rm, 146292 -> 146293)",
+   "design": "swg_v4_mx (4xNB4 + 2xNB2 v4_rm, 146292 -> 146293; card M10)",
    "phase": "p8",
    "parent": "L7_rm",
    "date": "2026-12-06",
    "change": "Mixed CUs: 4 x NB4 + 2 x NB2 (second kernel seq_align_b2), 20 engines, 10 per SLR (480 RAMB36), 18 HBM ports.",
    "kind": "design",
-   "outcome": "pending",
+   "outcome": "dropped",
    "metrics": {
-    "gcups": null,
-    "mhz": null,
-    "clock_kind": null,
+    "gcups": 882.8,
+    "mhz": 221.2,
+    "clock_kind": "chip",
     "engines": 20,
     "pes": null,
     "lut": null,
     "bram": null,
-    "power_w": null,
-    "exact": null,
-    "gcups_proj": null
+    "power_w": 57.1,
+    "exact": true,
+    "gcups_proj": 1099
    },
-   "learned": "Status in the sources: PENDING (link waits for the XO). It is the remaining lever toward 1.5 TCUPS.",
+   "learned": "The link closed at only 221.2 MHz (auto-scaled from 300). On the card (M10) it ran 882.8 GCUPS EXACT, 80 % of its clock x engines projection (1,099): the two NB2 CUs and the uneven host split leave engines idle. Below rl's 1,162.9, so the mixed build is closed (no gain).",
    "difficulty": null
   },
   {
@@ -2293,6 +2299,521 @@
    },
    "learned": "~1.31 TCUPS at ~52 W estimated (24 engines x 220 MHz), but porting every v4 change onto the v3_cell fill would take weeks. Worth it only if the mixed build is power-limited.",
    "difficulty": null
+  },
+  {
+   "id": "M10_mx_card",
+   "design": "swg_v4_mx on the card at 221.2 MHz (M10)",
+   "phase": "p8",
+   "parent": "M7_mixed",
+   "date": "2026-12-07",
+   "change": "Full card benchmark of the mixed 20-engine build at its routed clock, guard on, parked after.",
+   "kind": "card",
+   "outcome": "dropped",
+   "metrics": {
+    "gcups": 882.8,
+    "mhz": 221.2,
+    "clock_kind": "chip",
+    "engines": 20,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": 57.1,
+    "exact": true,
+    "gcups_proj": 1099,
+    "correct_mix_gcups": 650.7,
+    "adv_gcups": 615.0,
+    "edge_gcups": 9.2,
+    "affedge_gcups": 258.1,
+    "twelve_v_a": 4.52,
+    "fpga_c": 51
+   },
+   "learned": "All sets EXACT, but 882.8 GCUPS is 80 % of the projection and below rl (1,162.9): 20 engines lose more clock than they add. Mixed build closed.",
+   "difficulty": null
+  },
+  {
+   "id": "W1_wf2",
+   "design": "swg_v4_wf2 (W1/W1b/W1c: csim 146339/146344, OOC 146345, cosim 146346)",
+   "phase": "p9",
+   "parent": "v4_rl",
+   "date": "2026-12-07",
+   "change": "FAST_WF2-style fill on rl (user request): a stream turn carries a column pair, so each PE computes 2 cells per clock with the C-slow kept; one DSP per row with lanes A / B, store words hold both columns, q_next per pair parity.",
+   "kind": "design",
+   "outcome": "dropped",
+   "metrics": {
+    "gcups": null,
+    "mhz": 322,
+    "clock_kind": "ooc",
+    "engines": null,
+    "pes": null,
+    "lut": "37.1k LUT / 51.8k FF / 255 DSP per fill (rl 17.3k / 30.9k / 128); CU 172k LUT",
+    "bram": null,
+    "power_w": null,
+    "exact": true,
+    "gcups_proj": null,
+    "ooc_mhz": 322
+   },
+   "learned": "The first csim failed (B clamp read an overwritten xu[i-1]; q_next overwritten by the next pair of the stream); both fixed, then CSIM_PASS (46 runs, all mutants caught) and COSIM_PASS. OOC 322 MHz (rl 358, -10 %). Per cell per clock LUT +7 %, FF -16 %, but 16 engines would take ~79 % of the chip.",
+   "difficulty": "Two csim bugs found with a 32-pair debug csim against a Python DP (out/wf2dbg)."
+  },
+  {
+   "id": "W1d_wf2_12",
+   "design": "v4_wf2_12 chip build (146517: NB2 x NK6 = 12 engines)",
+   "phase": "p9",
+   "parent": "W1_wf2",
+   "date": "2026-12-08",
+   "change": "12 wf2 engines (6,144 cells per clock), 3 CUs per SLR, for a guarded card run.",
+   "kind": "design",
+   "outcome": "failed",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": 12,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Failed at route after 9.6 h: 981,022 node overlaps; the placer warned the LUTs may not suffice. Severe congestion, not marginal.",
+   "difficulty": "Routing congestion."
+  },
+  {
+   "id": "W1e_wf2_10",
+   "design": "v4_wf2_10 chip build (146865: NB2 x NK5 = 10 engines)",
+   "phase": "p9",
+   "parent": "W1d_wf2_12",
+   "date": "2026-12-09",
+   "change": "Largest wf2 that could plausibly route (5,120 cells per clock); beats rl only above ~235 MHz on the chip.",
+   "kind": "design",
+   "outcome": "failed",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": 10,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Failed at route: 'not routable, global congestion level 7'. wf2 closed: no size that routes on the U50 beats 16 rl engines.",
+   "difficulty": "Routing congestion."
+  },
+  {
+   "id": "guard_75w",
+   "design": "card guard raised to the U50 rating (P1, user decision 2026-12-09)",
+   "phase": "p9",
+   "parent": "card_guard",
+   "date": "2026-12-09",
+   "change": "Guard limits PMAX 75 W, I12MAX 6.25 A, TMAX 85 C instead of 66 W / 5.2 A: runs that can beat the best may draw more than 66 W. run/card_run.sh and tools/power_sweep.sh pass the limits through.",
+   "kind": "card",
+   "outcome": "kept",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": null,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": 75,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "The guard stays on (it is what stops the card's own latching protection). Lifting the cap only helps bundles that close at a higher clock; overclocking beyond timing still needs the user's OK.",
+   "difficulty": null
+  },
+  {
+   "id": "P1_rl_hbp_card",
+   "design": "rl hbp bundle on the card (P1, 294.8 MHz)",
+   "phase": "p9",
+   "parent": "L5_rl_hbp",
+   "date": "2026-12-09",
+   "change": "The only untried in-timing rl bundle above 293.5 MHz, run with the 75 W guard. Expected ~1,168 GCUPS (+0.4 %).",
+   "kind": "card",
+   "outcome": "failed",
+   "metrics": {
+    "gcups": null,
+    "mhz": 294.8,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": 57.1,
+    "exact": true,
+    "gcups_proj": null,
+    "correct_mix_gcups": 673.0,
+    "adv_gcups": 692.1,
+    "edge_gcups": 10.1,
+    "affedge_gcups": 283.9,
+    "twelve_v_a": 4.55,
+    "fpga_c": 47
+   },
+   "learned": "Correctness sets EXACT, then the 200k-pair tput crashed (host Bus error) after many normal passes: AXI firewall trip and PCI reset, exactly the impx failure. Guard peak only 57.1 W: not power.",
+   "difficulty": "AXI firewall trip (DATA_H2C) again; card recovered and parked on vadd by hand."
+  },
+  {
+   "id": "P1b_crash",
+   "design": "why the impx / hbp bundles crash (P1b, dmesg analysis)",
+   "phase": "p9",
+   "parent": "P1_rl_hbp_card",
+   "date": "2026-12-09",
+   "change": "Decoded the firewall status with XRT's firewall.c bit table.",
+   "kind": "analysis",
+   "outcome": "kept",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": null,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "AXI Firewall 5 = ep_firewall_data_h2c (host DMA into card memory), status 0x100010 = ERRS_RID + ERRS_BRESP: corrupted AXI responses, not a timeout and not power. Every crash (qc hbp, qc impx, rl impx, rl hbp) is a relink with the impx flow at 292-300 MHz, after 12-14 tput passes; plain links run clean. Hypothesis (not proven): a marginal path in the HBM/DMA interconnect (hbm_aclk slack +0.02-0.04 ns). Placement fixes use plain link settings from here on.",
+   "difficulty": null
+  },
+  {
+   "id": "F2_fanout",
+   "design": "rl relink with fanout replication (F2, 146971)",
+   "phase": "p9",
+   "parent": "v4_rl",
+   "date": "2026-12-09",
+   "change": "tcl/fanout_rl.tcl after placement: phys_opt -force_replication_on_nets on the words-FIFO addr_reg and the fill in_tok_reg (121 of R1g's worst 200 paths); plain link settings.",
+   "kind": "placement",
+   "outcome": "dropped",
+   "metrics": {
+    "gcups": null,
+    "mhz": 290.6,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Replication applied (128 nets), but the chip landed at 290.6 MHz (rl 293.5) and the same class stays worst (60 of 200 from addr_reg_replica: addr -> SRL16E -> 6 LUT levels, 75 % route). The path is logic depth, not fanout: follow-up in RTL (v4_wk).",
+   "difficulty": null
+  },
+  {
+   "id": "F1_fpcu",
+   "design": "rl relink with one pblock per CU (F1 146972, F1b 147000)",
+   "phase": "p9",
+   "parent": "v4_rl",
+   "date": "2026-12-09",
+   "change": "FLOORPLAN=cu: one pblock per CU (half an SLR each) against the interleaved CUs and scattered engines of R1g.",
+   "kind": "placement",
+   "outcome": "failed",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": null,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "F1 failed the place DRC: opt_design's BUFGCE cells inside the CU pblocks (HDPR-18) and too few BRAM sites in the right half of SLR0 (336 < 384). F1b left BUFG* in the parent pblock, then failed on SLR1's right half (360 < 384).",
+   "difficulty": "Pblock DRCs (HDPR-18, UTLZ-1)."
+  },
+  {
+   "id": "F1c_fpcu",
+   "design": "rl relink with CU pblocks, both SLRs split at X3 (F1c, 147020)",
+   "phase": "p9",
+   "parent": "F1_fpcu",
+   "date": "2026-12-09",
+   "change": "FLOORPLAN=cu with FP_SPLIT0=3 and FP_SPLIT1=3.",
+   "kind": "placement",
+   "outcome": "dropped",
+   "metrics": {
+    "gcups": null,
+    "mhz": 290.2,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Placed legally, but 290.2 MHz (rl 293.5): the limit (words FIFO, inside an engine) is not touched by CU regions, and the regions squeeze placement. Not kept.",
+   "difficulty": null
+  },
+  {
+   "id": "v4_wk",
+   "design": "swg_v4_wk (F3: csim 147001, OOC 147003, chip 147004, cosim 147005)",
+   "phase": "p9",
+   "parent": "v4_rl",
+   "date": "2026-12-09",
+   "change": "rl + a walker packet register: WalkIter reads the words FIFO into a registered packet pk (valid pv) and the step consumes pk, so the words-FIFO address and SRL16E read leave the worst path class. Credit returned when the packet leaves the FIFO; stale packets still dropped by the epoch check.",
+   "kind": "design",
+   "outcome": "best",
+   "metrics": {
+    "gcups": 1202.8,
+    "mhz": 300,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": 256,
+    "lut": "CU 92.6k LUT OOC (rl 92.1k); routed CU 91.9k",
+    "bram": "48 RAMB36/engine (as rl)",
+    "power_w": 57.1,
+    "exact": true,
+    "gcups_proj": null,
+    "ooc_mhz": 358,
+    "chip_ceiling_mhz": 300.9,
+    "power_note": "57.1 W peak in the full runs (host gaps); 65.8 W sustained back to back at 300 MHz (P2)"
+   },
+   "learned": "CSIM_PASS (46 runs, all mutants caught), COSIM_PASS. OOC 358 MHz (= rl; OOC has no chip-scale routing, so the SRL path was not its limit). Chip: 300 MHz met (the link target; v++ reports 300.9 possible), rl 293.5 (+2.2 %). The words-FIFO class is gone from the worst 200 paths (rl 70); the shell boundary, walker and fill now share it.",
+   "difficulty": null
+  },
+  {
+   "id": "F3b_wk_card",
+   "design": "v4_wk on the card at 300 MHz (F3b)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "Full card benchmark at 300 MHz, plain link, guard 75 W / 6.25 A.",
+   "kind": "card",
+   "outcome": "best",
+   "metrics": {
+    "gcups": 1202.8,
+    "mhz": 300,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": 256,
+    "lut": null,
+    "bram": null,
+    "power_w": 57.1,
+    "exact": true,
+    "gcups_proj": null,
+    "correct_mix_gcups": 713.1,
+    "adv_gcups": 633.5,
+    "edge_gcups": 9.4,
+    "affedge_gcups": 331.3,
+    "twelve_v_a": 4.55,
+    "fpga_c": 46,
+    "power_note": "57.1 W peak in the full runs (host gaps); 65.8 W sustained back to back (P2)"
+   },
+   "learned": "New best: 1,202.8 GCUPS EXACT, +3.4 % over rl (more than the +2.2 % clock gain); all correctness sets EXACT. 300 MHz on a plain link ran the full 200k-pair tput without the firewall crash of the impx / hbp bundles, which supports the link-settings explanation (P1b).",
+   "difficulty": null
+  },
+  {
+   "id": "F3c_wk_f330",
+   "design": "wk relink with --kernel_frequency 0:330 (F3c, 147066)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "Relink the wk XO at a 330 MHz kernel target to find its real chip ceiling (300 was only the target).",
+   "kind": "build-flow",
+   "outcome": "failed",
+   "metrics": {
+    "gcups": null,
+    "mhz": 106.5,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Invalid: with a reused XO, --kernel_frequency (passed straight to vpl) only renamed the nominal clock; the impl constraint fell back to 10 ns (100 MHz) and the clock auto-scaled to 106.5 MHz. Consequence: every earlier link targeted the platform's 300 MHz, so no relink could report more (C1-C5 use --clock.defaultFreqHz instead).",
+   "difficulty": "147065 was cancelled first (the preset FREQ overrode the environment)."
+  },
+  {
+   "id": "F4a_wk_fpcu",
+   "design": "wk relink with CU regions (F4a, 147072)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "wk XO + FLOORPLAN=cu, FP_SPLIT0=3, FP_SPLIT1=3: with the engine-internal path fixed, the worst 200 had 38 HBM-switch and 16 shell-interface paths that CU regions might shorten.",
+   "kind": "placement",
+   "outcome": "dropped",
+   "metrics": {
+    "gcups": null,
+    "mhz": 296.2,
+    "clock_kind": "chip",
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null,
+    "hbm_aclk_mhz": 430.2
+   },
+   "learned": "296.2 MHz (wk alone 300) and hbm_aclk fell to 430.2 (450 needed); the worst 200 moved into the HBM switch (89 in hmss_0). CU regions lose on both rl and wk, by about 3 MHz, inside the ~3 % run-to-run noise.",
+   "difficulty": null
+  },
+  {
+   "id": "U1_util",
+   "design": "utilisation audit of the wk routed build (U1)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "User question: is the FPGA used properly? Routed reports of builds/swg_v4_wk_pe256_nb4_nk4_L256.",
+   "kind": "analysis",
+   "outcome": "kept",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": null,
+    "pes": null,
+    "lut": "511k / 871k (58.7 %)",
+    "bram": "949 / 1344 (70.6 %)",
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null,
+    "ff": "791k (45.4 %)",
+    "clb_sites": "92 % (SLR0) / 88 % (SLR1)",
+    "dsp": "2052 / 5952 (34.5 %)",
+    "uram": "76 / 640 (11.9 %)",
+    "compute_efficiency": "97.9 %"
+   },
+   "learned": "The array is busy: 1,202.8 GCUPS = 97.9 % of 16 x 256 x 300 MHz (1,228.8 peak). The binding limits are CLB sites and routing (59 % of LUTs fill ~90 % of the CLBs: SSI_SpreadLogic_high spreads, and the FF-heavy fill packs poorly, 68 LUT + 121 FF per PE) and power, not LUT count. DSP, URAM and ~400 RAMB36 sit idle.",
+   "difficulty": null
+  },
+  {
+   "id": "P2_wk_sustained",
+   "design": "wk sustained power at 300 MHz (P2)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "Power sweep at 300 MHz, 10 s of back-to-back kernel passes, guard 75 W / 6.25 A, card parked after.",
+   "kind": "power",
+   "outcome": "kept",
+   "metrics": {
+    "gcups": null,
+    "mhz": 300,
+    "clock_kind": "card",
+    "engines": 16,
+    "pes": 256,
+    "lut": null,
+    "bram": null,
+    "power_w": 65.8,
+    "exact": null,
+    "gcups_proj": null,
+    "idle_w": 28.2,
+    "peak_w": 66.0,
+    "twelve_v_a": 5.23,
+    "fpga_c": 39,
+    "passes": 919,
+    "pj_per_cell": "~31 (rl ~32)"
+   },
+   "learned": "No trip: idle 28.2 W, load mean 65.8 W, peak 66.0 W, 5.23 A (would have tripped the old 5.2 A guard). Dynamic 37.6 W for 1,202.8 GCUPS (~31 pJ/cell). Headroom to 75 W: ~9 W, i.e. ~+24 % dynamic power for more clock or PEs.",
+   "difficulty": null
+  },
+  {
+   "id": "F5abc_placer",
+   "design": "wk relinks with placer directives Explore / ExtraTimingOpt / AltSpreadLogic_medium (F5a-c, 147128-147130)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "Free-placement alternatives to SSI_SpreadLogic_high (PLACE_OVERRIDE): CLB sites are 88-92 % occupied at 59 % LUT, so spreading lengthens nets.",
+   "kind": "placement",
+   "outcome": "pending",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Status in the sources: RUNNING. They still link at 300 MHz; their WNS gives the ceiling, and the winners get relinked at 330.",
+   "difficulty": null
+  },
+  {
+   "id": "F5d_h340",
+   "design": "wk with HLS and link target 340 MHz (F5d, 147131)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "FREQ_OVERRIDE (new in config.sh): HLS schedules the non-recurrence logic for 340 MHz (more pipeline registers); the honest way to aim above 300 after F3c.",
+   "kind": "build-flow",
+   "outcome": "pending",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Status in the sources: RUNNING. The 340 is the HLS target only; the link still targets 300 (see C1-C5).",
+   "difficulty": null
+  },
+  {
+   "id": "v4_wk2",
+   "design": "swg_v4_wk2 (F6: csim 147132, OOC 147134, build 147135, cosim 147136)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-09",
+   "change": "wk + walker output register: the step writes into a register ob (valid ov) and the outs FIFO is written from ob, so its WE depends only on ov and the FIFO's full flag (48 of wk's worst 200 paths end at that WE).",
+   "kind": "design",
+   "outcome": "pending",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": true,
+    "gcups_proj": null
+   },
+   "learned": "csim CSIM_PASS (46 runs) and cosim COSIM_PASS (pe64 mix n50, 0 mismatches) per the job logs; OOC and the chip build are still running.",
+   "difficulty": null
+  },
+  {
+   "id": "C1_C5_330",
+   "design": "wk combination relinks at a 330 MHz link target (C1-C5, 147158-147162)",
+   "phase": "p9",
+   "parent": "v4_wk",
+   "date": "2026-12-10",
+   "change": "New LINK_FREQ (--clock.defaultFreqHz, through cfgen) at 330 MHz: C1 wk alone, C2 + impx, C3 + fanout_rl.tcl, C4 impx + fanout, C5 impx + fanout + CU regions. User: judge only by card GCUPS and combine levers instead of gating on one.",
+   "kind": "build-flow",
+   "outcome": "pending",
+   "metrics": {
+    "gcups": null,
+    "mhz": null,
+    "clock_kind": null,
+    "engines": 16,
+    "pes": null,
+    "lut": null,
+    "bram": null,
+    "power_w": null,
+    "exact": null,
+    "gcups_proj": null
+   },
+   "learned": "Status in the sources: RUNNING. Every earlier link targeted the platform default 300 MHz, so none could report more; impx, fanout and CU regions were each judged alone on rl, where the differences (-3 to +2 %) were inside the ~3 % run noise. impx crashed the card before (P1b), so a C2/C4/C5 win must pass the card run.",
+   "difficulty": null
   }
  ],
  "best_path": [
@@ -2312,7 +2833,8 @@
   "v4_qr",
   "v4_qc",
   "v4_qx",
-  "v4_rl"
+  "v4_rl",
+  "v4_wk"
  ],
  "difficulties": [
   {
@@ -2367,13 +2889,13 @@
   },
   {
    "title": "AXI firewall trips (DATA_H2C) with impx builds",
-   "detail": "v4_qc impx (271.1 MHz) tripped DATA_H2C ERRS_RID|ERRS_BRESP 3/3 at the first end-to-end sync; v4_rl impx (300 MHz) tripped the same firewall with no power event (57.8 W, timing fully met).",
-   "resolution": "Unresolved; impx bundles are not used. Plain builds run clean."
+   "detail": "v4_qc impx (271.1 MHz) tripped DATA_H2C ERRS_RID|ERRS_BRESP 3/3 at the first end-to-end sync; v4_rl impx (300 MHz) tripped the same firewall with no power event (57.8 W, timing fully met). P1 (rl hbp, 294.8 MHz) crashed the same way at 57.1 W; P1b decoded it as ep_firewall_data_h2c with ERRS_RID | ERRS_BRESP: corrupted AXI responses on the host-DMA path, not power.",
+   "resolution": "Seen only on impx/hbp relinks (qc hbp, qc impx, rl impx, rl hbp), never on plain links; wk runs 300 MHz on a plain link without a crash. Hypothesis (marginal HBM/DMA interconnect path) not proven; impx is retried only inside C2/C4/C5 and must pass a card run."
   },
   {
    "title": "PCIe slot power limit and the card shutdown",
    "detail": "The v4_qc hbp build (292.7 MHz) triggered a critical temperature/power event that stopped the kernel clocks and latched until an admin reset. Measured power vs clock put every crash above the 12 V slot limit (~5.5 A, 66 W).",
-   "resolution": "Card guard in every run (66 W / 5.2 A), clock-lowered bundles (xclbin_setclk.sh), power sweeps before full runs; energy per cell became the figure of merit."
+   "resolution": "Card guard in every run (66 W / 5.2 A), clock-lowered bundles (xclbin_setclk.sh), power sweeps before full runs; energy per cell became the figure of merit. On 2026-12-09 the user raised the guard to the U50 rating (75 W / 6.25 A / 85 C) for runs that can beat the best; wk sustains 65.8 W at 300 MHz."
   },
   {
    "title": "Killed host leaves CUs running",
@@ -2388,12 +2910,12 @@
   {
    "title": "HBM switch port limit (33 = 32 + host)",
    "detail": "v4_un18 (NB2 x NK9) and v4_rl20 (NB2 x NK10) failed at link: 4 m_axi bundles per CU exceed the ports of /hmss_0.",
-   "resolution": "v4_rm moved references to gmem1 (3 ports per CU); mixed CUs (4xNB4 + 2xNB2, 18 ports) pending."
+   "resolution": "v4_rm moved references to gmem1 (3 ports per CU); mixed CUs (4xNB4 + 2xNB2, 18 ports) linked but closed at 221.2 MHz (882.8 GCUPS, dropped)."
   },
   {
    "title": "HBM-switch routing congestion with many CUs",
    "detail": "v4_rm20 (2 x 10 CUs, 30 ports) failed at route with 41,287 node overlaps inside hmss_0 in SLR0.",
-   "resolution": "Not resolved; the mixed-CU build keeps the CU count low."
+   "resolution": "Not resolved; the mixed-CU build routed with few CUs but only at 221.2 MHz, and wf2's 12- and 10-engine builds did not route at all."
   },
   {
    "title": "Placement stall at 20 engines",
@@ -2429,6 +2951,16 @@
    "title": "Shared card and permission checks",
    "detail": "The U50 was at times busy with another user's xclbin (60 W idle); the 285 MHz rl run was blocked by the permission check awaiting user approval; a card run died with its parent shell.",
    "resolution": "Waited or overwrote on user instruction; detached runs with setsid; the 285 MHz step was superseded by the full-clock run."
+  },
+  {
+   "title": "Every link targeted 300 MHz",
+   "detail": "build.sh never set a link clock, so each link targeted the platform's 300 MHz and capped the reported clock at 300 (wk's routed ceiling was 300.9). F3c's --kernel_frequency 0:330 on a reused XO only renamed the nominal clock: impl ran a 10 ns (100 MHz) constraint and auto-scaled to 106.5 MHz.",
+   "resolution": "New LINK_FREQ (--clock.defaultFreqHz through cfgen, which sets every CU's ap_clk FREQ_HZ); C1-C5 relink at 330 MHz. The impl constraint is checked when C1 reaches placement."
+  },
+  {
+   "title": "Pblock DRCs for CU regions",
+   "detail": "F1's CU pblocks failed the place DRC: opt_design's BUFGCE cells inside the pblocks (HDPR-18) and too few BRAM sites in the right halves of SLR0 and SLR1 (336 and 360 < 384).",
+   "resolution": "BUFG* left in the parent pblock, both SLRs split at X3 (F1c). Legal, but the regions lost clock on rl and wk and were not kept."
   }
  ],
  "final_design": {
@@ -2525,7 +3057,7 @@
    "id": "L3f_rl_full",
    "date": "2026-12-05",
    "gcups": 1162.9,
-   "label": "v4_rl at full 293.5 MHz (current best)"
+   "label": "v4_rl at full 293.5 MHz (best until v4_wk)"
   },
   {
    "id": "M7h_newhost",
@@ -2538,6 +3070,18 @@
    "date": "2026-12-07",
    "gcups": 659.5,
    "label": "v4_rl compact HBM map at 300 MHz (dropped)"
+  },
+  {
+   "id": "M10_mx_card",
+   "date": "2026-12-07",
+   "gcups": 882.8,
+   "label": "mixed 20-engine build, 221.2 MHz (dropped)"
+  },
+  {
+   "id": "F3b_wk_card",
+   "date": "2026-12-09",
+   "gcups": 1202.8,
+   "label": "v4_wk at 300 MHz (current best)"
   }
  ],
  "notes": {

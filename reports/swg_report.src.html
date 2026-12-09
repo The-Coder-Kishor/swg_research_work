@@ -155,27 +155,29 @@ footer { margin-top: 60px; font-size: 12px; color: var(--muted); }
 <main>
 <header id="summary">
   <div class="eyebrow">Smith-Waterman-Gotoh with traceback · Xilinx Alveo U50 · report of __DATE__</div>
-  <h1>From 374 to 1,164 GCUPS on one U50</h1>
-  <p class="lede">A record of every experiment behind the <code>swg_v4_rl</code> accelerator: 16 systolic engines of 256 PEs each,
+  <h1>From 374 to 1,203 GCUPS on one U50</h1>
+  <p class="lede">A record of every experiment behind the <code>swg_v4_wk</code> accelerator: 16 systolic engines of 256 PEs each,
   local affine alignment with full traceback, bit-exact against the Python oracle on every card run.
-  It covers how the design got here, why it stops at about 1.16 TCUPS, what the routed layout looks like, and what is still left to try.</p>
+  It covers how the design got here, why it stops at about 1.2 TCUPS, what the routed layout looks like, and what is still left to try.</p>
   <div class="kpis">
-    <div class="kpi"><b>1,164.3</b><span>GCUPS kernel, card, EXACT</span></div>
+    <div class="kpi"><b>1,202.8</b><span>GCUPS kernel, card, EXACT (+3.4 % over rl)</span></div>
     <div class="kpi"><b>16 × 256</b><span>engines × PEs (4,096 PEs)</span></div>
-    <div class="kpi"><b>293.5 MHz</b><span>kernel clock (auto-scaled from 300)</span></div>
-    <div class="kpi"><b>65.1 W</b><span>sustained card power at full clock (guard 66 W)</span></div>
-    <div class="kpi"><b>17.9</b><span>GCUPS per watt, whole board (1,162.9 GCUPS at 65.1 W)</span></div>
-    <div class="kpi"><b>3.1×</b><span>over the 374 GCUPS starting point</span></div>
-    <div class="kpi"><b id="kpi-n">88</b><span>experiments recorded</span></div>
+    <div class="kpi"><b>300 MHz</b><span>kernel clock (the link target; routed ceiling 300.9)</span></div>
+    <div class="kpi"><b>65.8 W</b><span>sustained card power at 300 MHz (guard 75 W)</span></div>
+    <div class="kpi"><b>18.3</b><span>GCUPS per watt, whole board (1,202.8 GCUPS at 65.8 W)</span></div>
+    <div class="kpi"><b>3.2×</b><span>over the 374 GCUPS starting point</span></div>
+    <div class="kpi"><b id="kpi-n">–</b><span>experiments recorded</span></div>
   </div>
-  <p><b>Where it ended up.</b> The best design is <code>swg_v4_rl</code>: 4 compute units × 4 engines on 4 separate HBM channel groups,
+  <p><b>Where it ended up.</b> The best design is <code>swg_v4_wk</code>: <code>swg_v4_rl</code> plus a registered walker packet. It has 4 compute units × 4 engines on 4 separate HBM channel groups,
   2-way C-slowed difference cells (4-bit V/U and 2-bit gap offsets at the default scoring, H carried in the column), a DSP48 column carry for the running score and maximum, and 3-bit relocated traceback
-  pointers stored in 48 RAMB36 per engine. On the card it runs 200,000 full 256×256 pairs at <b>1,162.9–1,164.3 GCUPS</b> with every path identical to
+  pointers stored in 48 RAMB36 per engine. The walker now reads its words FIFO into a register before using it, which took the FIFO's address and SRL read out of the worst path class.
+  On the card it runs 200,000 full 256×256 pairs at <b>1,202.8 GCUPS</b> (300 MHz, 3.4 % above rl's 1,162.9 at 293.5 MHz) with every path identical to
   <code>tools/swg_ref.py</code>, ties included.</p>
-  <p><b>Why it stops there.</b> Three limits meet at 16 engines. Power: the PCIe slot gives about 66 W, and with kernels running back to back at full clock the card draws 65.1 W (5.18 A against a 5.2 A guard). The 55.7 W peak seen in the correctness runs was lower only because the host leaves gaps between launches.
-  Area: BRAM and LUTs fill the two SLRs, and 20 engines either stall in placement or cannot be routed through the HBM switch. Clock: the cell's carry
-  chain closes at 293.5 MHz on the chip. 1.5 TCUPS needs roughly 25 % more engine-MHz <i>and</i>, because the sustained power is already at the cap, about 30 % less energy per cell. The one candidate still
-  open is a mixed 20-engine build (4 × NB4 + 2 × NB2), which was <span id="mixed-status">still in routing</span> when this report was generated.</p>
+  <p><b>Why it stops there.</b> Clock: wk met the link's 300 MHz target with a routed ceiling of 300.9 MHz. Every link so far targeted 300 MHz, so no build could report more; relinks at a 330 MHz target (C1–C5) are running.
+  Placement tricks (fanout replication, one region per CU) each lost about 3 MHz, inside the ~3 % run-to-run noise. Area: LUTs are only 58.7 % used, but CLB sites are 92 % (SLR0) and 88 % (SLR1) occupied, so routing binds first.
+  More engines did not pay: the mixed 20-engine build closed at only 221.2 MHz (882.8 GCUPS), and the two-cells-per-PE fill (wf2) did not route at 12 or 10 engines.
+  Power: kernels running back to back draw 65.8 W at 300 MHz. That is within the 75 W guard the user allowed on 2026-12-09 for runs that can beat the best, leaving about 9 W.
+  The array itself is 97.9 % busy (1,202.8 of a 1,228.8 GCUPS peak), so 1.5 TCUPS needs more clock or more PEs, not better scheduling.</p>
 </header>
 
 <section>
@@ -212,10 +214,11 @@ Click any box for what was changed, what it measured and what it taught. <b>Play
 </section>
 
 <section>
-<h2 id="final">The final design: swg_v4_rl</h2>
+<h2 id="final">The final design: swg_v4_wk</h2>
 <p>The kernel is one HLS dataflow region per compute unit (CU). Four CUs are linked into the U50 shell, two per SLR, each with its own HBM channels.
 The animation follows one batch through a CU: queries and references are read from HBM, every engine's fill streams one reference column per cycle through 256 PEs,
-pointers land in the engine's double-buffered BRAM store, two walkers trace paths back from the maximum cell, and the Gather and AxiW write packed 3-bit path codes back to HBM.</p>
+pointers land in the engine's double-buffered BRAM store, two walkers trace paths back from the maximum cell, and the Gather and AxiW write packed 3-bit path codes back to HBM.
+<code>swg_v4_wk</code> is <code>swg_v4_rl</code> with one change in the walker: it reads its words FIFO into a registered packet before using it (step before: rl, 1,162.9 GCUPS at 293.5 MHz).</p>
 
 <h3>Explore the design: chip → engine → PE cell</h3>
 <p>Three zoom levels of the same design. <b>Chip</b> shows where the four CUs sit on the two dies (SLRs) and which HBM channels each one uses, taken from the link configuration of the routed build. Click any engine tile to open it.
@@ -229,7 +232,7 @@ pointers land in the engine's double-buffered BRAM store, two walkers trace path
 </div>
 
 <div class="fig"><div class="scrollx"><svg id="arch" class="arch" viewBox="0 0 1000 470" width="100%" role="img" aria-label="Compute unit dataflow"></svg></div>
-<div class="controls" style="margin-top:8px"><button id="archplay" type="button">Pause flow</button><span class="cap" style="margin:0">Hover a block for its resources (routed rl build, per CU).</span></div>
+<div class="controls" style="margin-top:8px"><button id="archplay" type="button">Pause flow</button><span class="cap" style="margin:0">Hover a block for its resources (routed wk build, per CU).</span></div>
 <div class="readout" id="archinfo">LoaderQ → engines → Gather → AxiW. Hover a block.</div></div>
 
 <h3>Key facts</h3>
@@ -237,8 +240,8 @@ pointers land in the engine's double-buffered BRAM store, two walkers trace path
 
 <h3>Where the area goes</h3>
 <div class="cols2">
-<div class="fig"><div id="areabars"></div><div class="cap">Routed rl chip build (<code>impl/kernel_hier_util_routed.rpt</code>), LUTs per block in CU 1. KPN = the four engines (fill + walkers + stores).</div></div>
-<div class="fig"><table><thead><tr><th>Resource</th><th class="num">Used</th><th class="num">Device</th><th class="num">%</th></tr></thead><tbody id="utiltab"></tbody></table><div class="cap">Whole chip including the shell. The 4 kernels use 367k LUT, 572k FF, 768 RAMB36, 72 URAM (m_axi buffers) and 2,048 DSP48E2.</div></div>
+<div class="fig"><div id="areabars"></div><div class="cap">Routed wk chip build (<code>impl/kernel_hier_util_routed.rpt</code>), LUTs per block in CU 1. KPN = the four engines (fill + walkers + stores).</div></div>
+<div class="fig"><table><thead><tr><th>Resource</th><th class="num">Used</th><th class="num">Device</th><th class="num">%</th></tr></thead><tbody id="utiltab"></tbody></table><div class="cap">Whole chip including the shell (routed wk build). Each of the 4 kernels uses ~92k LUT, ~144k FF, 192 RAMB36 and 512 DSP48E2; m_axi buffers sit in URAM. CLB sites are 92 % (SLR0) and 88 % (SLR1) occupied (U1): the binding limit is sites and routing, not LUT count.</div></div>
 </div>
 
 <h3>How the cell got small enough for 16 engines</h3>
@@ -249,6 +252,10 @@ The running maximum rides in a DSP48E2: one 48-bit add per two rows, with guard 
 <p>Traceback pointers went from 4 bits (2-bit H source + I-extend + D-extend) to <b>3 bits</b>: a diagonal step keeps both gap flags, a left or up step keeps only the flag of the gap it enters,
 and the walker resolves the missing flag on the next cell (pending states PI / PD). That cut the store from 64 to 48 RAMB36 per engine and lifted the routed clock from 273.3 to 293.5 MHz,
 because the engines became compact enough to sit near their BRAM columns.</p>
+<h3>How wk reached 300 MHz</h3>
+<p>The layout analysis of the rl chip found the worst setup paths starting at the address register of the SRL-based words FIFO between each fill and its walker (fanout ~100), passing the SRL16E storage and about 6 LUT levels of walker step logic, mostly route delay.
+Replicating the address register (F2) did not move the clock (290.6 MHz): the problem was logic depth, not fanout. <code>swg_v4_wk</code> reads the FIFO into a registered packet <i>pk</i> when it is empty or being consumed, and the step uses <i>pk</i>.
+The credit goes back when the packet leaves the FIFO, and the epoch check still drops stale packets. OOC stayed at 358 MHz, but the chip build met its 300 MHz target (routed ceiling 300.9) and the words-FIFO class left the worst 200 paths. On the card it gained 3.4 %, more than the 2.2 % clock gain.</p>
 </section>
 
 <section>
@@ -277,28 +284,29 @@ When the fill ends, the walker starts at the maximum cell and follows the stored
 
 <section>
 <h2 id="power">Power and throughput</h2>
-<p>Throughput is engines × 256 PEs × clock × 0.967 (the measured fill utilisation). Power is the card's idle floor plus energy per cell above idle. The defaults are the sustained full-clock measurement M9: 28.2 W idle and 65.1 W at 1,163 GCUPS, so about 31.7 pJ per cell (this already includes the extra leakage of a warm die; a cooler card draws a few watts less).
+<p>Throughput is engines × 256 PEs × clock × 0.979 (wk's measured share of peak: 1,202.8 of 1,228.8 GCUPS, U1). Power is the card's idle floor plus energy per cell above idle. The defaults are wk's sustained measurement P2 at 300 MHz: 28.2 W idle and 65.8 W at 1,202.8 GCUPS, so 37.6 W above idle, about 31.3 pJ per cell (rl M9: ~32). This already includes the extra leakage of a warm die; a cooler card draws a few watts less.
+The guard now stops at the U50's 75 W rating (6.25 A, 85 °C), raised from 66 W / 5.2 A on the user's rule of 2026-12-09 that runs which can beat the best may draw more than 66 W. P2's 5.23 A would have tripped the old guard.
 The model below starts from those values; drag the sliders to see what a design point needs. Area limits come from the routed builds: 23k LUT and 48 RAMB36 per engine, 4 m_axi ports per CU (3 in v4_rm), 32 user ports on the HBM switch.</p>
 <div class="fig">
   <div class="controls">
     <label for="pe">Engines <input type="range" id="pe" min="8" max="32" step="1" value="16"><b id="pev" class="mono">16</b></label>
-    <label for="pc">Clock <input type="range" id="pc" min="150" max="380" step="0.5" value="293.5"><b id="pcv" class="mono">293.5</b> MHz</label>
-    <label for="pj">Energy per cell <input type="range" id="pj" min="12" max="40" step="0.1" value="31.7"><b id="pjv" class="mono">31.7</b> pJ</label>
+    <label for="pc">Clock <input type="range" id="pc" min="150" max="380" step="0.5" value="300"><b id="pcv" class="mono">300</b> MHz</label>
+    <label for="pj">Energy per cell <input type="range" id="pj" min="12" max="40" step="0.1" value="31.3"><b id="pjv" class="mono">31.3</b> pJ</label>
     <label for="pi">Idle <input type="range" id="pi" min="18" max="32" step="0.1" value="28.2"><b id="piv" class="mono">28.2</b> W</label>
     <label for="pp">Ports per CU <select id="pp"><option value="4">4 (rl)</option><option value="3">3 (rm)</option></select></label>
   </div>
   <div class="cols2">
     <div>
       <div class="bar"><span>Throughput</span><div class="meter"><i id="mg"></i><span class="lim" style="left:66.7%"></span></div><span class="v" id="mgv"></span></div>
-      <div class="bar"><span>Card power</span><div class="meter"><i id="mp"></i><span class="lim" style="left:82.5%"></span></div><span class="v" id="mpv"></span></div>
+      <div class="bar"><span>Card power</span><div class="meter"><i id="mp"></i><span class="lim" style="left:93.75%"></span></div><span class="v" id="mpv"></span></div>
       <div class="bar"><span>LUT (kernel share)</span><div class="meter"><i id="ml"></i><span class="lim" style="left:85%"></span></div><span class="v" id="mlv"></span></div>
       <div class="bar"><span>RAMB36</span><div class="meter"><i id="mb"></i><span class="lim" style="left:90%"></span></div><span class="v" id="mbv"></span></div>
       <div class="bar"><span>HBM switch ports</span><div class="meter"><i id="mh"></i><span class="lim" style="left:100%"></span></div><span class="v" id="mhv"></span></div>
       <div class="verdict" id="pverd"></div>
-      <p class="cap">Red marks: 1.5 TCUPS on a 2.25 TCUPS scale, the 66 W guard on an 80 W scale, ~85 % LUT and ~90 % BRAM as the practical placement limits seen in builds, 32 switch ports.</p>
+      <p class="cap">Red marks: 1.5 TCUPS on a 2.25 TCUPS scale, the 75 W guard on an 80 W scale, ~85 % LUT and ~90 % BRAM as the practical placement limits seen in builds, 32 switch ports.</p>
     </div>
     <div><svg id="pchart" viewBox="0 0 440 300" width="100%" role="img" aria-label="Measured card power versus kernel clock"></svg>
-    <div class="cap">Measured card power vs kernel clock: guarded sweeps (10 s back to back), the full correctness runs (with host gaps, so lower), and the sustained full-clock point M9. The line is the model at the current slider settings; the shaded band is above the 66 W guard.</div></div>
+    <div class="cap">Measured card power vs kernel clock: guarded sweeps (10 s back to back), the full correctness runs (with host gaps, so lower), and the sustained points M9 (rl, 293 MHz) and P2 (wk, 300 MHz). The line is the model at the current slider settings; the shaded band is above the 75 W guard, and the dashed grey line marks the old 66 W guard.</div></div>
   </div>
 </div>
 <h3>Where the joules go (Vivado, vectorless, 300 MHz)</h3>
@@ -311,8 +319,8 @@ The model below starts from those values; drag the sliders to see what a design 
 
 <section>
 <h2 id="eff">Energy efficiency against GPU aligners</h2>
-<p>GCUPS per watt is throughput divided by power: billions of cell updates per joule. For this design the power is the <b>whole U50 board</b>, measured by the card's own sensors while kernels ran back to back at full clock (run M9): 65.1 W. The throughput is the headline kernel figure of the 200k-pair EXACT run, <b>1,162.9 GCUPS, so 17.9 GCUPS/W</b>. Pairing kernel GCUPS with kernel-on power is how the GPU peaks below are quoted too.
-The power run itself (sustain mode, 293 MHz) reached 1,098.6 GCUPS, so the most conservative figure is 16.9. Counting only the power above the 28.2 W idle floor gives 31.5 GCUPS/W (about 32 pJ per cell).</p>
+<p>GCUPS per watt is throughput divided by power: billions of cell updates per joule. For this design the power is the <b>whole U50 board</b>, measured by the card's own sensors while kernels ran back to back at full clock: 65.8 W for wk at 300 MHz (run P2). The throughput is the headline kernel figure of the 200k-pair EXACT run, <b>1,202.8 GCUPS, so 18.3 GCUPS/W</b>. Pairing kernel GCUPS with kernel-on power is how the GPU peaks below are quoted too.
+Counting only the 37.6 W above the 28.2 W idle floor gives 32.0 GCUPS/W (about 31 pJ per cell). The rl rows (M9: 65.1 W, 17.9 GCUPS/W; 16.9 with the power run's own 1,098.6 GCUPS) are kept for comparison.</p>
 <div class="fig">
   <div id="effbars"></div>
   <div class="legend" style="margin-top:10px"><span><i style="background:var(--accent)"></i>this work, measured board power</span><span><i style="background:var(--hot)"></i>published figure (paper's own GCUPS/W)</span><span><i style="background:var(--muted)"></i>published TCUPS ÷ GPU TDP (our estimate)</span><span><i style="background:var(--pend)"></i>gapless filter: no gaps, no traceback</span></div>
@@ -321,7 +329,7 @@ The power run itself (sustain mode, 293 MHz) reached 1,098.6 GCUPS, so the most 
 <div class="fig scrollx" style="padding:0"><table id="efftab"><thead><tr><th>System</th><th>Hardware</th><th>What a "cell" includes</th><th class="num">GCUPS</th><th class="num">Watts</th><th class="num">GCUPS/W</th><th>Basis</th></tr></thead><tbody></tbody></table></div>
 <h3>How to read the comparison</h3>
 <ul>
-<li><b>Equal-work caveat.</b> CUDASW++4.0 and Accelign compute scores only; Accelign can also report start and end positions. MMseqs2-GPU's big numbers are its gapless prefilter. This design computes the full affine recurrence, writes a 3-bit pointer per cell into BRAM, and walks the path back to row 0 or column 0 for every pair. That pointer path is about 18 % of the fill's power, so a score-only version of this array would sit at about 19 GCUPS/W board (65.1 W minus ~3.7 W).</li>
+<li><b>Equal-work caveat.</b> CUDASW++4.0 and Accelign compute scores only; Accelign can also report start and end positions. MMseqs2-GPU's big numbers are its gapless prefilter. This design computes the full affine recurrence, writes a 3-bit pointer per cell into BRAM, and walks the path back to row 0 or column 0 for every pair. That pointer path is about 18 % of the fill's power, so a score-only version of rl would sit at about 19 GCUPS/W board (65.1 W minus ~3.7 W).</li>
 <li><b>Alphabet.</b> The GPU numbers are protein: 20 letters, a BLOSUM substitution lookup, and long database sequences. This design is DNA with 256×256 pairs. A DNA cell is cheaper than a protein cell on a GPU too.</li>
 <li><b>Process and age.</b> The U50 is a 16 nm part from 2019 with a 75 W board limit. The L40S (2023) and H100 (2022) are 4–5 nm parts with 350–700 W budgets. Per watt, a 16 nm FPGA running full traceback stays level with or ahead of 4–5 nm GPUs running score-only kernels. In absolute throughput it is 4–5× slower than one H100 or L40S.</li>
 <li><b>Power basis.</b> Our watts are measured on the board under sustained load. The CUDASW++4.0 paper states its own best efficiency (15.7 GCUPS/W). The other GPU rows divide the published peak TCUPS by the card's rated TDP, which overstates the power a GPU actually draws in a run and so understates its efficiency. Those rows are estimates.</li>
@@ -352,7 +360,7 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 <div class="fig scrollx" style="padding:0"><table id="engtab"><thead><tr><th>Engine</th><th class="num">Cells</th><th class="num">Bbox W×H (RPM)</th><th class="num">Clock regions</th><th>Regions</th><th>SLR</th></tr></thead><tbody></tbody></table></div>
 <h3>Worst setup paths</h3>
 <div class="fig scrollx" style="padding:0"><table id="pathtab"><thead><tr><th class="num">Slack ns</th><th class="num">Delay ns</th><th class="num">Levels</th><th class="num">Fanout</th><th class="num">Span</th><th>From</th><th>To</th></tr></thead><tbody></tbody></table></div>
-<p class="cap">Cross-check with the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): its worst paths are <code>words_b_s_U/addr_reg</code> (fanout ~100) → the SRL16E storage of the SRL-based <b>words FIFO</b> between a fill and its walker → 6 LUT levels → the walker's word registers (<code>n0</code>/<code>n1</code>); 74–80 % of the delay is routing. The layout analysis above finds the same class at the top of its list.</p>
+<p class="cap">Cross-check with the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): its worst paths are <code>words_b_s_U/addr_reg</code> (fanout ~100) → the SRL16E storage of the SRL-based <b>words FIFO</b> between a fill and its walker → 6 LUT levels → the walker's word registers (<code>n0</code>/<code>n1</code>); 74–80 % of the delay is routing. The layout analysis above finds the same class at the top of its list. This analysis is of the rl checkpoint: <code>swg_v4_wk</code> removed that class (none of its worst 200 paths), and its worst paths now sit at the shell boundary, in the walker and in the fill.</p>
 </div>
 </section>
 
@@ -364,7 +372,7 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 
 <section>
 <h2 id="next">Further improvements</h2>
-<p>Ranked by what each would add <b>under the 66 W power cap</b>, since the sustained measurement (M9) showed the current design already at that limit: energy-per-cell savings first, clock gains last. Each lists what it would need and what it risks. Numbers are estimates from the measurements above, not results.</p>
+<p>What is running now comes first, then the levers the utilisation audit (U1) points to. The card guard is at 75 W and wk sustains 65.8 W, so clock and PE gains can now be spent, up to about 9 W. Each lists what it would need and what it risks. Numbers are estimates from the measurements above, not results.</p>
 <div id="improve"></div>
 </section>
 
@@ -373,9 +381,9 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 <ul>
 <li><b>Exactness.</b> Every design passes csim against <code>tools/swg_ref.py</code> (path identical, ties included) and catches every mutant in <code>csim/list_*.txt</code>; cosim passes; every card run compares all 200k paths. None of these gates was weakened.</li>
 <li><b>GCUPS.</b> Sum of Lq × Lr over all pairs divided by kernel time: full-matrix cells, no credit for skipped cells.</li>
-<li><b>Card runs.</b> node08 U50 (BDF 0000:02:00.1) through <code>run/card_run.sh</code>, with <code>run/card_guard.sh</code> sampling power and stopping at 66 W / 5.2 A / 85 °C; the card is parked on a vadd xclbin after each run.</li>
+<li><b>Card runs.</b> node08 U50 (BDF 0000:02:00.1) through <code>run/card_run.sh</code>, with <code>run/card_guard.sh</code> sampling power and stopping at 66 W / 5.2 A / 85 °C until 2026-12-09 and at the card rating 75 W / 6.25 A / 85 °C since (user decision); the card is parked on a vadd xclbin after each run.</li>
 <li><b>Builds.</b> Vitis 2025.1 with a patched U50 platform, all Vivado work under slurm.</li>
-<li><b>Sources.</b> <code>designs/RUNS.md</code>, <code>designs/*/NOTES.md</code>, <code>designs/PLAN_*.md</code>, routed reports under <code>builds/</code>, <code>out/power*</code>, <code>out/layout/rl_impx</code>. The history data is <code>reports/data/history.json</code>; this page is generated by <code>tools/make_report.py</code>.</li>
+<li><b>Sources.</b> <code>designs/RUNS.md</code>, <code>designs/*/NOTES.md</code>, <code>designs/PLAN_*.md</code>, routed reports under <code>builds/</code>, <code>out/power*</code>, <code>out/layout/rl_impx_d</code>, <code>logs/</code> (wk2 csim/cosim results). The history data is <code>reports/data/history.json</code>; this page is generated by <code>tools/make_report.py</code>.</li>
 </ul>
 <footer>Generated __DATE__ from repository state __GIT__.</footer>
 </section>
@@ -396,9 +404,8 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 const OC = {best: "--accent", kept: "--good", superseded: "--muted", dropped: "--warn", failed: "--bad", pending: "--pend"};
 const exps = H.experiments; const byId = Object.fromEntries(exps.map(e => [e.id, e]));
-const best = new Set(H.best_path); best.add("L3f_rl_full");
+const best = new Set(H.best_path); best.add("F3b_wk_card");
 document.getElementById("kpi-n").textContent = exps.length;
-const mixed = byId["M7_mixed"]; if (mixed && mixed.status_text) document.getElementById("mixed-status").textContent = mixed.status_text;
 
 /* ---------- flowchart ---------- */
 const phases = H.phases;
@@ -468,7 +475,7 @@ document.getElementById("ofilt").addEventListener("change", applyFilter); kf.add
 let playT = null;
 document.getElementById("play").addEventListener("click", ev => {
   if (playT) { clearInterval(playT); playT = null; ev.target.textContent = "Play the lineage"; return; }
-  const path = H.best_path.concat(["L3f_rl_full", "M7h_newhost"]).filter(id => byId[id]); let i = 0;
+  const path = H.best_path.concat(["F3b_wk_card"]).filter(id => byId[id]); let i = 0;
   ev.target.textContent = "Stop";
   exps.forEach(e => nodes[e.id] && nodes[e.id].classList.add("dim")); edges.forEach(ed => ed.p.classList.add("dim"));
   const stepf = () => {
@@ -481,7 +488,7 @@ document.getElementById("play").addEventListener("click", ev => {
   };
   stepf(); playT = setInterval(stepf, 2200);
 });
-showDetail("v4_rl");
+showDetail("v4_wk");
 
 /* phases */
 document.getElementById("phases").innerHTML = phases.map(p => `<div class="card"><div class="eyebrow">${esc(p.period)}</div><h4>${esc(p.title)}</h4><p>${esc(p.summary)}</p></div>`).join("");
@@ -524,11 +531,11 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 
 /* area bars + util */
 (function () {
-  const A = [["KPN (4 engines)", 78607], ["AxiW", 1843], ["Gather", 1583], ["LoaderR", 1058], ["LoaderQ", 149], ["m_axi + control", 91907 - 78607 - 1843 - 1583 - 1058 - 149]];
+  const A = [["KPN (4 engines)", 78696], ["AxiW", 1777], ["Gather", 1613], ["LoaderR", 1051], ["LoaderQ", 150], ["m_axi + control", 91922 - 78696 - 1777 - 1613 - 1051 - 150]];
   const mx = A[0][1];
   document.getElementById("areabars").innerHTML = A.map(([n, v]) => `<div class="bar"><span>${n}</span><div class="t"><i style="width:${(100 * v / mx).toFixed(1)}%"></i></div><span class="v">${v.toLocaleString()}</span></div>`).join("") +
     `<p class="cap">One engine ≈ 19.7k LUT inside KPN; with its share of loaders, Gather, AxiW and m_axi it is ≈ 23k.</p>`;
-  const U = [["CLB LUT", 511680, 871680], ["CLB FF", 787699, 1743360], ["RAMB36 (incl. 18/2)", 951.5, 1344], ["URAM", 76, 640], ["DSP48E2", 2052, 5952]];
+  const U = [["CLB LUT", 511004, 870720], ["CLB FF", 790596, 1741440], ["RAMB36 (incl. 18/2)", 951.5, 1344], ["URAM", 76, 640], ["DSP48E2", 2052, 5952]];
   document.getElementById("utiltab").innerHTML = U.map(([n, u, d]) => `<tr><td>${n}</td><td class="num">${u.toLocaleString()}</td><td class="num">${d.toLocaleString()}</td><td class="num">${(100 * u / d).toFixed(1)}</td></tr>`).join("");
 })();
 
@@ -549,18 +556,18 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
   const tl = el("text", {x: 162, y: 40, "font-size": 12, fill: "var(--accent)", "font-weight": 600}, s); tl.textContent = "Compute unit (one of 4) · seq_align_multiple_static · DATAFLOW";
   const hbmI = blk(10, 150, 110, 170, "HBM", "HBM channels of this CU: gmem0 queries, gmem3 references, gmem1 lengths + penalties, gmem2 path output. 512-bit beats (FAST_IO). Each CU on its own 3 channels; sharing them (compact map) cost 36 %.", "3 channels / CU");
   const hbmO = blk(880, 150, 110, 170, "HBM", "Output: tb_streams (packed 3-bit path codes, FAST_TBOUT=3), tb_is / tb_js (max cell, drop flag in bit 15).", "gmem2 out");
-  const lq = blk(170, 70, 130, 56, "LoaderQ", "LoaderQ: 149 LUT. Bursts the queries into the engines' query staging (registered shift, v4_qr). Gets Lq via LoaderR -> lqs.", "queries");
-  const lr = blk(170, 340, 130, 56, "LoaderR", "LoaderR: 1,058 LUT. References + lengths + penalties; issues one per-call command to each free-running fill (credit for the batch).", "refs, lengths");
+  const lq = blk(170, 70, 130, 56, "LoaderQ", "LoaderQ: 150 LUT. Bursts the queries into the engines' query staging (registered shift, v4_qr). Gets Lq via LoaderR -> lqs.", "queries");
+  const lr = blk(170, 340, 130, 56, "LoaderR", "LoaderR: 1,051 LUT. References + lengths + penalties; issues one per-call command to each free-running fill (credit for the batch).", "refs, lengths");
   const eng = [];
   for (let b = 0; b < 4; b++) {
     const y = 62 + b * 95;
     eng.push(blk(340, y, 170, 80, `Fill ${b}`, `FillTask ${b}: hls::task, endless II=1 loop. 256 PEs (one per query base), 2-way C-slow, DSP48 column-carry max (128 DSP). Pointers 3 b/cell deskewed per 32-row group into the store. ~19.7k LUT, 32k FF.`, "256 PEs · C-slow ×2"));
     blk(525, y + 4, 92, 72, "Store", "Pointer store: 2 sets (double buffer) × 8 banks (32 rows) × 4 slots × 256 columns of 96-bit words = 48 RAMB36 per engine.", "48 RAMB36");
-    blk(632, y + 4, 92, 33, "Walk a", "WalkTask stream 0: starts at the max cell, walks MM/INS/DEL (+ pending PI/PD) to row 0 or column 0; credit-based words FIFO (8 credits).");
+    blk(632, y + 4, 92, 33, "Walk a", "WalkTask stream 0: starts at the max cell, walks MM/INS/DEL (+ pending PI/PD) to row 0 or column 0; credit-based words FIFO (8 credits) read into a registered packet (v4_wk).");
     blk(632, y + 43, 92, 33, "Walk b", "WalkTask stream 1 (the second C-slow stream). Both walkers share the fill's BRAM read port.");
   }
-  const ga = blk(742, 120, 92, 110, "Gather", "Gather: 1,583 LUT. Collects 4-bit codes from the 8 walkers in pair order, packs 16 per 64-bit word, 512-bit beats.", "pair order");
-  const ax = blk(742, 260, 92, 110, "AxiW", "AxiW: 1,843 LUT. Writes beats + (i, j) of each pair to HBM over gmem2.", "writer");
+  const ga = blk(742, 120, 92, 110, "Gather", "Gather: 1,613 LUT. Collects 4-bit codes from the 8 walkers in pair order, packs 16 per 64-bit word, 512-bit beats.", "pair order");
+  const ax = blk(742, 260, 92, 110, "AxiW", "AxiW: 1,777 LUT. Writes beats + (i, j) of each pair to HBM over gmem2.", "writer");
   const wires = [];
   const wire = (x1, y1, x2, y2) => { const d = `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`; el("path", {d, fill: "none", stroke: "var(--rule)", "stroke-width": 1.6}, s); wires.push(d); };
   wire(120, 200, 170, 98); wire(120, 270, 170, 368);
@@ -635,7 +642,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
         el("rect", {x: ex + 34, y: y + 80, width: 33, height: 10, rx: 2, fill: "var(--pend)", opacity: .7}, eg);
         M(ex + 37, y + 61 + 0, "", {}, eg); T(ex + 50, y + 113, `E${e}`, {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)"}, eg);
       }
-      [["Loaders", 12, 98, "LoaderQ (queries, 149 LUT) and LoaderR (references, lengths, penalties, per-call commands; 1,058 LUT)."], ["Gather", 116, 98, "Gather: collects path codes from the 8 walkers in pair order and packs them (1,583 LUT)."], ["AxiW", 220, 112, "AxiW: writes 512-bit path beats and the (i, j) of each pair to HBM (1,843 LUT)."]].forEach(([n, dx, w, tx]) => {
+      [["Loaders", 12, 98, "LoaderQ (queries, 150 LUT) and LoaderR (references, lengths, penalties, per-call commands; 1,051 LUT)."], ["Gather", 116, 98, "Gather: collects path codes from the 8 walkers in pair order and packs them (1,613 LUT)."], ["AxiW", 220, 112, "AxiW: writes 512-bit path beats and the (i, j) of each pair to HBM (1,777 LUT)."]].forEach(([n, dx, w, tx]) => {
         const bg = hov(el("g", {}, S), tx); R(cu.x + dx, y + 116, w, 18, {fill: "var(--panel2)"}, bg); M(cu.x + dx + w / 2, y + 129, n, {"text-anchor": "middle"}, bg);
       });
     });
@@ -648,7 +655,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     M(50, 540, "HBM stack 0 · pseudo-channels 0–15", {}); M(790, 540, "HBM stack 1 · 16–31 · 8 GB total", {"text-anchor": "end"});
     const lg = [["var(--accent)", "input traffic (HBM → CU)"], ["var(--hot)", "path output (CU → HBM)"]];
     lg.forEach(([c, n], i) => { el("circle", {cx: 812, cy: 486 + i * 18, r: 4, fill: c}, S); M(822, 490 + i * 18, n, {}); });
-    info.textContent = "Chip: 4 CUs × 4 engines = 16 engines, 4,096 PEs at 293.5 MHz. Kernel uses 511,680 LUT (58.7 %), 951.5 RAMB36 (70.8 %), 2,052 DSP (34.5 %). Hover a block; click an engine tile.";
+    info.textContent = "Chip: 4 CUs × 4 engines = 16 engines, 4,096 PEs at 300 MHz. The routed chip uses 511,004 LUT (58.7 %), 951.5 RAMB36 (70.8 %), 2,052 DSP (34.5 %). Hover a block; click an engine tile.";
     return t => movePk(ks, t);
   }
 
@@ -686,7 +693,7 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
     // walkers
     const W = [{n: "Walker a", y: 120, c: "var(--accent)", s: "A"}, {n: "Walker b", y: 300, c: "var(--pend)", s: "B"}];
     W.forEach(w => {
-      const g = hov(el("g", {}, S), `${w.n} (stream ${w.s}): a small state machine (states MM / INS / DEL plus pending PI / PD). It starts at the best cell and reads one 96-bit word per step from the store, emitting one path code per cell until row 0 or column 0. Its words FIFO holds 8 packets; it returns one credit per packet.`);
+      const g = hov(el("g", {}, S), `${w.n} (stream ${w.s}): a small state machine (states MM / INS / DEL plus pending PI / PD). It starts at the best cell and reads one 96-bit word per step from the store, emitting one path code per cell until row 0 or column 0. Its words FIFO holds 8 packets, read into a registered packet before the step uses it (v4_wk); it returns one credit per packet.`);
       R(650, w.y, 150, 90, {fill: "var(--panel)", stroke: w.c}, g); T(725, w.y + 26, w.n, {"text-anchor": "middle", "font-weight": 600}, g); M(725, w.y + 46, `stream ${w.s} · MM/INS/DEL`, {"text-anchor": "middle"}, g); M(725, w.y + 64, "codes M · I · D", {"text-anchor": "middle"}, g);
     });
     const ga = hov(el("g", {}, S), "To Gather and AxiW: path codes are packed (3 bits each, FAST_TBOUT=3) into 512-bit beats and written to HBM in pair order.");
@@ -872,35 +879,35 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 /* ---------- power / throughput explorer ---------- */
 (function () {
   const $ = id => document.getElementById(id);
-  const meas = {rl: [[200, 54.2], [230, 57.8], [250, 60.5]], qx: [[200, 51.4], [230, 57.6], [250, 62.2]], rlb: [[250, 57.8]], full: [[275, 58.9], [293.5, 55.7]], sus: [[293, 65.1]]};
+  const meas = {rl: [[200, 54.2], [230, 57.8], [250, 60.5]], qx: [[200, 51.4], [230, 57.6], [250, 62.2]], rlb: [[250, 57.8]], full: [[275, 58.9], [293.5, 55.7], [300, 57.1]], sus: [[293, 65.1]], wk: [[300, 65.8]]};
   function upd() {
     const E = +$("pe").value, F = +$("pc").value, pj = +$("pj").value, idle = +$("pi").value, ports = +$("pp").value;
     $("pev").textContent = E; $("pcv").textContent = F; $("pjv").textContent = pj; $("piv").textContent = idle;
-    const g = E * 256 * F * 0.967 / 1000;                    // GCUPS
-    const P = idle + g * 1e9 * pj * 1e-12;                     // W; pj is calibrated on the sustained M9 point (65.1 W at 1,163 GCUPS), so it already includes the warm-die leakage
+    const g = E * 256 * F * 0.979 / 1000;                    // GCUPS (wk: 1,202.8 of 1,228.8 peak, U1)
+    const P = idle + g * 1e9 * pj * 1e-12;                     // W; pj is calibrated on the sustained P2 point (wk, 65.8 W at 1,202.8 GCUPS), so it already includes the warm-die leakage
     const lut = (E * 23.0 + 111.3 + 24.0) / 871.7 * 100;      // engines + shell + HBM switch
-    const bram = (E * 48 + 183.5) / 1344 * 100;             // 48 per engine + shell/HBM/misc (951.5 - 768 in the routed rl build); m_axi buffers are in URAM
+    const bram = (E * 48 + 183.5) / 1344 * 100;             // 48 per engine + shell/HBM/misc (951.5 - 768 in the routed rl and wk builds); m_axi buffers are in URAM
     const nCU = Math.ceil(E / 4), hp = nCU * ports;
     const set = (id, v, max, txt) => { $(id).style.width = Math.min(100, 100 * v / max) + "%"; $(id + "v").textContent = txt; };
     set("mg", g, 2250, Math.round(g) + " G"); set("mp", P, 80, P.toFixed(1) + " W"); set("ml", lut, 100, lut.toFixed(0) + " %"); set("mb", bram, 100, bram.toFixed(0) + " %"); set("mh", hp, 32, hp + " / 32");
     const fails = [];
-    if (P > 66) fails.push("over the 66 W guard"); if (lut > 85) fails.push("LUT past the placement limit"); if (bram > 90) fails.push("BRAM past the placement limit"); if (hp > 32) fails.push("more HBM ports than the switch has");
+    if (P > 75) fails.push("over the 75 W guard"); if (lut > 85) fails.push("LUT past the placement limit"); if (bram > 90) fails.push("BRAM past the placement limit"); if (hp > 32) fails.push("more HBM ports than the switch has");
     if (F > 300 && E >= 16) fails.push("clock above anything a 16+ engine build has closed (300 MHz)");
     $("pverd").innerHTML = (g >= 1500 ? "Reaches 1.5 TCUPS" : `${(g / 1000).toFixed(2)} TCUPS`) + (fails.length ? ` · <span style="color:var(--bad)">${fails.join("; ")}</span>` : ` · <span style="color:var(--good)">within every measured limit</span>`);
     drawChart(E, pj, idle);
   }
   function drawChart(E, pj, idle) {
     const s = $("pchart"); s.innerHTML = ""; const W = 440, Hh = 300, l = 44, r = 12, t = 12, b = 36;
-    const x = v => l + (v - 180) / (320 - 180) * (W - l - r), y = v => t + (1 - (v - 40) / (75 - 40)) * (Hh - t - b);
-    el("rect", {x: l, y: t, width: W - l - r, height: y(66) - t, fill: "var(--bad)", opacity: .08}, s);
-    [40, 50, 60, 66, 70].forEach(v => { el("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v === 66 ? "var(--bad)" : "var(--grid)", "stroke-dasharray": v === 66 ? "4 3" : ""}, s); const tx = el("text", {x: l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v; });
+    const x = v => l + (v - 180) / (320 - 180) * (W - l - r), y = v => t + (1 - (v - 40) / (80 - 40)) * (Hh - t - b);
+    el("rect", {x: l, y: t, width: W - l - r, height: y(75) - t, fill: "var(--bad)", opacity: .08}, s);
+    [40, 50, 60, 66, 70, 75].forEach(v => { el("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v === 75 ? "var(--bad)" : v === 66 ? "var(--muted)" : "var(--grid)", "stroke-dasharray": v === 75 || v === 66 ? "4 3" : ""}, s); const tx = el("text", {x: l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v; });
     [200, 250, 300].forEach(v => { const tx = el("text", {x: x(v), y: Hh - 14, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)"}, s); tx.textContent = v + " MHz"; });
-    let d = ""; for (let f = 180; f <= 320; f += 5) { const g = E * 256 * f * 0.967 / 1000, P = idle + g * pj / 1000; d += (f === 180 ? "M" : "L") + x(f) + "," + y(P) + " "; }
+    let d = ""; for (let f = 180; f <= 320; f += 5) { const g = E * 256 * f * 0.979 / 1000, P = idle + g * pj / 1000; d += (f === 180 ? "M" : "L") + x(f) + "," + y(P) + " "; }
     el("path", {d, fill: "none", stroke: "var(--accent)", "stroke-width": 2}, s);
     const dot = (pts, c, lab) => pts.forEach(([f, w]) => { const ci = el("circle", {cx: x(f), cy: y(w), r: 4.5, fill: c}, s); const tt = el("title", {}, ci); tt.textContent = `${lab}: ${f} MHz, ${w} W`; });
-    dot(meas.qx, "var(--muted)", "v4_qx sweep"); dot(meas.rl, "var(--hot)", "v4_rl sweep (card hot from a previous design)"); dot(meas.rlb, "var(--accent)", "v4_rl baseline M8a"); dot(meas.full, "var(--good)", "v4_rl peak, full runs with host gaps"); dot(meas.sus, "var(--bad)", "v4_rl sustained back-to-back, M9");
-    const lg = [["qx sweep", "var(--muted)"], ["rl sweep", "var(--hot)"], ["rl M8a", "var(--accent)"], ["rl gapped", "var(--good)"], ["rl sustained", "var(--bad)"]];
-    lg.forEach(([n, c], i) => { el("circle", {cx: l + 10 + i * 78, cy: t + 10, r: 4, fill: c}, s); const tx = el("text", {x: l + 17 + i * 78, y: t + 14, "font-size": 10, fill: "var(--ink)"}, s); tx.textContent = n; });
+    dot(meas.qx, "var(--muted)", "v4_qx sweep"); dot(meas.rl, "var(--hot)", "v4_rl sweep (card hot from a previous design)"); dot(meas.rlb, "var(--accent)", "v4_rl baseline M8a"); dot(meas.full, "var(--good)", "peak of full runs with host gaps (rl 275 / 293.5, wk 300)"); dot(meas.sus, "var(--bad)", "v4_rl sustained back-to-back, M9"); dot(meas.wk, "var(--ink)", "v4_wk sustained back-to-back, P2");
+    const lg = [["qx sweep", "var(--muted)"], ["rl sweep", "var(--hot)"], ["rl M8a", "var(--accent)"], ["gapped", "var(--good)"], ["rl M9", "var(--bad)"], ["wk P2", "var(--ink)"]];
+    lg.forEach(([n, c], i) => { el("circle", {cx: l + 10 + i * 64, cy: t + 10, r: 4, fill: c}, s); const tx = el("text", {x: l + 17 + i * 64, y: t + 14, "font-size": 10, fill: "var(--ink)"}, s); tx.textContent = n; });
   }
   ["pe", "pc", "pj", "pi", "pp"].forEach(id => $(id).addEventListener("input", upd)); upd();
   const bars = (id, rows, unit) => { const mx = Math.max(...rows.map(r => r[1])); $(id).innerHTML = rows.map(([n, v]) => `<div class="bar"><span>${n}</span><div class="t"><i style="width:${(100 * v / mx).toFixed(1)}%"></i></div><span class="v">${v} ${unit}</span></div>`).join(""); };
@@ -961,7 +968,9 @@ document.getElementById("facts").innerHTML = H.final_design.facts.map(f => `<li>
 /* ---------- efficiency comparison ---------- */
 (function () {
   const R = [
-    {n: "swg_v4_rl (this work)", hw: "Alveo U50, 16 nm, 1 card", w: "DNA local affine SWG + 3-bit pointers + full traceback", g: 1162.9, p: "65.1 (measured)", e: 17.9, b: "this", basis: "200k-pair EXACT kernel GCUPS ÷ sustained board power (16.9 with the power run's own 1,098.6 GCUPS)"},
+    {n: "swg_v4_wk (this work)", hw: "Alveo U50, 16 nm, 1 card", w: "DNA local affine SWG + 3-bit pointers + full traceback", g: 1202.8, p: "65.8 (measured)", e: 18.3, b: "this", basis: "200k-pair EXACT kernel GCUPS (F3b) ÷ sustained board power at 300 MHz (P2)"},
+    {n: "swg_v4_wk, above idle", hw: "Alveo U50", w: "same", g: 1202.8, p: "37.6 (65.8 − 28.2 idle)", e: 32.0, b: "this", basis: "dynamic power only"},
+    {n: "swg_v4_rl (step before)", hw: "Alveo U50, 16 nm, 1 card", w: "DNA local affine SWG + 3-bit pointers + full traceback", g: 1162.9, p: "65.1 (measured)", e: 17.9, b: "this", basis: "200k-pair EXACT kernel GCUPS ÷ sustained board power (16.9 with the power run's own 1,098.6 GCUPS)"},
     {n: "swg_v4_rl, above idle", hw: "Alveo U50", w: "same", g: 1162.9, p: "36.9 (65.1 − 28.2 idle)", e: 31.5, b: "this", basis: "dynamic power only"},
     {n: "CUDASW++4.0 best", hw: "GPU (paper)", w: "protein SW affine, score-only DB scan", g: null, p: "–", e: 15.7, b: "pub", basis: "paper's own figure"},
     {n: "CUDASW++4.0", hw: "H100 PCIe", w: "protein SW affine, score-only", g: 5710, p: "350 TDP", e: 16.3, b: "tdp", basis: "peak TCUPS ÷ TDP; PCIe vs SXM not confirmed"},
