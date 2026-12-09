@@ -15,3 +15,7 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
 - Jobs: csim 147001, csynth 147002, OOC 147003, chip build 147004 (after csim), cosim 147005.
 - csim 147001 **CSIM_PASS** (46 runs, every mutant caught), cosim 147005 **COSIM_PASS** (pe64 mix n50, 0 mismatches).
 - OOC 147003: 358 MHz (rl 358), CU 92.6k LUT (+0.5 %). OOC is not where this path hurt (short routes in one CU); the chip build 147004 decides.
+- Chip 147004: **300 MHz met** (the target; v++ reports 300.9 possible), rl 293.5 (+2.2 %). The words-FIFO class is
+  gone from the worst 200 paths (rl 70); now the shell boundary (level0_i, 56), walker (69) and fill (39) share it.
+  Card run F3b at 300 MHz (plain link, guard 75 W). F3c 147066: relink at a 330 MHz target for the real ceiling.
+- F1c (CU pblocks on rl) landed at 290.2 MHz: not combined with wk.
