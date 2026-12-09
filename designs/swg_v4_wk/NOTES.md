@@ -19,3 +19,9 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   gone from the worst 200 paths (rl 70); now the shell boundary (level0_i, 56), walker (69) and fill (39) share it.
   Card run F3b at 300 MHz (plain link, guard 75 W). F3c 147066: relink at a 330 MHz target for the real ceiling.
 - F1c (CU pblocks on rl) landed at 290.2 MHz: not combined with wk.
+
+## Card run at 300 MHz (F3b, 2026-12-09): NEW BEST
+- results/card/swg_v4_wk_pe256_nb4_nk4_L256: tput **1,202.8 GCUPS EXACT** (rl 1,162.9: +3.4 %, more than the +2.2 %
+  clock gain); correct_mix / adv / edge / affedge EXACT. Guard peak 57.1 W / 4.55 A / 46 C. 300 MHz on a plain link
+  ran the full 200k-pair tput without the firewall crash of the impx / hbp bundles, which supports the link-settings
+  explanation (P1b).
