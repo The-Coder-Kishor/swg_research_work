@@ -134,3 +134,4 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
 - F1 failed at the place DRC: BUFGCE cells from opt_design inside the CU pblocks (HDPR-18) and too few BRAM sites in
   the right half of SLR0 (336 < 384). F1b 147000: tcl/floorplan_cu.tcl adds the CU's primitives except BUFG* and
   takes the SLR0 split column from FP_SPLIT0 (3).
+- F1b 147000 failed the same DRC on pb_cu4 (SLR1 right half: 360 < 384 BRAM sites). F1c 147020: both splits at X3.

@@ -48,3 +48,6 @@ swg_v4_wf2: v4_rl with a two-column-per-turn fill (FAST_WF2 idea, user request 2
 - 146865 (v4_wf2_10, 10 engines = 5,120 cells / clock): last size worth trying. Needs >= ~235 MHz on the chip to match
   rl's 1,162.9 GCUPS (rl's mixed 20-engine build of similar LUT total closed at only 221 MHz, M7), so the expected
   answer is "not faster"; the build settles it.
+- 146865 (v4_wf2_10): **failed at route** too ("global congestion level 7"). Closed: wf2 is ~1.8x rl per engine but
+  needs ~2x the logic and denser wiring (two cells per PE, one DSP per row); on the U50 no buildable wf2 size beats
+  16 rl engines, and the card is power-bound anyway.
