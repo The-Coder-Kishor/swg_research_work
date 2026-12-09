@@ -86,6 +86,8 @@ case $PRESET in
   v4_wk)     # v4_rl + walker packet register (words FIFO -> pk -> window): cuts the words-FIFO SRL out of the walker
              # step path, the worst-path class of the rl chip (R1g; F2 replication did not help)
     DESIGN=swg_v4_wk; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_wk2)    # v4_wk + walker output register (step -> ob -> outs FIFO): the outs WE no longer depends on the step logic
+    DESIGN=swg_v4_wk2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2)    # v4_rl with a two-column-per-turn fill (user request 2026-12-07, FAST_WF2 idea): 2 cells / PE / clock
     DESIGN=swg_v4_wf2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2_12) # v4_wf2 with 12 engines (2 x 6 CUs, 3 per SLR): 16 wf2 engines would need ~690k LUT (79 % of the chip);
@@ -118,7 +120,7 @@ case $PRESET in
     DESIGN=swg_v4_probe; NB=1; NK=1; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   *) echo "[cfg] unknown PRESET=$PRESET (proven|v2_12|v2_16|tcups|v3_flat|v3_cell|v3_cs|v4_fix|v4_nb8|v4_narrow|v4_nh|v4_ec|v4_ecfo|v4_dsph|v4_dsfo|v4_ds2|v4_qr|v4_ax|v4_dqr|v4_ur|v4_sp|v4_fifo|v4_fo|v4_probe|v4_qprobe|v4_qc|v4_wp|v4_nw|v4_it|v4_pw|v4_qn|v4_qx|v4_un|v4_un18|v4_uh|v4_qg|v4_qf|v4_rl|v4_rl20|v4_rm|v4_rm20|v4_mx|v4_mx2)"; return 2 2>/dev/null || exit 2 ;;
 esac
-PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}; PLACE=${PLACE_OVERRIDE:-$PLACE}
+PE=${PE:-256}; L=${L:-256}; NB=${NB_OVERRIDE:-$NB}; NK=${NK_OVERRIDE:-$NK}; PLACE=${PLACE_OVERRIDE:-$PLACE}; FREQ=${FREQ_OVERRIDE:-$FREQ}
 KERNEL_NAME=${KNAME:-seq_align_multiple_static}   # KNAME (preset): compile the same source under another kernel name
 [ -n "${KNAME:-}" ] && EXTRA_DEFS="${EXTRA_DEFS:-} -Dseq_align_multiple_static=$KNAME"
 BUILD_NAME=${BUILD_NAME:-${DESIGN}_pe${PE}_nb${NB}_nk${NK}_L${L}}

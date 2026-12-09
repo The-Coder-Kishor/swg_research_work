@@ -14,7 +14,7 @@ for F in $FL; do
   [ -s dist/$BN.tar.gz ] || bash tools/xclbin_setclk.sh $B $F $HBM >/dev/null
   mkdir -p $O/x; tar -C $O/x -xzf dist/$BN.tar.gz $BN/$BN.xclbin; X=$O/x/$BN/$BN.xclbin
   ssh -o BatchMode=yes node08 "bash -ic 'u50 >/dev/null 2>&1; exec 9>/tmp/swg_card_\$(id -u).lock; flock 9; \
-    bash $REPO/run/card_guard.sh $BDF $O/$F.csv & G=\$!; \
+    PMAX=${PMAX:-66} I12MAX=${I12MAX:-5.2} TMAX=${TMAX:-85} bash $REPO/run/card_guard.sh $BDF $O/$F.csv & G=\$!; \
     HOST_CU_TIMES=0 $HOST --xclbin $X --bdf $BDF --pairs $DATA --out $O/$F.kernel.txt --nk 4 --match 2 --mismatch -3 --open -2 --extend -1 \
       --kb 3125 --reps 1 --inflight 8 --mode evloop --pin 2 --idle-wait 3 --duration $D > $O/$F.json 2> $O/$F.err; echo rc=\$? > $O/$F.rc; \
     sleep 2; kill \$G; xbutil program -d $BDF -u $REPO/builds/vadd/vadd.xclbin >/dev/null 2>&1'" > /dev/null 2>&1

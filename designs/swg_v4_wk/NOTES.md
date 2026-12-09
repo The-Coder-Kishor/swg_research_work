@@ -33,3 +33,17 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   clock auto-scaled to 106.5 MHz. The 300 MHz build's own report (300.9 MHz possible) is the ceiling estimate.
 - F4a 147072 (wk + CU regions): **296.2 MHz**, below wk alone (300), and hbm_aclk dropped to 430 MHz. The worst paths
   moved into the HBM switch (89 of 200). Same verdict as on rl: one region per CU does not help on this chip. Not kept.
+
+## Utilisation audit (U1, 2026-12-09) and next levers
+- Whole chip (routed): LUT 58.7 %, FF 45.4 %, CLB sites 92 / 88 % occupied (SLR0 / SLR1), BRAM 70.6 %, DSP 34.5 %,
+  URAM 11.9 %. Kernel: 4 x (92k LUT, 144k FF, 192 RAMB36, 512 DSP). The fill is ~88 % of an engine's LUT and ~96 % of
+  its FF: 68 LUT + 121 FF per PE.
+- The array itself is busy: 1,202.8 GCUPS = 97.9 % of 16 x 256 x 300 MHz. More GCUPS needs more PEs or more clock.
+- The tight resource is CLB sites and routing, not LUTs: 59 % of LUTs fill ~90 % of the CLBs because the placer
+  directive (SSI_SpreadLogic_high) spreads logic and the FF-heavy fill (1.8 FF per LUT) packs poorly. This is also
+  why more engines (rl20, mixed, wf2) lose clock or fail to route. DSPs (66 % free), URAM (88 % free) and ~400
+  RAMB36 sit idle.
+- Levers in that order: (1) RTL path fixes (wk -> wk2, then the fill token fanout); (2) placer directives that pack
+  instead of spread (F5a-c), HLS target above 300 (F5d); (3) cut FF / LUT per PE (move cell adds / compares into the
+  idle DSPs, fewer C-slow registers) so engines pack denser -> shorter nets or more engines; (4) power headroom to
+  75 W (P2 measures it).
