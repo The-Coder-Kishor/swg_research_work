@@ -64,3 +64,6 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   the constraint fell back to 100 MHz. C1-C5 instead go through cfgen (`--clock.defaultFreqHz`, deprecated alias of
   clock.default_freqhz): dr.bd.tcl sets every CU's ap_clk FREQ_HZ to 330000000. The impl constraint is checked when
   C1 reaches placement (remote check of the impl logs on node07).
+
+## Layout analysis of wk (R2, 2026-12-10)
+- 147169 relinks the wk XO with SAVE_DCP=1 (147004 did not keep its checkpoint); 147170 runs tcl/layout_analysis.tcl on it into out/layout/wk/ for the microarchitecture report. Check that 147169 closes at 300 MHz like 147004 before using its layout as wk's.
