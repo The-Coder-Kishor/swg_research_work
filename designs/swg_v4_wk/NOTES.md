@@ -14,3 +14,4 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   (fill-internal / walker -> outs, ~ +2-4 % clock).
 - Jobs: csim 147001, csynth 147002, OOC 147003, chip build 147004 (after csim), cosim 147005.
 - csim 147001 **CSIM_PASS** (46 runs, every mutant caught), cosim 147005 **COSIM_PASS** (pe64 mix n50, 0 mismatches).
+- OOC 147003: 358 MHz (rl 358), CU 92.6k LUT (+0.5 %). OOC is not where this path hurt (short routes in one CU); the chip build 147004 decides.
