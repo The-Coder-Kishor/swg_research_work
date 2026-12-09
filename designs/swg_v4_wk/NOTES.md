@@ -25,3 +25,7 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   clock gain); correct_mix / adv / edge / affedge EXACT. Guard peak 57.1 W / 4.55 A / 46 C. 300 MHz on a plain link
   ran the full 200k-pair tput without the firewall crash of the impx / hbp bundles, which supports the link-settings
   explanation (P1b).
+- F4a 147072: wk + CU regions (user question: should one region per CU not help once the other fixes are in?). On
+  rl it did not (F1c 290.2 vs 293.5): its limit sat inside an engine, which a CU region (16 clock regions, engines
+  already span 6-15) does not shorten, and the region squeezes placement. On wk the worst 200 have 38 hmss_0 (HBM
+  switch) and 16 ss_hif paths; CU regions with the per-half HBM port map may shorten those, so it is worth one build.
