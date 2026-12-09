@@ -48,3 +48,14 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   idle DSPs, fewer C-slow registers) so engines pack denser -> shorter nets or more engines; (4) power headroom to
   75 W (P2 measures it).
 - P2 sustained power at 300 MHz: 65.8 W mean / 66.0 W peak / 5.23 A (idle 28.2 W). ~9 W left under the 75 W guard.
+
+## Combination relinks at a 330 MHz link target (C1-C5, 2026-12-10)
+- User: only card GCUPS counts; combine the levers, and retry gains earlier dropped as too small (1 % of 1.2 TCUPS is
+  12 GCUPS). Finding: build.sh never set a link clock, so every link targeted the platform's 300 MHz and capped the
+  result at 300 (wk's routed ceiling was 300.9). New LINK_FREQ (--clock.defaultFreqHz); 330 lets Vitis auto-scale to
+  the real ceiling, which is then a legal xclbin clock (not an overclock).
+- C1 147158 wk XO @330 alone; C2 147159 + impx; C3 147160 + fanout_rl.tcl; C4 147161 impx + fanout; C5 147162 impx +
+  fanout + CU regions. Single levers vs C1 and the combinations in one batch. impx crashed the card twice on rl/qc at
+  300 (DATA_H2C firewall, recovered by driver reset); if C2/C4/C5 win, the card run decides.
+- F5a-c (placer directives) and F5d (HLS 340) still link at 300: their WNS gives the ceiling; the winners get relinked
+  at 330 with the levers above. Same for the wk2 XO.
