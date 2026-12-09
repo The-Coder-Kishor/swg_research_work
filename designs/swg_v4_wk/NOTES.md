@@ -29,3 +29,7 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
   rl it did not (F1c 290.2 vs 293.5): its limit sat inside an engine, which a CU region (16 clock regions, engines
   already span 6-15) does not shorten, and the region squeezes placement. On wk the worst 200 have 38 hmss_0 (HBM
   switch) and 16 ss_hif paths; CU regions with the per-half HBM port map may shorten those, so it is worth one build.
+- F3c 147066 invalid: with a reused XO, `--kernel_frequency 0:330` left impl with a ~106 MHz kernel constraint and the
+  clock auto-scaled to 106.5 MHz. The 300 MHz build's own report (300.9 MHz possible) is the ceiling estimate.
+- F4a 147072 (wk + CU regions): **296.2 MHz**, below wk alone (300), and hbm_aclk dropped to 430 MHz. The worst paths
+  moved into the HBM switch (89 of 200). Same verdict as on rl: one region per CU does not help on this chip. Not kept.
