@@ -77,3 +77,7 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
 
 ## Layout analysis of wk (R2, 2026-12-10)
 - 147169 relinks the wk XO with SAVE_DCP=1 (147004 did not keep its checkpoint); 147170 runs tcl/layout_analysis.tcl on it into out/layout/wk/ for the microarchitecture report. Check that 147169 closes at 300 MHz like 147004 before using its layout as wk's.
+
+### F5b result and K hook check (2026-12-10 03:40)
+- F5b (147129, placer ExtraTimingOpt): kernel ceiling 300.1 MHz, capped at the 300 target. Same XO: 4,096 × 300 × 0.979 = 1,202.8 = wk. No gain; not card-run.
+- K1/K3 (wk XO, KCLK=330): impl log shows `kclk_override: before period 10.000 ns` -> `after period 3.030 ns`. The real 330 MHz target is now in effect; both are in place_design.
