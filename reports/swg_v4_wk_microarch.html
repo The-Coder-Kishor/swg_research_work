@@ -1,5 +1,9 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>swg_v4_wk Microarchitecture</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE work: an engineering reference for the people who build and review this accelerator
@@ -8,15 +12,10 @@
    COLOUR aluminium #e9eaec bands, white panels, black ink, orange #ff4f00 for critical paths; streams in blue / green
    TYPE Geist 600 display + Geist text, Geist Mono for signals and numbers
    LAYOUT laptop: title and key figures over the floorplan, then numbered sections text-beside-drawing; phone: one column */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#141517);--al:light-dark(#e9eaec,#1d1f22);--panel:light-dark(#f6f6f7,#212327);
---ink:light-dark(#111214,#ecedef);--soft:light-dark(#55595f,#a7abb2);--rule:light-dark(#cfd2d6,#3a3d43);
---or:light-dark(#e24600,#ff6a2b);--orf:light-dark(#ffe2d4,#4a2414);
---s0:light-dark(#1f5fbf,#6fa3ff);--s0f:light-dark(#dbe7fb,#1d3155);
---s1:light-dark(#178a55,#4fd18f);--s1f:light-dark(#d6f2e4,#173d2a);
---dsp:light-dark(#6b4fc4,#a68cff);--dspf:light-dark(#e7e0fb,#2d2550);
---bram:light-dark(#9a6a00,#e3b54a);--bramf:light-dark(#f7ead0,#3d3016)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffffff;--al:#e9eaec;--panel:#f6f6f7;--ink:#111214;--soft:#55595f;--rule:#cfd2d6;--or:#e24600;--orf:#ffe2d4;--s0:#1f5fbf;--s0f:#dbe7fb;--s1:#178a55;--s1f:#d6f2e4;--dsp:#6b4fc4;--dspf:#e7e0fb;--bram:#9a6a00;--bramf:#f7ead0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141517;--al:#1d1f22;--panel:#212327;--ink:#ecedef;--soft:#a7abb2;--rule:#3a3d43;--or:#ff6a2b;--orf:#4a2414;--s0:#6fa3ff;--s0f:#1d3155;--s1:#4fd18f;--s1f:#173d2a;--dsp:#a68cff;--dspf:#2d2550;--bram:#e3b54a;--bramf:#3d3016}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141517;--al:#1d1f22;--panel:#212327;--ink:#ecedef;--soft:#a7abb2;--rule:#3a3d43;--or:#ff6a2b;--orf:#4a2414;--s0:#6fa3ff;--s0f:#1d3155;--s1:#4fd18f;--s1f:#173d2a;--dsp:#a68cff;--dspf:#2d2550;--bram:#e3b54a;--bramf:#3d3016}
+
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -39,7 +38,7 @@ code,.m{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .dg{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px}
 .dg svg{display:block;width:100%;height:auto}
-.dg.wide svg{min-width:720px}
+@media (max-width:700px){.dg.wide svg{min-width:600px}}
 .cap{font-size:13px;color:var(--soft);margin-top:8px}
 svg text{font-family:Geist,sans-serif;fill:var(--ink)}
 svg .mono{font-family:"Geist Mono",monospace}
@@ -69,6 +68,8 @@ tr.hot td{color:var(--or);font-weight:500}
 footer{font-size:13px;color:var(--soft)}
 </style>
 
+</head>
+<body>
 <header class="band al">
 <div class="wrap">
 <h1>swg_v4_wk microarchitecture</h1>
@@ -115,7 +116,7 @@ footer{font-size:13px;color:var(--soft)}
 <rect x="20" y="262" width="600" height="230" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>
 <text x="32" y="284" font-weight="600">SLR0</text>
 <line x1="20" y1="256" x2="620" y2="256" stroke="var(--or)" stroke-dasharray="5 4" stroke-width="1.5"/>
-<text x="616" y="252" text-anchor="end" font-size="12" class="s">die boundary (SLL crossings)</text>
+<text x="612" y="243" text-anchor="end" font-size="12" fill="var(--or)">SLR boundary (SLL wires)</text>
 <rect x="470" y="300" width="140" height="180" fill="url(#hat)" stroke="var(--rule)"/><text x="540" y="385" text-anchor="middle" font-size="13" class="s">shell</text><text x="540" y="401" text-anchor="middle" font-size="13" class="s">PCIe · DMA</text>
 <g id="cuS1"></g>
 <rect x="20" y="504" width="600" height="40" rx="4" fill="var(--bramf)" stroke="var(--bram)"/>
@@ -337,12 +338,12 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 <p>So more speed can only come from a faster clock or more PEs. Section 11 covers the clock and section 10 the area.</p>
 </div>
 <div>
-<div class="bars" aria-label="Throughput ladder">
-<div class="bar"><span>Peak, 16 × 256 PEs at 300 MHz</span><i class="g" style="width:100%"></i><b>1,229</b></div>
-<div class="bar"><span>wk on the card (F3b)</span><i class="o" style="width:97.9%"></i><b>1,203</b></div>
-<div class="bar"><span>rl at 293.5 MHz</span><i style="width:94.6%"></i><b>1,163</b></div>
-<div class="bar"><span>wk at a 310 MHz clock, same efficiency</span><i class="g" style="width:101.2%;max-width:100%"></i><b>1,243</b></div>
-<div class="bar"><span>1.5 TCUPS needs, at 300 MHz</span><i class="g" style="width:100%"></i><b>20 eng.</b></div>
+<div class="bars" aria-label="Throughput ladder, scaled to the 1,500 GCUPS goal">
+<div class="bar"><span>Goal: 1.5 TCUPS</span><i class="g" style="width:100%"></i><b>1,500</b></div>
+<div class="bar"><span>wk at a 310 MHz clock, same efficiency</span><i class="g" style="width:82.9%"></i><b>1,243</b></div>
+<div class="bar"><span>Peak, 16 × 256 PEs at 300 MHz</span><i class="g" style="width:81.9%"></i><b>1,229</b></div>
+<div class="bar"><span>wk on the card (F3b)</span><i class="o" style="width:80.2%"></i><b>1,203</b></div>
+<div class="bar"><span>rl at 293.5 MHz</span><i style="width:77.5%"></i><b>1,163</b></div>
 </div>
 <p class="cap">GCUPS. The 310 MHz row is arithmetic (1,202.8 × 310 / 300), not a measurement. 1.5 TCUPS at 97.9 % efficiency needs 5,107 PEs (20 engines) at 300 MHz, or 374 MHz with 16 engines.</p>
 </div>
@@ -457,12 +458,12 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 <span class="sec-n">13 · Improvements</span>
 <h2>Where the next clock and the next PEs come from</h2>
 <p>Ranked by expected gain for the effort. Each fix targets a measured path class or resource; the expected gains are estimates until a chip build and a card run confirm them.</p>
-<div class="imp"><div class="r">1</div><div><h3>Ask the tools for more than 300 MHz</h3><p>Until now every link targeted exactly 300 MHz, so no build could report more. Relinks of this design at a 330 MHz target are running now (C1–C5). They test the target alone, then with aggressive physical optimisation, with the fanout replication and with CU regions. Small gains that were dropped earlier as noise are being stacked here.</p><span class="tag">running</span><span class="tag">gain: whatever slack exists, likely a few %</span></div></div>
-<div class="imp"><div class="r">2</div><div><h3>Register the walker's output record</h3><p>Compute the record in one clock and write it to <code>outs</code> the next, so the 6-level emit / room logic no longer drives a write enable with fan-out 120. This removes the largest class (48 of 200). Built as <code>swg_v4_wk2</code>: it matches the reference in simulation and co-simulation, and its chip build is running.</p><span class="tag">running</span><span class="tag">48 paths</span></div></div>
+<div class="imp"><div class="r">1</div><div><h3>Ask the tools for more than 300 MHz</h3><p>Every link so far placed and routed against 300 MHz, so no build could report more. The first fix (C1–C5, <code>--clock.defaultFreqHz</code>) only labelled the compute units 330 MHz; a probe of the generated scripts showed the implementation clock still at 300. Only <code>--kernel_frequency</code> moves it, and Vitis then writes the constraint at the MMCM's 100 MHz input, which is why F3c failed. The build now re-creates that clock at ×33/10 before placement. Four links at a real 330 MHz target are running (K1–K4: wk and wk2, each plain and with aggressive physical optimisation plus fanout replication). Vitis writes min(330, routed ceiling) into the xclbin, so the result stays timing-closed.</p><span class="tag">running</span><span class="tag">gain: whatever slack exists, likely a few %</span></div></div>
+<div class="imp"><div class="r">2</div><div><h3>Register the walker's output record</h3><p>Compute the record in one clock and write it to <code>outs</code> the next, so the 6-level emit / room logic no longer drives a write enable with fan-out 120. This removes the largest class (48 of 200). Built as <code>swg_v4_wk2</code>: it matches the reference in simulation and co-simulation, and the compute unit built on its own closes at 388 MHz against wk's 358, at the same area. Chip builds at 300 and at a real 330 target are running.</p><span class="tag">running</span><span class="tag">48 paths</span></div></div>
 <div class="imp"><div class="r">3</div><div><h3>Take control out of the fill's datapath</h3><p>Three fan-out sources: the token's next-query select across 256 PEs, the reset to datapath registers that do not need one, and the task's pipeline-state replicas. Possible fixes: let each PE latch its next query on the token as it passes the PE, as the C-slow chain already carries it, or keep one registered token copy per 32-PE group; leave datapath registers without a reset; drive registers that are always enabled without a clock enable.</p><span class="tag">36 paths</span><span class="tag">needs csim + cosim</span></div></div>
 <div class="imp"><div class="r">4</div><div><h3>Shift the reference word instead of indexing it; split the walker's window enables</h3><p>Shift the stream's 128-bit reference word right by 2 bits every column, so the current base is always bits 1:0. The query staging already does this. It removes the 64:1 mux and its 7 levels. In the walker, give each 32-bit slice of the window its own registered move flags, so the phase decode no longer fans out to 288 bits.</p><span class="tag">4 + 21 paths</span></div></div>
 <div class="imp"><div class="r">5</div><div><h3>Smaller PEs, so more engines fit and wires shorten</h3><p>The column carry is 58 of a PE's 138 bits. Options: carry only the row index where needed, move more of the carry into the idle DSPs (3,900 are unused), share the query rings between streams. Fewer flip-flops per LUT packs the CLBs tighter. That shortens wires for the same 16 engines, or makes room for 18–20 engines within the 9 W of power headroom.</p><span class="tag">biggest lever</span><span class="tag">weeks</span></div></div>
-<div class="imp"><div class="r">6</div><div><h3>Placement that packs instead of spreading</h3><p>Three alternative placement directives are being tried (F5a–c). The winner is combined with items 1–4. Earlier attempts with one region per CU and with fanout replication each lost about 3 MHz on their own, which is inside the ~3 % run-to-run noise. They are being retried together with the other changes.</p><span class="tag">running</span></div></div>
+<div class="imp"><div class="r">6</div><div><h3>Placement that packs instead of spreading</h3><p>Three alternative placement directives are being tried (F5a–c). Explore (F5a) routed with a 300.8 MHz ceiling, the same as the default directive. The winner is combined with items 1–4. Earlier attempts with one region per CU and with fanout replication each lost about 3 MHz on their own, which is inside the ~3 % run-to-run noise. They are being retried together with the other changes.</p><span class="tag">running</span></div></div>
 <div class="imp"><div class="r">7</div><div><h3>Recover the last 2.1 %</h3><p>Measure where the 26 GCUPS between 1,202.8 and 1,228.8 go: per-call start-up and drain, host gaps between calls, and Gather waiting on the slowest walker. Then overlap or batch accordingly. Separately, packing 4 bases per byte on the host would cut input traffic by 4×. That is not a speed limit today, but it would save some power.</p><span class="tag">up to +26 GCUPS</span></div></div>
 </div>
 </section>
@@ -500,10 +501,10 @@ s+=box(400,y+24,58,23,'W0','', 'var(--bg)')+box(400,y+51,58,23,'W1','','var(--bg
 s+=L(332,y+40,400,y+36,'var(--ink)',AR)+L(332,y+56,400,y+62,'var(--ink)',AR);
 s+=L(458,y+36,580,170+e*20,'var(--ink)',AR+' stroke-width="0.8"')+L(458,y+62,580,176+e*20,'var(--ink)',AR+' stroke-width="0.8"');
 s+=L(120,66,212,y+40,'var(--ink)',AR+' stroke-width="0.8"')+L(120,346,212,y+58,'var(--ink)',AR+' stroke-width="0.8"');}
-s+=T(345,16,'jobs · words →  ← req · crd · done','font-size="12" class="s mono"');
+s+=T(200,13,'fill→walker: jobs, words · walker→fill: req, crd, done','font-size="11" class="s mono"');
 s+=box(580,140,80,110,'Gather','pb[4][32]')+box(680,140,72,110,'AxiW','gmem2');
-s+=L(660,195,680,195,'var(--ink)',AR)+T(612,272,'outs d32 ×8','font-size="12" class="s mono"')+T(662,128,'beats d32','font-size="12" class="s mono"');
-s+=T(126,58,'rws · metas · cmds','font-size="12" class="s mono"')+T(126,394,'qws · qls','font-size="12" class="s mono"');
+s+=L(660,195,680,195,'var(--ink)',AR)+T(620,268,'outs d32 ×8','text-anchor="middle" font-size="11" class="s mono"')+T(716,128,'beats, ijs','text-anchor="middle" font-size="11" class="s mono"');
+s+=T(10,32,'→ rws · metas · cmds','font-size="11" class="s mono"')+T(10,390,'→ qws · qls','font-size="11" class="s mono"');
 g.innerHTML=s;})();
 
 // space-time C-slow
@@ -568,24 +569,24 @@ s.innerHTML=o;})();
 // walker FSM
 (()=>{const s=document.getElementById('fsm');let o=defs;
 const N={MM:[260,150],INS:[90,70],DEL:[430,70],PI:[90,240],PD:[430,240]};
-const arc=(a,b,t,dx,dy,c)=>{const[x1,y1]=N[a],[x2,y2]=N[b];const mx=(x1+x2)/2+(dx||0),my=(y1+y2)/2+(dy||0);
+const arc=(a,b,t,dx,dy,c,lx,ly)=>{const[x1,y1]=N[a],[x2,y2]=N[b];const mx=(x1+x2)/2+(dx||0),my=(y1+y2)/2+(dy||0);
 const ang=Math.atan2(y2-my,x2-mx);const ex=x2-34*Math.cos(ang),ey=y2-24*Math.sin(ang);const a0=Math.atan2(my-y1,mx-x1);
-return `<path d="M${x1+34*Math.cos(a0)},${y1+24*Math.sin(a0)} Q${mx},${my} ${ex},${ey}" fill="none" stroke="${c||'var(--ink)'}" stroke-width="1.3" marker-end="url(#ah)"/>`+T(mx,my-4,t,'text-anchor="middle" font-size="11" class="mono"');};
-o+=arc('MM','INS','LEFT: 4',-20,-30)+arc('MM','DEL','UP: 4',20,-30)+arc('INS','PI','1 ←',-40,0)+arc('DEL','PD','3 ↑',40,0);
-o+=arc('PI','INS','nI',30,0)+arc('PD','DEL','nD',-30,0)+arc('PI','MM','!nI',0,20)+arc('PD','MM','!nD',0,20);
+return `<path d="M${x1+34*Math.cos(a0)},${y1+24*Math.sin(a0)} Q${mx},${my} ${ex},${ey}" fill="none" stroke="${c||'var(--ink)'}" stroke-width="1.3" marker-end="url(#ah)"/>`+T((x1+x2)/4+mx/2+(lx||0),(y1+y2)/4+my/2+(ly||0),t,'text-anchor="middle" font-size="11" class="mono"');};
+o+=arc('MM','INS','LEFT: 4',-20,-30,0,16,-14)+arc('MM','DEL','UP: 4',20,-30,0,-16,-14)+arc('INS','PI','1 ←',-40,0,0,-22,4)+arc('DEL','PD','3 ↑',40,0,0,22,4);
+o+=arc('PI','INS','nI',30,0,0,16,4)+arc('PD','DEL','nD',-30,0,0,-16,4)+arc('PI','MM','!nI',0,20,0,10,22)+arc('PD','MM','!nD',0,20,0,-10,22);
 o+=`<path d="M244,128 C220,92 300,92 276,128" fill="none" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#ah)"/>`+T(260,90,'DIAG: 2 ↖','text-anchor="middle" font-size="11" class="mono"');
 Object.entries(N).forEach(([k,[x,y]])=>{o+=`<ellipse cx="${x}" cy="${y}" rx="34" ry="24" fill="${k=='MM'?'var(--s0f)':k.length==2?'var(--orf)':'var(--panel)'}" stroke="var(--ink)" stroke-width="1.3"/>`+T(x,y+5,k,'text-anchor="middle" font-weight="600"');});
-o+=T(10,292,'edge labels: condition : emitted code (arrow = move)','font-size="12" class="s"');
+o+=T(10,292,'edge label: emitted code and move, or the bit that decides a pending state','font-size="12" class="s"');
 s.innerHTML=o;})();
 
 // walker window
 (()=>{const s=document.getElementById('win');let o=defs;
-o+=R(20,60,70,40,'var(--panel)','var(--ink)','rx="3"')+T(55,84,'words','text-anchor="middle" font-size="13"')+T(55,118,'FIFO d8','text-anchor="middle" font-size="12" class="s mono"');
-o+=R(130,60,60,40,'var(--orf)','var(--or)','rx="3"')+T(160,84,'pk, pv','text-anchor="middle" font-size="13" class="mono"')+T(160,118,'wk register','text-anchor="middle" font-size="12" fill="var(--or)"');
-o+=L(90,80,130,80,'var(--ink)',AR)+L(190,80,240,80,'var(--ink)',AR)+T(215,72,'≪ 3·(31−rr)','text-anchor="middle" font-size="11" class="mono s"');
+o+=R(10,60,64,40,'var(--panel)','var(--ink)','rx="3"')+T(42,84,'words','text-anchor="middle" font-size="13"')+T(42,118,'FIFO d8','text-anchor="middle" font-size="12" class="s mono"');
+o+=R(100,60,64,40,'var(--orf)','var(--or)','rx="3"')+T(132,84,'pk, pv','text-anchor="middle" font-size="13" class="mono"')+T(132,118,'wk register','text-anchor="middle" font-size="12" fill="var(--or)"');
+o+=L(74,80,100,80,'var(--ink)',AR)+L(164,80,246,80,'var(--ink)',AR)+T(205,72,'≪ 3·(31−rr)','text-anchor="middle" font-size="11" class="mono s"');
 ['A0 = c','A1 = c−1','A2 = c−2'].forEach((t,k)=>{const x=250+k*86;o+=R(x,20,70,150,'var(--bg)','var(--ink)');for(let r=1;r<8;r++)o+=L(x,20+r*18.75,x+70,20+r*18.75,'var(--rule)');o+=R(x,20,70,18.75,k==0?'var(--or)':'var(--rule)','none','opacity="'+(k==0?.85:.6)+'"');o+=T(x+35,188,t,'text-anchor="middle" font-size="12" class="mono"');});
 o+=T(250,14,'current row = top 3 bits of A0: no read mux','font-size="12" class="s"');
-o+=L(20,150,120,150,'var(--ink)',AR+' stroke-dasharray="3 2"')+T(20,170,'crd back to fill','font-size="12" class="s mono"');
+o+=L(132,150,12,150,'var(--ink)',AR+' stroke-dasharray="4 3"')+T(12,170,'crd → fill, one per packet popped','font-size="11" class="s mono"');
 s.innerHTML=o;})();
 
 // beat layout
@@ -608,11 +609,16 @@ o+=L(x0,y0,x0+8*bw,y0,'var(--rule)')+T(x0,y0+36,'logic levels (LUTs, muxes) betw
 s.innerHTML=o;})();
 
 // two paths to scale
-(()=>{const s=document.getElementById('pth');const P=3.333,x0=110,W=430,k=W/P;let o='';
+(()=>{const s=document.getElementById('pth');const P=3.333,x0=110,W=380,k=W/P;let o='';
 const rows=[['walker → outs',[['c',0.087],['n',0.162],['c',0.086],['n',0.553],['c',0.086],['n',0.267],['c',0.086],['n',0.041],['c',0.086],['n',0.558],['c',0.086],['n',0.288],['c',0.087],['n',0.492]]],['fill base select',[['c',0.102],['n',0.136],['c',0.102],['n',0.531],['c',0.102],['n',0.009],['c',0.102],['n',0.0],['c',0.102],['n',0.436],['c',0.102],['n',0.209],['c',0.102],['n',1.161],['c',0.103],['n',0.05]]]];
-rows.forEach(([n,segs],r)=>{const y=30+r*56;o+=T(x0-10,y+20,n,'text-anchor="end" font-size="13"');let x=x0;segs.forEach(([t,v])=>{const w=v*k;if(w>0)o+=R(x,y,w,30,t=='c'?'var(--ink)':'var(--rule)','var(--bg)','stroke-width=".8"');x+=w;});o+=T(x+4,y+20,(segs.reduce((a,b)=>a+b[1],0)).toFixed(2)+' ns','font-size="12" class="mono"');});
+rows.forEach(([n,segs],r)=>{const y=30+r*56;o+=T(x0-10,y+20,n,'text-anchor="end" font-size="13"');let x=x0;segs.forEach(([t,v])=>{const w=v*k;if(w>0)o+=R(x,y,w,30,t=='c'?'var(--ink)':'var(--rule)','var(--bg)','stroke-width=".8"');x+=w;});o+=T(556,y+20,(segs.reduce((a,b)=>a+b[1],0)).toFixed(2)+' ns','text-anchor="end" font-size="12" class="mono"');});
 o+=L(x0+W,18,x0+W,140,'var(--or)','stroke-width="1.5"')+T(x0+W,154,'3.333 ns','text-anchor="middle" font-size="12" fill="var(--or)"');
 o+=T(x0,154,'0','font-size="12" class="s"');
 s.innerHTML=o;})();
+document.querySelectorAll('svg').forEach((sv,i)=>sv.querySelectorAll('marker').forEach(m=>{const o=m.id,n=o+'_'+i;m.id=n;
+sv.querySelectorAll('[marker-end="url(#'+o+')"]').forEach(e=>e.setAttribute('marker-end','url(#'+n+')'));}));
 }
 </script>
+
+</body>
+</html>

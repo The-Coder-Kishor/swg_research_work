@@ -173,7 +173,7 @@ footer { margin-top: 60px; font-size: 12px; color: var(--muted); }
   pointers stored in 48 RAMB36 per engine. The walker now reads its words FIFO into a register before using it, which took the FIFO's address and SRL read out of the worst path class.
   On the card it runs 200,000 full 256×256 pairs at <b>1,202.8 GCUPS</b> (300 MHz, 3.4 % above rl's 1,162.9 at 293.5 MHz) with every path identical to
   <code>tools/swg_ref.py</code>, ties included.</p>
-  <p><b>Why it stops there.</b> Clock: wk met the link's 300 MHz target with a routed ceiling of 300.9 MHz. Every link so far targeted 300 MHz, so no build could report more; relinks at a 330 MHz target (C1–C5) are running.
+  <p><b>Why it stops there.</b> Clock: wk met the link's 300 MHz target with a routed ceiling of 300.9 MHz. Every link so far placed and routed at 300 MHz, so no build could report more. The first attempt at 330 (C1–C5) turned out to change only a label; relinks at a real 330 MHz target (K1–K4) are running.
   Placement tricks (fanout replication, one region per CU) each lost about 3 MHz, inside the ~3 % run-to-run noise. Area: LUTs are only 58.7 % used, but CLB sites are 92 % (SLR0) and 88 % (SLR1) occupied, so routing binds first.
   More engines did not pay: the mixed 20-engine build closed at only 221.2 MHz (882.8 GCUPS), and the two-cells-per-PE fill (wf2) did not route at 12 or 10 engines.
   Power: kernels running back to back draw 65.8 W at 300 MHz. That is within the 75 W guard the user allowed on 2026-12-09 for runs that can beat the best, leaving about 9 W.
