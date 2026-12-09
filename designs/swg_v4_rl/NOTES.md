@@ -129,3 +129,8 @@ swg_v4_rl: v4_qx + bin flag relocation (3-bit pointers)
 - F1 146972 (_fpcu): FLOORPLAN=cu (one pblock per CU = half of its SLR) against interleaved CUs (R1g: 330-436
   mixed bins) and scattered engines. Plain rl clock 293.5 MHz; success = higher chip clock with the card stable.
 - Next if one helps: combine them; then per-engine soft regions / walker-next-to-fill (needs the words FIFO fixed first).
+- F2 result: 290.6 MHz (rl 293.5); replicas created, but addr_reg_replica -> SRL16E -> 6 LUTs stays the worst class:
+  the path is logic depth. Follow-up = RTL: designs/swg_v4_wk (walker packet register).
+- F1 failed at the place DRC: BUFGCE cells from opt_design inside the CU pblocks (HDPR-18) and too few BRAM sites in
+  the right half of SLR0 (336 < 384). F1b 147000: tcl/floorplan_cu.tcl adds the CU's primitives except BUFG* and
+  takes the SLR0 split column from FP_SPLIT0 (3).

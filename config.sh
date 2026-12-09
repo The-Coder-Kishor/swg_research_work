@@ -83,6 +83,9 @@ case $PRESET in
     DESIGN=swg_v4_qf; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_rl)     # v4_qx + bin flag relocation (course_work lemma A): 3-bit pointers, 48 instead of 64 RAMB36 per engine
     DESIGN=swg_v4_rl; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_wk)     # v4_rl + walker packet register (words FIFO -> pk -> window): cuts the words-FIFO SRL out of the walker
+             # step path, the worst-path class of the rl chip (R1g; F2 replication did not help)
+    DESIGN=swg_v4_wk; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2)    # v4_rl with a two-column-per-turn fill (user request 2026-12-07, FAST_WF2 idea): 2 cells / PE / clock
     DESIGN=swg_v4_wf2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2_12) # v4_wf2 with 12 engines (2 x 6 CUs, 3 per SLR): 16 wf2 engines would need ~690k LUT (79 % of the chip);
