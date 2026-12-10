@@ -112,7 +112,7 @@ section a[href^="#"]{color:inherit;text-decoration-color:var(--or)}
 <p class="lede">Design, implementation and measurement of <code>swg_v4_wk</code>, and how it was reached from DP-HLS.</p>
 <div class="abstract">
 <h2>Abstract</h2>
-<p>Local alignment with affine gaps (Smith-Waterman-Gotoh, SWG) and a full traceback is the inner step of short-read mapping. DP-HLS, a high-level-synthesis framework for dynamic-programming kernels, generates SWG accelerators for FPGAs. It reports about 178 GCUPS for local affine alignment of 256 bp reads in co-simulation. Its stock local-affine kernel, measured on our Alveo U50 at 2,048 bp, gives 6.7 GCUPS. We present <b>swg_v4_wk</b>, a 256 bp SWG accelerator for the same card.</p>
+<p>Local alignment with affine gaps (Smith-Waterman-Gotoh, SWG) and a full traceback is the inner step of short-read mapping. DP-HLS, a high-level-synthesis framework for dynamic-programming kernels, generates SWG accelerators for FPGAs. It reports about 178 GCUPS for local affine alignment of 256 bp reads in co-simulation. Its stock local-affine kernel, built from the authors' code and measured on our Alveo U50, gives 29.2 GCUPS at 256 bp (24 blocks of 64 PEs at 132 MHz) and 6.7 GCUPS at 2,048 bp. We present <b>swg_v4_wk</b>, a 256 bp SWG accelerator for the same card.</p>
 <p>It holds the query in a 256-PE linear systolic array and streams pairs through it back to back. Two pairs are interleaved per array (2-way C-slow). Each PE computes the Gotoh recurrence on 4-bit score differences in 68 LUTs and 121 flip-flops, with the column maximum carried in DSP48E2 slices. Every cell stores a 3-bit traceback pointer: 48 block RAMs per 256-PE engine. Two traceback walkers per engine run concurrently with the fill, so traceback never stalls the array. All per-pair control is free-running <code>hls::task</code> loops with credit flow control, so no stall or enable network spans the array.</p>
 <p>Sixteen engines (4,096 PEs) in four compute units run at 300 MHz. They sustain <b>1,202.8 GCUPS</b> (18.35 M pairs/s) kernel throughput on the card, 97.9 % of peak, at 65.8 W. The output matches a Python reference model on every pair. Including host transfers over PCIe, throughput is 428 GCUPS. We describe the microarchitecture, the host interface, the design-space exploration behind each parameter (more than 100 experiments), the physical layout and its issues, power, and the platform clock limit that stops the design, which routes at 330 MHz, from running above 300 MHz.</p>
 </div>
@@ -646,11 +646,12 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 <div>
 <h3>Where the factor comes from</h3>
 <p>Write each design's throughput as PEs × clock × efficiency, where efficiency is the share of PE-clocks that compute a useful cell:</p>
-<div class="eq">stock LA 2,048 bp :  128 PEs ×  88 MHz × 0.60 =    6.7
+<div class="eq">stock LA 2,048 bp :  128 PEs ×  88 MHz × 0.60  =    6.7
+stock LA   256 bp : 1,536 PEs × 132 MHz × 0.144 =   29.2
 DP-HLS published  :  GCUPS 178 at 250 MHz  → 712 cells/clock
 swg_v4_wk         : 4,096 PEs × 300 MHz × 0.979 = 1,202.8</div>
 <p>Against the published DP-HLS figure the gap is 1.2× from clock and 5.6× from cells per clock (4,010 vs 712). DP-HLS's NW kernel used 64 × 16 × 4 = 4,096 PEs; if its local-affine kernel used the same array (the paper's configuration for it is not in our sources), its PEs computed on about 17 % of clocks. That fits the phase budget of section <a href="#dphls">3</a>: at PE64 the fill is ≈ 1,276 of ≈ 2,560 clocks per call, and launch overhead takes much of the rest.</p>
-<p>On our card the stock kernel is slower still, because of the clock: the generic 16-bit cell and the stall network close at 88 MHz for affine at 2,048 bp and 161 MHz for 32 linear blocks at 256 bp. The S1 and S2 builds measure the 256 bp affine case directly.</p>
+<p>On our card the stock kernel is slower still, because of the clock: the generic 16-bit cell and the stall network close at 88 MHz for affine at 2,048 bp and 161 MHz for 32 linear blocks at 256 bp. Measured directly at 256 bp (S1), the stock kernel gives 29.2 GCUPS: 1,536 PEs at 132.8 MHz, of which only 14.4 % of PE-clocks compute. Each call of 4 pairs takes 53.8 µs per CU against ≈ 19 µs of compute, so it is launch-bound, as predicted. A build with 2,048 stock PEs (S2) does not fit the chip: it needs 1,138,125 LUTs of 870,720. swg_v4_wk is 41× faster on the same card.</p>
 <p>In order of size, the changes that matter: back-to-back pairs with concurrent traceback (efficiency 0.98 instead of ≈ 0.2–0.5); a PE four times smaller, so 4,096 PEs fit with room to route; and no stall network, which together with the small PE lets 4,096 PEs run at 300 MHz.</p>
 </div>
 </div>

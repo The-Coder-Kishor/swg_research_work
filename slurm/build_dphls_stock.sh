@@ -9,10 +9,13 @@
 #SBATCH --time=24:00:00
 #SBATCH --output=logs/%x-%j.out
 set -eo pipefail
-cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"; . ./config.sh; toolchain
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
+_PE=${PE:?PE}; _NB=${NB:?NB}; _NK=${NK:?NK}; _FREQ=${FREQ:-250}
+. ./config.sh; toolchain   # config.sh presets set NB/NK/FREQ (job 147312 got NB4 NK6 from preset tcups): restore ours
+PE=$_PE; NB=$_NB; NK=$_NK; FREQ=$_FREQ
 : "${U50_PLATFORM_REPO:=$REPO/platforms}"
 unset XILINX_XRT
-L=${L:-256}; FREQ=${FREQ:-250}; K=seq_align_multiple_static
+L=${L:-256}; K=seq_align_multiple_static
 NAME=la_stock_pe${PE}_nb${NB}_nk${NK}_L${L}
 PLAT=$U50_PLATFORM_REPO/$U50_PLATFORM/$U50_PLATFORM.xpfm
 OUT=$REPO/builds/$NAME; mkdir -p $OUT
