@@ -87,3 +87,19 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
 - At the 300 target the same levers only raised the ceiling (C4 301.9, C2 300.9, C5 300.7: capped at 300, = 1,202.8). C3 (fanout alone) 293 -> 1,174.9. F5d (HLS 340) 298 -> 1,195.0. R2 300 (layout reference).
 - Lesson: impx + fanout was worth +1 MHz of ceiling at a 300 target but +17 MHz over plain wk at a real 330 target (K3 329.8 vs K1 312.5). Judging levers at a capped target hides them.
 - Correction: node08 was never unavailable. It is reached over ssh; its Slurm "down*" state does not matter.
+
+### K card runs: DATA clock above 300 MHz fails on the card (2026-12-10 12:37-13:20)
+- K1-K4 card runs: every exactness set passes, and the full 200k-pair warm-up output is exact (0 mismatches). The host then crashes 8-13 passes into the 23 throughput passes:
+  - K3: "unable to sync BO" plus an AXI firewall 5 (ep_firewall_data_h2c_00) trip and a card reset.
+  - K1/K2/K4: SIGBUS.
+  - K1 and K4 retried: same.
+- Ruled out:
+  - Guard: peak 62 W, no trip.
+  - Card: the wk recheck was EXACT at 1,203.1.
+  - CDC constraints lost by the clock re-creation: K1's clock_interaction matches wk's.
+- Decisive probe, using xclbinutil to lower the xclbin's DATA_CLK request, never above the routed clock (run/card_clk_sweep.sh):
+  - K1 bitstream at 300 MHz: EXACT, 1,201.6 GCUPS, 23/23 passes.
+  - K3 (routed 329.8) at 305/310/315/320: all crash.
+- Conclusion: the platform data clock aclk_kernel_00 cannot run above 300 MHz on this U50, even with 25 MHz of routed slack. Presumably the shell memory-interconnect logic on that clock was generated for 300.
+- Unofficial CU-timing estimates at the routed clocks: K1 1,248, K3 1,298, K4 1,324 GCUPS. They show what the design would give if a >300 MHz clock domain were usable.
+- Next: put the CU on aclk_kernel_01 (the platform's 500 MHz KERNEL clock) with a 330 target, keeping the interconnect on aclk_kernel_00 at 300.

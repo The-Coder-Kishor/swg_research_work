@@ -1,0 +1,15 @@
+cu_done_s 0.0101 0.0102 0.0103 0.0104
+cu_done_s 0.0104 0.0105 0.0106 0.0106
+cu_done_s 0.0101 0.0101 0.0101 0.0101
+cu_done_s 0.0101 0.0101 0.0101 0.0101
+cu_done_s 0.0101 0.0101 0.0101 0.0101
+cu_done_s 0.0101 0.0101 0.0101 0.0101
+cu_done_s 0.0101 0.0100 0.0100 0.0100
+cu_done_s 0.0101 0.0100 0.0101 0.0101
+cu_done_s 0.0101 0.0100 0.0101 0.0101
+cu_done_s 0.0101 0.0100 0.0101 0.0101
+cu_done_s 0.0101 0.0100 0.0101 0.0101
+cu_done_s 0.0101 0.0100 0.0101 0.0100
+cu_done_s 0.0101 0.0100 0.0101 0.0101
+terminate called after throwing an instance of 'xrt_core::system_error'
+  what():  unable to sync BO: Invalid argument
