@@ -1,16 +1,19 @@
-# OPT_DESIGN pre-hook written by slurm/build.sh for KCLK=<MHz> (with --kernel_frequency 0:<MHz>).
+# OPT_DESIGN pre-hook written by slurm/build.sh for KCLK=<MHz> on platform clock KCLK_ID (0 = aclk_kernel_00 DATA,
+# 1 = aclk_kernel_01 KERNEL). Skips the re-creation when the period is already right.
 # Vitis 2025.1 writes the user kernel clock in _vpl_post_init.tcl from its clock-wizard solver, which returns M/D = 1
 # on this platform copy, so the kernel clock was constrained at the 100 MHz MMCM input (F3c). Re-create the generated
 # clock on the same MMCM output pin with the right ratio; the post-route auto-scaler (dict freq = KCLK) then scales
 # the xclbin DATA clock down to what routes, so the result stays timing-closed.
 set kmhz @KCLK@
-set oc [get_clocks clk_kernel_00_unbuffered_net]
+set cname clk_kernel_0@KCLK_ID@_unbuffered_net
+set oc [get_clocks $cname]
 set src [get_property SOURCE $oc]
 set out [get_property SOURCE_PINS $oc]
 set pin_mhz [expr {1000.0 / [get_property PERIOD [get_clocks -of_objects [get_pins $src]]]}]
 proc kgcd {a b} { while {$b} { set t $b; set b [expr {$a % $b}]; set a $t }; return $a }
 set m [expr {round($kmhz * 10)}]; set d [expr {round($pin_mhz * 10)}]; set g [kgcd $m $d]
 set m [expr {$m / $g}]; set d [expr {$d / $g}]
-puts "kclk_override: before period [get_property PERIOD $oc] ns; source $src (${pin_mhz} MHz) -> x$m/$d"
-create_generated_clock -name clk_kernel_00_unbuffered_net -source [get_pins $src] -multiply_by $m -divide_by $d [get_pins $out]
-puts "kclk_override: after period [get_property PERIOD [get_clocks clk_kernel_00_unbuffered_net]] ns"
+puts "kclk_override: $cname before period [get_property PERIOD $oc] ns; source $src (${pin_mhz} MHz) -> x$m/$d"
+if {abs([get_property PERIOD $oc] - 1000.0 / $kmhz) < 0.005} { puts "kclk_override: period already right, unchanged"; return }
+create_generated_clock -name $cname -source [get_pins $src] -multiply_by $m -divide_by $d [get_pins $out]
+puts "kclk_override: after period [get_property PERIOD [get_clocks $cname]] ns"

@@ -11,6 +11,8 @@
 # KCLK=<MHz>: real kernel clock target. --kernel_frequency 0:<MHz> (is_user_set true; the auto-scaler then caps at
 # <MHz> instead of 300) + OPT_DESIGN pre-hook tcl/kclk_override.tcl.in, which fixes the constraint Vitis writes at
 # 100 MHz (F3c). The xclbin gets min(<MHz>, routed ceiling), so it stays timing-closed.
+# CARD WARNING: the DATA clock (id 0) crashes on the U50 above 300 MHz (K1-K4; sweep 305-320 on K3), so KCLK > 300
+# builds route but do not run. Clock id 1 cannot be given to a CU (cfgen 83-2244: only fixed clock {2} can be a reference).
 # FLOORPLAN=<name>: PLACE_DESIGN pre-hook tcl/floorplan_<name>.tcl (e.g. cu: one pblock per CU; hbp: hard-block
 # placement file HBP_LOCS=<locs.tcl> from tools/hbp_place.py).
 #SBATCH -J swg_build
@@ -71,7 +73,7 @@ if [ -n "${XO2:-}" ]; then cp $XO2 ${K2}.xo; echo "XO2=$XO2 K2=$K2 NK2=$NK2" | t
 if [ -n "${HBMMAP:-}" ]; then echo "HBMMAP=$HBMMAP" | tee -a $OUT/build_params.txt; fi
 cp link.cfg $OUT/
 export PRESCALE_OUT=$OUT/impl; mkdir -p $PRESCALE_OUT
-[ -n "${KCLK:-}" ] && sed "s/@KCLK@/$KCLK/" $REPO/tcl/kclk_override.tcl.in > $W/kclk_override.tcl
+[ -n "${KCLK:-}" ] && sed "s/@KCLK@/$KCLK/;s/@KCLK_ID@/0/" $REPO/tcl/kclk_override.tcl.in > $W/kclk_override.tcl
 v++ -l -t hw --platform $PLAT --config link.cfg -j ${SLURM_CPUS_PER_TASK:-8} \
     --vivado.prop run.impl_1.STEPS.ROUTE_DESIGN.TCL.POST=$REPO/tcl/post_route_short3.tcl \
     ${PLACE:+--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=$PLACE} \
