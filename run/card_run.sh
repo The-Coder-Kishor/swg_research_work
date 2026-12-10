@@ -18,7 +18,7 @@ fi
 [ -s "$TGZ" ] || { echo "[card] missing bundle $TGZ"; exit 3; }
 R=$REPO/results/card/$NAME; mkdir -p $R; tar -C $R/.. -xzf $TGZ
 cp $REPO/run/run_perf.sh $R/run_perf.sh   # current runner (bundles made before a fix keep working)
-ENVS=""; for v in N REPS KB KBBAL QUICK POWER PEN PMAX I12MAX TMAX NKRUN; do [ -n "${!v:-}" ] && ENVS="$ENVS $v=\"${!v}\""; done
+ENVS=""; for v in N REPS KB KBBAL QUICK POWER PEN PMAX I12MAX TMAX VINTMAX NKRUN; do [ -n "${!v:-}" ] && ENVS="$ENVS $v=\"${!v}\""; done
 echo "[card] $(date -Is) $NAME on $CARD_HOST U50 $U50_BDF$ENVS" | tee $R/card.log
 ssh -o BatchMode=yes $CARD_HOST "bash -ic 'u50 >/dev/null 2>&1; env $ENVS bash $REPO/run/card_remote.sh $R $U50_BDF'" 2>&1 \
   | grep -vE "cannot set terminal process group|no job control" | tee -a $R/card.log
