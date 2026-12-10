@@ -91,36 +91,75 @@ pre.readout{font:13px/1.5 "Geist Mono",monospace;background:var(--bg);border:1px
 details summary{cursor:pointer;font-weight:600;margin:18px 0 6px}
 dl.glos{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:6px 18px;margin:0}dl.glos dt{font-weight:600}dl.glos dd{margin:0;color:var(--ink)}
 @media(max-width:600px){dl.glos{grid-template-columns:minmax(0,1fr)}dl.glos dd{margin-bottom:8px}}
+.kick{font:500 13px "Geist Mono",monospace;color:var(--soft);margin:0 0 10px;letter-spacing:.02em}
+.abstract{background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:16px 20px;margin:18px 0 6px;max-width:92ch}
+.abstract h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin:0 0 8px}
+.abstract p{font-size:15.5px;max-width:none}
+ul.toc.paper{display:block;columns:2 26em;column-gap:32px}ul.toc.paper li{break-inside:avoid;margin:0 0 8px;line-height:1.7}
+ul.toc.paper li b{display:block;font:600 12px "Geist Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--or)}
+ul.toc.paper a{border-bottom:none;margin-right:2px}ul.toc.paper a:hover{text-decoration:underline}
+ol.refs li{margin:0 0 8px;max-width:95ch}
+table.why td:nth-child(3),table.why td:nth-child(4){font-size:13.5px}
+section a[href^="#"]{color:inherit;text-decoration-color:var(--or)}
 </style>
 
 </head>
 <body>
 <header class="band al">
 <div class="wrap">
-<h1>swg_v4_wk microarchitecture</h1>
-<p class="lede">This page explains the current best design of the project: how two DNA sequences are aligned, how the FPGA computes it 4,096 cells at a time, where every part sits on the chip, what limits its speed, and what comes next. Section 1 is background on the alignment problem; sections 2–9 walk through the design from the chip down to one cell and back out; sections 10–15 are measurements, with the placed layout and its issues in 13; 16 lists the improvements; 17 is a glossary.</p>
-<p class="lede">The current best design: Smith-Waterman-Gotoh local alignment with full traceback, 16 engines of 256 processing elements (PEs) on one Alveo U50. It runs at 300 MHz and gives <b>1,202.8 GCUPS</b>, matching the Python reference on every pair. Each PE computes one cell every clock. The cell arithmetic itself has timing to spare (it closes at 358 MHz when built on its own); what holds the chip at 300 MHz is control fan-out, the traceback walkers and wiring across a chip whose logic blocks are about 90 % occupied.</p>
-<div class="k">
-<div class="hot"><b>1,202.8</b><span>GCUPS on the card, exact</span></div>
-<div><b>300 MHz</b><span>kernel clock (routed ceiling 300.9)</span></div>
-<div><b>4,096</b><span>PEs: 16 engines × 256</span></div>
-<div><b>97.9 %</b><span>of the 1,228.8 GCUPS peak</span></div>
-<div><b>65.8 W</b><span>sustained board power</span></div>
-<div><b>+0.010 ns</b><span>worst kernel setup slack</span></div>
-<div><b>329.8 MHz</b><span>routed with a real 330 target (K3); card limit 300</span></div>
+<p class="kick">Technical report · swg_research_work · 10 December 2026</p>
+<h1>A 1.2 TCUPS Smith-Waterman-Gotoh accelerator with full traceback on one Alveo U50</h1>
+<p class="lede">Design, implementation and measurement of <code>swg_v4_wk</code>, and how it was reached from DP-HLS.</p>
+<div class="abstract">
+<h2>Abstract</h2>
+<p>Local alignment with affine gaps (Smith-Waterman-Gotoh, SWG) and a full traceback is the inner step of short-read mapping. DP-HLS, a high-level-synthesis framework for dynamic-programming kernels, generates SWG accelerators for FPGAs. It reports about 178 GCUPS for local affine alignment of 256 bp reads in co-simulation. Its stock local-affine kernel, measured on our Alveo U50 at 2,048 bp, gives 6.7 GCUPS. We present <b>swg_v4_wk</b>, a 256 bp SWG accelerator for the same card.</p>
+<p>It holds the query in a 256-PE linear systolic array and streams pairs through it back to back. Two pairs are interleaved per array (2-way C-slow). Each PE computes the Gotoh recurrence on 4-bit score differences in 68 LUTs and 121 flip-flops, with the column maximum carried in DSP48E2 slices. Every cell stores a 3-bit traceback pointer: 48 block RAMs per 256-PE engine. Two traceback walkers per engine run concurrently with the fill, so traceback never stalls the array. All per-pair control is free-running <code>hls::task</code> loops with credit flow control, so no stall or enable network spans the array.</p>
+<p>Sixteen engines (4,096 PEs) in four compute units run at 300 MHz. They sustain <b>1,202.8 GCUPS</b> (18.35 M pairs/s) kernel throughput on the card, 97.9 % of peak, at 65.8 W. The output matches a Python reference model on every pair. Including host transfers over PCIe, throughput is 428 GCUPS. We describe the microarchitecture, the host interface, the design-space exploration behind each parameter (more than 100 experiments), the physical layout and its issues, power, and the platform clock limit that stops the design, which routes at 330 MHz, from running above 300 MHz.</p>
 </div>
-<ul class="toc">
-<li><a href="#problem">1 The problem</a></li><li><a href="#chip">2 Chip</a></li><li><a href="#cu">3 Compute unit</a></li><li><a href="#engine">4 Engine and C-slow</a></li>
-<li><a href="#cell">5 PE cell</a></li><li><a href="#carry">6 DSP column carry</a></li><li><a href="#store">7 Pointers, deskew, store</a></li>
-<li><a href="#walker">8 Walker</a></li><li><a href="#out">9 Gather and output</a></li><li><a href="#rate">10 Throughput</a></li>
-<li><a href="#area">11 Area</a></li><li><a href="#timing">12 Timing</a></li><li><a href="#layout"><b>13 Layout and its issues</b></a></li><li><a href="#power">14 Power</a></li><li><a href="#clk">15 Above 300 MHz</a></li><li><a href="#next">16 Improvements</a></li><li><a href="#glossary">17 Glossary</a></li>
-</ul>
+<div class="k">
+<div class="hot"><b>1,202.8</b><span>GCUPS on the card, exact (recheck 1,203.1)</span></div>
+<div><b>18.35 M</b><span>256×256 pairs per second</span></div>
+<div><b>4,096</b><span>PEs: 4 CUs × 4 engines × 256</span></div>
+<div><b>300 MHz</b><span>kernel clock (routed ceiling 300.9)</span></div>
+<div><b>97.9 %</b><span>of the 1,228.8 GCUPS peak</span></div>
+<div><b>65.8 W</b><span>sustained board power; 31 pJ per cell</span></div>
+<div><b>428</b><span>GCUPS end to end, with PCIe transfers</span></div>
+</div>
+<nav><ul class="toc paper" id="toc"><li><b>Introduction</b> <a href="#intro">1 Introduction</a></li><li><b>Background</b> <a href="#problem">2 The problem</a> · <a href="#dphls">3 DP-HLS</a> · <a href="#journey">4 Journey</a></li><li><b>Architecture</b> <a href="#chip">5 Chip</a> · <a href="#cu">6 Compute unit</a> · <a href="#engine">7 Engine and C-slow</a> · <a href="#cell">8 PE cell</a> · <a href="#carry">9 DSP column carry</a> · <a href="#store">10 Pointers, deskew and store</a> · <a href="#walker">11 Walker</a> · <a href="#out">12 Gather and output</a> · <a href="#host">13 Host and kernel calls</a> · <a href="#why">14 Why these numbers</a></li><li><b>Evaluation</b> <a href="#rate">15 Throughput</a> · <a href="#compare">16 Comparison</a> · <a href="#area">17 Area</a> · <a href="#timing">18 Timing</a> · <a href="#layout">19 Layout</a> · <a href="#power">20 Power</a></li><li><b>Discussion</b> <a href="#stream">21 Host streaming</a> · <a href="#clk">22 Above 300 MHz</a> · <a href="#next">23 Improvements</a> · <a href="#concl">24 Conclusion</a></li><li><b>Appendix</b> <a href="#rejected">A Rejected ideas</a> · <a href="#refs">B Sources</a> · <a href="#glossary">C Glossary</a></li></ul></nav>
 </div>
 </header>
 
-<section class="band" id="problem">
+<section class="band" id="intro" data-part="Introduction">
 <div class="wrap">
-<span class="sec-n">1 · The problem</span>
+<span class="sec-n">1 · Introduction</span>
+<h2>Why a faster aligner, and what this report contributes</h2>
+<div class="two">
+<div>
+<p>A sequencer produces hundreds of millions of reads of 100–300 bases per run. A read mapper first finds candidate positions for each read with an index, then aligns the read against the reference at every candidate with dynamic programming. That final step, local alignment with affine gaps and a traceback that spells out the alignment, is quadratic in read length and runs once per candidate, so it dominates the arithmetic. On an FPGA it maps naturally onto a <b>systolic array</b>: one processing element (PE) per query base, every PE computing one cell per clock.</p>
+<p>The starting point of this work was <b>DP-HLS</b> (Cao et al., HPCA 2026), an open-source HLS framework that generates such arrays from a short C++ description of the recurrence. It is general (15 kernels) and portable. But our measurements show that its generated kernels leave most of the array idle: phases run one after another, the traceback runs after the fill, and each kernel call aligns only a handful of pairs (section <a href="#dphls">3</a>). The project goal was to see how close one Alveo U50 can come to 1.5 TCUPS for 256 bp SWG with full traceback, measured on the card and checked pair by pair against a reference model.</p>
+<h3>Contributions</h3>
+<ol>
+<li><b>A back-to-back short-read engine</b>. The query stays resident in 256 PEs while pairs stream through without gaps. Two pairs are interleaved (C-slow), and two walkers per engine trace back while the next pairs fill. The array does useful work on 97.9 % of clocks (sections <a href="#engine">7</a>, <a href="#rate">15</a>).</li>
+<li><b>A small Gotoh PE.</b> The cell works on 4-bit differences of neighbouring scores rather than 11-bit scores, and moves the running maximum into DSP48E2 adders. That costs 68 LUTs and 121 flip-flops per PE. The kernel averages 89 LUTs per PE including traceback and I/O, against 372 per PE for the stock DP-HLS local-affine compute unit (sections <a href="#cell">8</a>, <a href="#carry">9</a>).</li>
+<li><b>A 3-bit pointer store</b> with gap flags moved to the neighbouring cell, deskewed into 32-row column words: 48 RAMB36 per engine instead of 64. That is the change that let 16 engines place compactly (section <a href="#store">10</a>).</li>
+<li><b>Control without a global stall network.</b> Fill and walkers are free-running tasks joined by FIFOs with credit-based flow control, so the clock is not set by a 256-PE enable fan-out (sections <a href="#cu">6</a>, <a href="#timing">18</a>).</li>
+<li><b>A measured account</b> of how the design was reached: more than 100 experiments, each one change, each judged by the same throughput identity, GCUPS = PEs × clock × efficiency (section <a href="#journey">4</a>). The account also covers the physical layout (section <a href="#layout">19</a>), power (section <a href="#power">20</a>) and a platform clock limit found on the card (section <a href="#clk">22</a>).</li>
+</ol>
+</div>
+<div>
+<div class="dg"><svg viewBox="0 0 520 272" role="img" aria-label="Throughput of DP-HLS baselines, course designs and this work">
+<line x1="210.0" x2="210.0" y1="10" y2="252" stroke="var(--rule)"/><text x="210.0" y="266" text-anchor="middle" font-size="11" class="s">1</text><line x1="288.8" x2="288.8" y1="10" y2="252" stroke="var(--rule)"/><text x="288.8" y="266" text-anchor="middle" font-size="11" class="s">10</text><line x1="367.5" x2="367.5" y1="10" y2="252" stroke="var(--rule)"/><text x="367.5" y="266" text-anchor="middle" font-size="11" class="s">100</text><line x1="446.3" x2="446.3" y1="10" y2="252" stroke="var(--rule)"/><text x="446.3" y="266" text-anchor="middle" font-size="11" class="s">1,000</text><text x="202" y="31" text-anchor="end" font-size="12">Stock DP-HLS LA, 2,048 bp (U50)</text><rect x="210" y="19" width="65.2" height="18" fill="var(--rule)" rx="2"/><text x="281.2" y="32" font-size="12" class="mono">6.7</text><text x="202" y="65" text-anchor="end" font-size="12">DP-HLS LA 256 bp, published (sim.)</text><rect x="210" y="53" width="177.3" height="18" fill="var(--rule)" rx="2"/><text x="393.3" y="66" font-size="12" class="mono">178.0</text><text x="202" y="99" text-anchor="end" font-size="12">swg_short, DP-HLS fork</text><rect x="210" y="87" width="202.6" height="18" fill="var(--ink)" rx="2"/><text x="418.6" y="100" font-size="12" class="mono">374.0</text><text x="202" y="133" text-anchor="end" font-size="12">short3cs_a, C-slow</text><rect x="210" y="121" width="214.1" height="18" fill="var(--ink)" rx="2"/><text x="430.1" y="134" font-size="12" class="mono">523.0</text><text x="202" y="167" text-anchor="end" font-size="12">v4_qr, 16 engines</text><rect x="210" y="155" width="234.3" height="18" fill="var(--ink)" rx="2"/><text x="450.3" y="168" font-size="12" class="mono">944.6</text><text x="202" y="201" text-anchor="end" font-size="12">v4_rl, 3-bit store</text><rect x="210" y="189" width="241.5" height="18" fill="var(--ink)" rx="2"/><text x="457.5" y="202" font-size="12" class="mono">1,162.9</text><text x="202" y="235" text-anchor="end" font-size="12">swg_v4_wk, this work</text><rect x="210" y="223" width="242.6" height="18" fill="var(--or)" rx="2"/><text x="458.6" y="236" font-size="12" class="mono">1,202.8</text>
+</svg>
+<p class="cap">GCUPS, log scale. Grey: DP-HLS (stock, measured on our U50 or as published). Black: earlier designs of this project. Orange: this work. Every bar except the published DP-HLS one is a card measurement; section <a href="#compare">16</a> has the table.</p></div>
+<div class="note"><b>How to read this report.</b> Sections <a href="#problem">2</a>–<a href="#journey">4</a> are background and history. Sections <a href="#chip">5</a>–<a href="#out">12</a> describe the hardware from the chip down to one cell and back out. Section <a href="#host">13</a> covers the host side and kernel calls, and section <a href="#why">14</a> explains every number in the configuration. Sections <a href="#rate">15</a>–<a href="#clk">22</a> are measurements and their interpretation, then improvements and conclusions. Appendices list rejected ideas, sources and terms.</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="problem" data-part="Background">
+<div class="wrap">
+<span class="sec-n">2 · The problem</span>
 <h2>Lining up two DNA sequences, and why it is a table of numbers</h2>
 <div class="plain"><b>In short.</b> A DNA sequencer reads short pieces of DNA as strings of the letters A, C, G and T. To use a piece you must find where it fits in a known reference, allowing for small differences. This accelerator scores how well two such strings fit together and reports exactly how they line up. It does this 18 million times per second.</div>
 <div class="two">
@@ -157,23 +196,103 @@ H(i,j) = max( 0 , H(i-1,j-1)+s , I(i,j) , D(i,j) )</div>
 <pre class="aln" id="xaln"></pre>
 <p class="cap">Live: edit either string. Each cell shows H. The <b style="color:var(--or)">orange</b> cells are the traceback path from the best cell (ringed) back to a zero, and the alignment it spells is printed below. Move the slider to see which cells a systolic array computes together at one step: all cells with the same <i>i</i> + <i>j</i>, an anti-diagonal. None of them depends on another, so each can have its own processing element. Ties here prefer left, then up, then diagonal, the same order as the hardware.</p>
 </div>
-<div class="note"><b>The idea behind the speed.</b> A cell depends only on its left, upper and upper-left neighbours. All cells on one anti-diagonal are therefore independent. Give each query row its own small calculator (a <b>processing element</b>, PE) and stream the reference past them, and 256 cells are computed at every clock. Section 4 shows how the design does this.</div>
+<div class="note"><b>The idea behind the speed.</b> A cell depends only on its left, upper and upper-left neighbours. All cells on one anti-diagonal are therefore independent. Give each query row its own small calculator (a <b>processing element</b>, PE) and stream the reference past them, and 256 cells are computed at every clock. Section <a href="#engine">7</a> shows how the design does this.</div>
 </div>
 </div>
+</div>
+</section>
+
+<section class="band" id="dphls" data-part="Background">
+<div class="wrap">
+<span class="sec-n">3 · DP-HLS</span>
+<h2>What DP-HLS generates, and how its kernel runs on the FPGA</h2>
+<div class="plain"><b>In short.</b> DP-HLS turns a description of the cell recurrence into a complete FPGA kernel. One kernel call aligns a few pairs, one per block, and inside a call everything happens in sequence: copy in, fill the table strip by strip, find the best cell, trace back, copy out. The array computes only during the fill, so most clocks of a call do no cell work.</div>
+<div class="two">
+<div>
+<h3>The framework</h3>
+<p>DP-HLS (Cao et al., HPCA 2026; arXiv 2411.03398) comes from the group behind GACT-X and TALCO. The user writes a front end per kernel: <code>PE::Compute</code> (one cell from its up, diagonal and left neighbours and the penalties), score initialisation, a per-PE maximum update and a traceback state mapping. Types and layer count go in <code>params.h</code>. The back end supplies everything else: the top function <code>seq_align_multiple_static</code>, the PE array and its anti-diagonal wavefront loop, tiling of long queries into strips, the traceback memory and the traceback state machine. The same back end serves 15 kernels: global, local and semi-global; linear, affine and two-piece affine; DTW; Viterbi. The published target is AWS F1 (VU9P) with an OpenCL host. We used the authors' code at commit <code>e9af2a4</code>, ported to the U50 with HBM bundles and an XRT host.</p>
+<h3>One kernel call</h3>
+<p>A call aligns <code>N_BLOCKS</code> pairs. Each block is an independent copy of the PE array, traceback memory and traceback unit, and the blocks run in parallel. Inside a block the phases are not a dataflow region; they run one after another:</p>
+<ol>
+<li><b>Copy in.</b> Query and reference are read from memory into local buffers, one base per clock.</li>
+<li><b>Fill, strip by strip.</b> The query is cut into strips of <code>PE_NUM</code> rows. For each strip the wavefront loop runs L<sub>r</sub> + PE − 1 iterations at II = 1. The last PE's scores go to a row buffer that seeds the next strip. Each PE keeps its own running maximum.</li>
+<li><b>Reduce.</b> The per-PE maxima are reduced to the best cell.</li>
+<li><b>Traceback.</b> A state machine walks the pointers back from the best cell, one step per clock, reading the PE's own memory bank through a mux. The PE array is idle during this phase.</li>
+<li><b>Copy out.</b> The path, one code per step, is written for the full L<sub>q</sub> + L<sub>r</sub> length, then the end cell.</li>
+</ol>
+<p>Pointers are stored per PE (<code>tbp_matrix[PE][TBMEM_SIZE]</code>, cyclically partitioned): every PE writes its own bank at the same address each wavefront. Local affine uses a 4-bit pointer, 2 bits of H source plus the I- and D-extend flags. At 2,048 bp a block needs about 512–653 RAMB36, so the U50 holds only one or two blocks. At 256 bp the banks become LUT RAM.</p>
+</div>
+<div>
+<div class="dg scroll wide"><svg viewBox="0 0 640 330" role="img" aria-label="Timeline of one DP-HLS kernel call versus the swg_v4 engine">
+<text x="10" y="22" font-weight="600" font-size="13">DP-HLS block, 64 PEs</text><rect x="120.0" y="34" width="48.2" height="30" fill="var(--rule)"/><text x="144.6" y="54" text-anchor="middle" font-size="11" style="fill:var(--ink)">copy in</text><rect x="169.2" y="34" width="60.3" height="30" fill="var(--ink)"/><text x="199.9" y="54" text-anchor="middle" font-size="11" style="fill:var(--bg)">strip 1</text><rect x="230.6" y="34" width="60.3" height="30" fill="var(--ink)"/><text x="261.2" y="54" text-anchor="middle" font-size="11" style="fill:var(--bg)">2</text><rect x="291.9" y="34" width="60.3" height="30" fill="var(--ink)"/><text x="322.6" y="54" text-anchor="middle" font-size="11" style="fill:var(--bg)">3</text><rect x="353.3" y="34" width="60.3" height="30" fill="var(--ink)"/><text x="383.9" y="54" text-anchor="middle" font-size="11" style="fill:var(--bg)">4</text><rect x="414.6" y="34" width="97.5" height="30" fill="var(--s0)"/><text x="463.8" y="54" text-anchor="middle" font-size="11" style="fill:var(--bg)">traceback ≤512</text><rect x="513.1" y="34" width="97.5" height="30" fill="var(--rule)"/><text x="562.3" y="54" text-anchor="middle" font-size="11" style="fill:var(--ink)">copy out 512</text><text x="112" y="54" text-anchor="end" font-size="11" class="s">1 pair</text><text x="10" y="92" font-size="12" class="s">fill computes on 1,276 of ≈2,556 clocks; 65,536 cells / (64 PEs × 2,556) = 0.40 cells per PE-clock</text><text x="10" y="132" font-weight="600" font-size="13">swg_v4 engine, 256 PEs</text><text x="112" y="166" text-anchor="end" font-size="11" class="s">fill, stream 0</text><rect x="120.0" y="146" width="97.5" height="28" fill="var(--s0)"/><text x="169.2" y="164" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 0</text><rect x="218.5" y="146" width="97.5" height="28" fill="var(--s0)"/><text x="267.7" y="164" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 2</text><rect x="316.9" y="146" width="97.5" height="28" fill="var(--s0)"/><text x="366.2" y="164" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 4</text><rect x="415.4" y="146" width="97.5" height="28" fill="var(--s0)"/><text x="464.6" y="164" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 6</text><rect x="513.8" y="146" width="97.5" height="28" fill="var(--s0)"/><text x="563.1" y="164" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 8</text><text x="112" y="202" text-anchor="end" font-size="11" class="s">fill, stream 1</text><rect x="120.0" y="182" width="97.5" height="28" fill="var(--s1)"/><text x="169.2" y="200" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 1</text><rect x="218.5" y="182" width="97.5" height="28" fill="var(--s1)"/><text x="267.7" y="200" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 3</text><rect x="316.9" y="182" width="97.5" height="28" fill="var(--s1)"/><text x="366.2" y="200" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 5</text><rect x="415.4" y="182" width="97.5" height="28" fill="var(--s1)"/><text x="464.6" y="200" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 7</text><rect x="513.8" y="182" width="97.5" height="28" fill="var(--s1)"/><text x="563.1" y="200" text-anchor="middle" font-size="11" style="fill:var(--bg)">pair 9</text><text x="112" y="242" text-anchor="end" font-size="11" class="s">walkers</text><rect x="218.5" y="222" width="88.5" height="28" fill="var(--orf)" stroke="var(--or)"/><text x="262.7" y="240" text-anchor="middle" font-size="11">tb pairs 0,1</text><rect x="316.9" y="222" width="88.5" height="28" fill="var(--orf)" stroke="var(--or)"/><text x="361.2" y="240" text-anchor="middle" font-size="11">tb pairs 2,3</text><rect x="415.4" y="222" width="88.5" height="28" fill="var(--orf)" stroke="var(--or)"/><text x="459.6" y="240" text-anchor="middle" font-size="11">tb pairs 4,5</text><rect x="513.8" y="222" width="88.5" height="28" fill="var(--orf)" stroke="var(--or)"/><text x="558.1" y="240" text-anchor="middle" font-size="11">tb pairs 6,7</text><text x="10" y="276" font-size="12" class="s">2 pairs per 512 clocks, traceback concurrent: 0.979 cells per PE-clock measured</text><line x1="120.0" x2="120.0" y1="292" y2="298" stroke="var(--soft)"/><text x="120.0" y="312" text-anchor="middle" font-size="11" class="s">0</text><line x1="218.5" x2="218.5" y1="292" y2="298" stroke="var(--soft)"/><text x="218.5" y="312" text-anchor="middle" font-size="11" class="s">512</text><line x1="316.9" x2="316.9" y1="292" y2="298" stroke="var(--soft)"/><text x="316.9" y="312" text-anchor="middle" font-size="11" class="s">1,024</text><line x1="415.4" x2="415.4" y1="292" y2="298" stroke="var(--soft)"/><text x="415.4" y="312" text-anchor="middle" font-size="11" class="s">1,536</text><line x1="513.8" x2="513.8" y1="292" y2="298" stroke="var(--soft)"/><text x="513.8" y="312" text-anchor="middle" font-size="11" class="s">2,048</text><line x1="612.3" x2="612.3" y1="292" y2="298" stroke="var(--soft)"/><text x="612.3" y="312" text-anchor="middle" font-size="11" class="s">2,560</text><text x="620" y="326" text-anchor="end" font-size="11" class="s">clocks</text>
+</svg>
+<p class="cap">Clock budget for one 256 × 256 pair per block, drawn to scale. Top: DP-HLS with 64 PEs per block (4 strips). Bottom: a swg_v4 engine. Each of its two streams takes a new pair every 512 clocks, right behind the previous one, while the walkers trace back earlier pairs. The rows differ in PE count (64 vs 256), so compare cells per PE-clock: 0.40 against 0.979. Phase lengths for DP-HLS are the loop trip counts of the generated code (copy 256, strip 256 + 63, traceback up to 512, write-out 512). Measured stock kernels add per-call launch and HBM latency on top.</p></div>
+<h3>Measured and published numbers</h3>
+<div class="scroll"><table>
+<tr><th>Kernel</th><th>Configuration</th><th class="n">MHz</th><th class="n">GCUPS</th><th>Source</th></tr>
+<tr><td>DP-HLS local affine, 256 bp</td><td>published, co-simulation, F1</td><td class="n">250</td><td class="n">≈178</td><td>2.71 M aln/s × 65,536</td></tr>
+<tr><td>DP-HLS global linear (NW), 256 bp</td><td>published, (64, 16, 4)</td><td class="n">250</td><td class="n">≈230</td><td>3.51 M aln/s</td></tr>
+<tr><td>Stock local affine, 2,048 bp</td><td>U50, PE128, 1 block</td><td class="n">88</td><td class="n">6.73</td><td>card, exact; 14.9 W</td></tr>
+<tr><td>Stock global linear, 256 bp</td><td>U50, PE64, 8 × 4 blocks</td><td class="n">161</td><td class="n">60.3</td><td>card; 19.4 W</td></tr>
+<tr class="hot"><td>Stock local affine, 256 bp</td><td>U50, PE64 8×4 (S1), PE128 4×4 (S2)</td><td class="n">—</td><td class="n">pending</td><td>building (S1/S2), card run to follow</td></tr>
+</table></div>
+<p class="cap">The published figures are co-simulation cycle counts × clock × blocks, not board measurements. Stock rows were built from the authors' code with only the U50 port, per-PE pointer banks (TB_SCHEME 0), and none of our changes.</p>
+</div>
+</div>
+<h3>Why the stock kernel is slow on short reads</h3>
+<div class="scroll"><table>
+<tr><th>Property of the stock kernel</th><th>Cost at 256 bp</th><th>What swg_v4 does instead</th></tr>
+<tr><td>Phases run in sequence inside a call; the array is idle during copy-in, reduction, traceback and copy-out</td><td>with PE64: about 1,276 fill clocks out of ≈2,560 per pair, so under 50 % of clocks compute, before launch overhead</td><td>free-running fill; pairs follow each other with no gap; traceback runs in its own walkers, concurrently (97.9 % of clocks compute)</td></tr>
+<tr><td>Strips of PE rows: each strip pays a PE − 1 clock skew, and the row buffer hands scores between strips</td><td>4 strips × 63 = 252 skew clocks per pair at PE64</td><td>PE count = read length: one pass per pair; the skew is hidden because the next pair enters right behind</td></tr>
+<tr><td>One call = N_BLOCKS pairs (4–8)</td><td>XRT launch and HBM latency ≈ 4–6 µs per call; about 118 k calls/s card-wide caps 8-block builds near 0.94 M aln/s ≈ 62 GCUPS</td><td>one call = 3,125 batches × 4 pairs = 12,500 pairs per CU; up to 4 calls queued per CU</td></tr>
+<tr><td>Generic 16-bit scores; per-PE max tracker; 4-bit pointer</td><td>≈372 LUT per PE (stock local-affine CU at 2,048 bp, 47,635 LUT / 128 PEs)</td><td>4-bit differences, column maximum in DSPs, 3-bit pointer: 89 LUT per PE for the whole kernel</td></tr>
+<tr><td>HLS pipeline with a global stall/enable net</td><td>the enable fans out to tens of thousands of flip-flops and limits the clock (161 MHz at 32 blocks; 88 MHz for affine at 2,048 bp)</td><td>no stall network: tasks use non-blocking FIFOs and credits; 300 MHz with 4,096 PEs</td></tr>
+<tr><td>Traceback output always L<sub>q</sub> + L<sub>r</sub> codes, copied after the walk</td><td>512 clocks per pair</td><td>walkers stream codes to Gather as they walk; AxiW writes in bursts in parallel with compute</td></tr>
+<tr><td>Local affine never writes its stop pointer (dead branch), so the traceback runs to row or column 0</td><td>longer walks; host must trim</td><td>walker stops where H reaches 0 (true local traceback)</td></tr>
+</table></div>
+<p class="cap">Sources: course_work/docs/REPORT.md, PROGRESS.md, INTERMEDIATE_REPORT.md, COMPARISION_AND_FIXES_REPORT.md; course_work/results/stock_dphls_baseline/*.json; the stock code itself (course_work/dphls_stock_la). The 118 k calls/s figure was measured with the course's NW kernels on this card.</p>
+</div>
+</section>
+
+<section class="band al" id="journey" data-part="Background">
+<div class="wrap">
+<span class="sec-n">4 · Journey</span>
+<h2>From 374 to 1,202.8 GCUPS: how the architecture was found</h2>
+<div class="plain"><b>In short.</b> The design was not planned in one go. Each step changed one thing, was checked bit-exact against the reference model, built, and measured on the card. Every result is accounted for with the same product, PEs × clock × efficiency, which tells you which of the three a change moved. The order of discoveries was: control structure first, then the cell arithmetic, then memory, then the chip-level wiring.</div>
+<div class="dg scroll wide"><svg viewBox="0 0 900 340" role="img" aria-label="Card GCUPS of each milestone over time">
+<line x1="60" x2="880" y1="300.0" y2="300.0" stroke="var(--rule)"/><text x="52" y="304.0" text-anchor="end" font-size="12" class="s">0</text><line x1="60" x2="880" y1="230.0" y2="230.0" stroke="var(--rule)"/><text x="52" y="234.0" text-anchor="end" font-size="12" class="s">400</text><line x1="60" x2="880" y1="160.0" y2="160.0" stroke="var(--rule)"/><text x="52" y="164.0" text-anchor="end" font-size="12" class="s">800</text><line x1="60" x2="880" y1="90.0" y2="90.0" stroke="var(--rule)"/><text x="52" y="94.0" text-anchor="end" font-size="12" class="s">1,200</text><line x1="60" x2="880" y1="20.0" y2="20.0" stroke="var(--rule)"/><text x="52" y="24.0" text-anchor="end" font-size="12" class="s">1,600</text><line x1="60" x2="880" y1="37.5" y2="37.5" stroke="var(--or)" stroke-dasharray="6 4"/><text x="880" y="31.5" text-anchor="end" font-size="12" fill="var(--or)">goal 1.5 TCUPS</text><text x="118.6" y="318" text-anchor="middle" font-size="12" class="s">11/16</text><text x="235.7" y="318" text-anchor="middle" font-size="12" class="s">11/20</text><text x="352.9" y="318" text-anchor="middle" font-size="12" class="s">11/24</text><text x="470.0" y="318" text-anchor="middle" font-size="12" class="s">11/28</text><text x="587.1" y="318" text-anchor="middle" font-size="12" class="s">12/02</text><text x="704.3" y="318" text-anchor="middle" font-size="12" class="s">12/06</text><text x="821.4" y="318" text-anchor="middle" font-size="12" class="s">12/10</text><polyline fill="none" stroke="var(--or)" stroke-width="1.5" points="118.6,241.6 118.6,234.6 235.7,208.5 557.9,134.7 616.4,131.2 616.4,117.3 645.7,110.5 675.0,106.6 675.0,96.5 704.3,96.2 792.1,89.5"/><circle cx="118.6" cy="241.6" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>dphls_swg_short first build, 168.2 MHz, 8 engines: 333.8 GCUPS</title></circle><circle cx="118.6" cy="234.6" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>dphls_swg_short, 185.9 MHz, 8 engines: 374.0 GCUPS</title></circle><text x="127.6" y="224.6" text-anchor="start" font-size="12">374 DP-HLS fork</text><circle cx="235.7" cy="208.5" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>swg_short3cs_a (C-slow, free-running), 264 MHz, 8 engines: 523.0 GCUPS</title></circle><text x="244.7" y="198.5" text-anchor="start" font-size="12">523 C-slow</text><circle cx="557.9" cy="134.7" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_qr, first on-device result, 237.3 MHz, 16 engines: 944.6 GCUPS</title></circle><text x="566.9" y="152.7" text-anchor="start" font-size="12">944.6 first 16-engine chip</text><circle cx="616.4" cy="131.2" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_qr impx relink, 243.1 MHz: 964.6 GCUPS</title></circle><circle cx="616.4" cy="117.3" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_qc credit FIFO, 262.6 MHz, first &gt; 1 TCUPS: 1,043.8 GCUPS</title></circle><text x="628.4" y="135.3" text-anchor="start" font-size="12">1,043.8 credit FIFO</text><circle cx="645.7" cy="127.7" r="5" fill="var(--bg)" stroke="var(--soft)" stroke-width="1.5"><title>v4_un URAM store, 247.8 MHz (dropped): 984.4 GCUPS</title></circle><circle cx="645.7" cy="124.3" r="5" fill="var(--bg)" stroke="var(--soft)" stroke-width="1.5"><title>v4_qn, 251.6 MHz (dropped): 1,004.0 GCUPS</title></circle><circle cx="645.7" cy="110.5" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_qx, 273.3 MHz: 1,082.8 GCUPS</title></circle><circle cx="645.7" cy="124.1" r="5" fill="var(--bg)" stroke="var(--soft)" stroke-width="1.5"><title>v4_qx hbp capped at 250 MHz (+5 W, dropped): 1,005.1 GCUPS</title></circle><circle cx="675.0" cy="106.6" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_rl capped at 275 MHz: 1,105.4 GCUPS</title></circle><circle cx="675.0" cy="96.5" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_rl at full 293.5 MHz (best until v4_wk): 1,162.9 GCUPS</title></circle><text x="666.0" y="86.5" text-anchor="end" font-size="12">1,162.9 3-bit store</text><circle cx="704.3" cy="96.2" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_rl, per-CU-NB host regression: 1,164.3 GCUPS</title></circle><circle cx="733.6" cy="184.6" r="5" fill="var(--bg)" stroke="var(--soft)" stroke-width="1.5"><title>v4_rl compact HBM map at 300 MHz (dropped): 659.5 GCUPS</title></circle><text x="742.6" y="202.6" text-anchor="start" font-size="12">659.5 shared HBM</text><circle cx="733.6" cy="145.5" r="5" fill="var(--bg)" stroke="var(--soft)" stroke-width="1.5"><title>mixed 20-engine build, 221.2 MHz (dropped): 882.8 GCUPS</title></circle><text x="742.6" y="163.5" text-anchor="start" font-size="12">882.8 20 engines</text><circle cx="792.1" cy="89.5" r="5" fill="var(--or)" stroke="var(--or)" stroke-width="1.5"><title>v4_wk at 300 MHz (current best): 1,202.8 GCUPS</title></circle><text x="783.1" y="79.5" text-anchor="end" font-size="12">1,202.8 wk</text>
+</svg>
+<p class="cap">Card-measured GCUPS of every build that ran on the U50 (from reports/data/history.json). Filled orange dots are the best design at each point; open dots are builds that were measured and dropped. The dashed line is the 1.5 TCUPS goal.</p></div>
+<h3>Method</h3>
+<p>Every change goes through the same gates. (1) C simulation against <code>tools/swg_ref.py</code>, a literal Python model of the hardware's scoring and tie rules, on fixed lists of pairs that include adversarial cases. (2) A mutant check: a deliberately broken build must fail those lists, so the test is known to be able to fail. (3) Out-of-context (OOC) synthesis and implementation of one compute unit, for a quick clock and area reading. (4) A full chip build (6–12 hours). (5) A card run: 200,000 pairs, 11 timed passes, every output compared with the reference. Only the card number counts. Each run is logged in <code>designs/RUNS.md</code> and the design's <code>NOTES.md</code>, with its expected GCUPS written down before the run.</p>
+<div class="scroll"><table>
+<tr><th>Phase</th><th>Dates</th><th>Key steps</th><th>Result</th><th>What it taught</th></tr>
+<tr><td>0 · DP-HLS fork</td><td>16–20 Nov</td><td>short-read engine: query resident, pairs back to back, 2 walkers per engine (<i>swg_short</i>); fill and walker as free-running <code>hls::task</code> (<i>short3_s2</i>); 2-way C-slow cell (<i>short3cs_a</i>)</td><td>374.0 → 523.0 GCUPS, 8 engines, 185.9 → 264 MHz</td><td>The HLS stall network, not the arithmetic, set the clock. C-slow alone gave 311 MHz OOC, free-running alone 319, both together ≥ 459.</td></tr>
+<tr><td>1 · Cell rewrite</td><td>28–29 Nov</td><td>difference cell + column carry (v2); flat and latency-bound attempts (v3_flat 149, 129 MHz); ADiffPES cell (v3_cell 305 MHz); C-slow on the new cell (v3_cs 356 MHz)</td><td>OOC only; 51.1 k LUT per engine</td><td>Change the arithmetic, not the schedule: HLS turned the naive array into a 257-stage staircase.</td></tr>
+<tr><td>2 · Narrowing</td><td>29–30 Nov</td><td>compile-time scoring (−17 % fill), narrow fields, H in the column carry (v4_nh)</td><td>33.1 k LUT per engine, 358 MHz OOC</td><td>HLS LUT estimates are about 3.2× the routed numbers; use them only for ratios.</td></tr>
+<tr><td>3 · DSP carry</td><td>30 Nov</td><td>relative carry (v4_ec); carry in DSP48E2 (v4_dsph); registered query staging (v4_qr)</td><td>26.5 k LUT per engine: 16 engines fit</td><td>Moving adders into idle DSPs is the cheapest LUT cut.</td></tr>
+<tr><td>4 · First 16-engine chip</td><td>30 Nov – 1 Dec</td><td>patched platform for Vitis 2025.1; m_axi buffers in URAM</td><td><b>944.6</b> GCUPS at 237.3 MHz, exact</td><td>Chip clock ≈ 0.64 × OOC; the worst chip path (full_n) does not exist in OOC.</td></tr>
+<tr><td>5 · Chip paths</td><td>1–4 Dec</td><td>credit-based words FIFO (v4_qc); 1-bank walker window, query and pointer-write changes (v4_qx); URAM stores, floorplans, hard-block placement, DREAMPlace tried</td><td><b>1,043.8</b> (262.6 MHz), <b>1,082.8</b> (273.3 MHz)</td><td>BRAM was 99 % full (1,024 of 1,028 kernel RAMB36): the 16-engine ceiling.</td></tr>
+<tr><td>6 · Power wall</td><td>4 Dec</td><td>power sweeps; guard on the 12 V rail</td><td>crashes above ≈ 5.5 A (66 W)</td><td>Power is linear in clock (≈ 0.2 W/MHz); at 16 engines slot power, not timing, was the cap.</td></tr>
+<tr><td>7 · 3-bit pointers</td><td>5 Dec</td><td>gap flags relocated to the neighbour cell (v4_rl): 64 → 48 RAMB36 per engine</td><td><b>1,162.9</b> at 293.5 MHz</td><td>Freeing BRAM let engines place compactly: +7.4 % clock.</td></tr>
+<tr><td>8 · More engines</td><td>5–7 Dec</td><td>18 and 20 engines (rl5, rl20, rm20, un20); a mixed 4×4 + 2×2 build</td><td>882.8 at 221.2 MHz (20 engines)</td><td>Above 16 engines the chip runs out of CLB sites, HBM ports and power at the same time.</td></tr>
+<tr><td>9 · Last paths</td><td>7–10 Dec</td><td>walker packet register (v4_wk); fan-out and pblock variants; real 330 MHz targets (K1–K4); generated CU clock (G1–G4)</td><td><b>1,202.8</b> at 300 MHz</td><td>The worst path class was logic depth, not fan-out. The platform data clock fails above 300 MHz on the card.</td></tr>
+</table></div>
+<p class="cap">Sources: designs/RUNS.md, designs/README_PROGRESS.md, reports/data/history.json, NOTES.md of each design. Appendix <a href="#rejected">A</a> lists every idea that was tried and dropped, with the number that dropped it.</p>
 </div>
 </section>
 
 
 
 
-<section class="band" id="chip">
+<section class="band" id="chip" data-part="Architecture">
 <div class="wrap two">
 <div>
-<span class="sec-n">2 · Chip</span>
+<span class="sec-n">5 · Chip</span>
 <h2>Four compute units, alternating dies, each on its own HBM banks</h2>
 <div class="plain"><b>In short.</b> The chip has two halves (dies). Four identical copies of the accelerator are placed on it, two per half. Each copy gets its own slice of the card's memory, so the copies never wait for each other.</div>
 <p>The U50 (xcu50, speed grade -2) is two silicon dies stacked side by side on an interposer, called SLR0 and SLR1, with the HBM memory beside SLR0. The platform shell (PCIe, DMA, management, about 111k LUTs) is fixed. Our kernel is four compute units (CUs), placed SLR0, SLR1, SLR0, SLR1 so both dies fill evenly. CUs on SLR1 cross one die boundary to reach memory.</p>
-<p>CU <i>k</i> uses three HBM pseudo-channels: <code>HBM[3k]</code> for query and reference bases, <code>HBM[3k+1]</code> for lengths and penalties, and <code>HBM[3k+2]</code> for traceback output. All traffic goes through the platform's HBM switch (<code>hmss_0</code>), which runs at <code>hbm_aclk</code> = 450 MHz. The kernel clock is the platform's <code>aclk_kernel_00</code> (DATA_CLK), 300 MHz. That clock also runs the shell's memory interconnect, and on the card it fails above 300 MHz (section 15).</p>
+<p>CU <i>k</i> uses three HBM pseudo-channels: <code>HBM[3k]</code> for query and reference bases, <code>HBM[3k+1]</code> for lengths and penalties, and <code>HBM[3k+2]</code> for traceback output. All traffic goes through the platform's HBM switch (<code>hmss_0</code>), which runs at <code>hbm_aclk</code> = 450 MHz. The kernel clock is the platform's <code>aclk_kernel_00</code> (DATA_CLK), 300 MHz. That clock also runs the shell's memory interconnect, and on the card it fails above 300 MHz (section <a href="#clk">22</a>).</p>
 <table>
 <tr><th>Resource, whole chip</th><th class="n">Used</th><th class="n">Device</th><th class="n">%</th></tr>
 <tr><td>LUT</td><td class="n">511,004</td><td class="n">870,720</td><td class="n">58.7</td></tr>
@@ -202,9 +321,9 @@ H(i,j) = max( 0 , H(i-1,j-1)+s , I(i,j) , D(i,j) )</div>
 </div>
 </section>
 
-<section class="band al" id="cu">
+<section class="band al" id="cu" data-part="Architecture">
 <div class="wrap">
-<span class="sec-n">3 · Compute unit</span>
+<span class="sec-n">6 · Compute unit</span>
 <h2>A dataflow of free-running tasks joined by small FIFOs</h2>
 <div class="plain"><b>In short.</b> Inside one copy, work flows like an assembly line. Loaders fetch sequences from memory, four engines align them, a gatherer collects the answers and a writer stores them. Stations are joined by small queues (FIFOs), so each station works at its own pace and waits only when its input queue is empty or its output queue is full.</div>
 <div class="two">
@@ -235,11 +354,11 @@ H(i,j) = max( 0 , H(i-1,j-1)+s , I(i,j) , D(i,j) )</div>
 </div>
 </section>
 
-<section class="band" id="engine">
+<section class="band" id="engine" data-part="Architecture">
 <div class="wrap">
-<span class="sec-n">4 · Engine and C-slow</span>
+<span class="sec-n">7 · Engine and C-slow</span>
 <h2>Query held in the array, reference streamed through it, two pairs interleaved</h2>
-<div class="plain"><b>In short.</b> An engine is 256 small calculators in a row (PEs). Each holds one letter of the query. Reference letters march down the row, one PE per step, and as a letter passes PE <i>i</i>, that PE computes the cell of row <i>i</i> for that column: exactly the anti-diagonal wavefront of section 1. Two different pairs are interleaved so no part of a PE is ever idle.</div>
+<div class="plain"><b>In short.</b> An engine is 256 small calculators in a row (PEs). Each holds one letter of the query. Reference letters march down the row, one PE per step, and as a letter passes PE <i>i</i>, that PE computes the cell of row <i>i</i> for that column: exactly the anti-diagonal wavefront of section <a href="#problem">2</a>. Two different pairs are interleaved so no part of a PE is ever idle.</div>
 <div class="two">
 <div>
 <p>An engine is a linear systolic array of 256 PEs. PE <i>i</i> holds base <i>i</i> of the query for the whole pair and owns row <i>i</i> of the score table. The reference flows down the array one base, a <b>column</b>, at a time. A column visits PE 0, then PE 1 and so on, carrying its base, a valid bit, a token bit (first column of a pair) and an end-of-pair bit.</p>
@@ -261,11 +380,11 @@ pairs per engine          = 2 per 512 clocks</div>
 </div>
 </section>
 
-<section class="band al" id="cell">
+<section class="band al" id="cell" data-part="Architecture">
 <div class="wrap">
-<span class="sec-n">5 · PE cell</span>
+<span class="sec-n">8 · PE cell</span>
 <h2>The Gotoh recurrence on 4-bit differences instead of 11-bit scores</h2>
-<div class="plain"><b>In short.</b> The heart of a PE is the three-way maximum of the score equation in section 1. Scores reach up to about 512 and need 11 bits, but the difference between neighbouring cells is always small. The PE works with those differences, so its arithmetic is 2 to 4 bits wide, small and fast.</div>
+<div class="plain"><b>In short.</b> The heart of a PE is the three-way maximum of the score equation in section <a href="#problem">2</a>. Scores reach up to about 512 and need 11 bits, but the difference between neighbouring cells is always small. The PE works with those differences, so its arithmetic is 2 to 4 bits wide, small and fast.</div>
 <div class="two">
 <div>
 <p>Local affine alignment keeps three values per cell: H (best score), I (gap in the query, from the left) and D (gap in the reference, from above), with H ≥ 0. A direct implementation carries 11-bit absolute scores between PEs (256 × 2 &lt; 2,048). This design stores only small differences, so the cell datapath is 2 to 4 bits wide.</p>
@@ -303,15 +422,15 @@ stage 2  (stream 1-ph)
 </div>
 </div>
 <h3>The local clamp, folded into the substitution score</h3>
-<p>Local alignment needs H = max(0, …), which in difference form means z ≥ −H<sub>d</sub>. The design does not add a fourth candidate to the critical compare. It folds the zero into the substitution term one clock ahead: <code>s' = max(s, −Hd)</code>. In offset units this is <code>t = max(−Hd − 2·oe, 0)</code> and <code>sp1 = max(sS, t)</code>. H<sub>d</sub> comes from the DSP column carry (section 6) as the registered <code>ha2[i]</code>, and is 0 on a token column and on row 0. The substitution term itself (match or mismatch of the query base against the column's base) is computed two clocks before the column enters stage 1. It uses the latched query base, or on a token column the newly staged one.</p>
+<p>Local alignment needs H = max(0, …), which in difference form means z ≥ −H<sub>d</sub>. The design does not add a fourth candidate to the critical compare. It folds the zero into the substitution term one clock ahead: <code>s' = max(s, −Hd)</code>. In offset units this is <code>t = max(−Hd − 2·oe, 0)</code> and <code>sp1 = max(sS, t)</code>. H<sub>d</sub> comes from the DSP column carry (section <a href="#carry">9</a>) as the registered <code>ha2[i]</code>, and is 0 on a token column and on row 0. The substitution term itself (match or mismatch of the query base against the column's base) is computed two clocks before the column enters stage 1. It uses the latched query base, or on a token column the newly staged one.</p>
 <p>Boundary values come in as constants: on a token column the left state becomes V = 0 and I = −∞ (open), and PE 0 sees U = 0 and D = −∞ from row −1. A cell on an invalid column (beyond Lr) keeps its old state (<code>v, x, fI</code> hold), so a late reference word only inserts a bubble and never corrupts the result.</p>
 </div>
 </section>
 
-<section class="band" id="carry">
+<section class="band" id="carry" data-part="Architecture">
 <div class="wrap two">
 <div>
-<span class="sec-n">6 · DSP column carry</span>
+<span class="sec-n">9 · DSP column carry</span>
 <h2>Finding the best cell without a per-PE maximum</h2>
 <div class="plain"><b>In short.</b> Traceback must start at the best cell, and finding it needs the real scores, which the PEs no longer hold. A chain of adders running beside the reference letters rebuilds them. It uses the chip's DSP blocks as cheap 48-bit adders split into four lanes.</div>
 <p>The walker has to start at the highest-scoring cell (ties: lowest row, then lowest column, as the reference does). PEs only hold differences, so the absolute score is rebuilt as each column travels: H(m, j) = H(m−1, j) + V(m, j). A second chain beside the column chain carries, per column, <code>hacc</code> = H of the row above mod 2<sup>10</sup>, plus the column's best so far stored relatively as <code>e = cm − hacc</code> (kept inverted as f = ~e) and its row <code>ci</code>.</p>
@@ -333,9 +452,9 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band al" id="store">
+<section class="band al" id="store" data-part="Architecture">
 <div class="wrap">
-<span class="sec-n">7 · Pointers, deskew and store</span>
+<span class="sec-n">10 · Pointers, deskew and store</span>
 <h2>Three bits per cell, realigned into column words, 48 block RAMs per engine</h2>
 <div class="plain"><b>In short.</b> For traceback, each cell's arrow (where its score came from) must be kept: 3 bits per cell, 196,608 bits per pair. The array produces arrows along an anti-diagonal; a delay line straightens them into columns so that 32 rows at a time can be written into block RAM in one go.</div>
 <div class="two even">
@@ -363,9 +482,9 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band" id="walker">
+<section class="band" id="walker" data-part="Architecture">
 <div class="wrap">
-<span class="sec-n">8 · Walker</span>
+<span class="sec-n">11 · Walker</span>
 <h2>A five-state machine that follows the arrows back, one step per clock</h2>
 <div class="plain"><b>In short.</b> When a pair is finished, a walker starts from the best cell and follows the arrows back one step per clock, writing down each move (match, insertion, deletion). That list of moves is the alignment the host receives.</div>
 <div class="two">
@@ -393,10 +512,10 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band al" id="out">
+<section class="band al" id="out" data-part="Architecture">
 <div class="wrap two even">
 <div>
-<span class="sec-n">9 · Gather and output</span>
+<span class="sec-n">12 · Gather and output</span>
 <h2>Fixed-size output beats, written in bursts</h2>
 <div class="plain"><b>In short.</b> The four engines' move lists are packed side by side into 64-byte memory words and written to HBM in long bursts, which is the efficient way to use memory.</div>
 <p><b>Gather</b> handles one batch at a time. It drains the four walkers of that batch's stream in parallel until each has delivered its last record. It keeps up to 32 path words per engine (512 codes = 2L, the reference's overflow cap). It then emits exactly 32 beats of 512 bits. Each beat holds 16 path steps for each of the 4 engines, one byte per code; codes beyond a path's length are 0, the host's terminator. It also emits one 128-bit record with each engine's max cell (16-bit i, 16-bit j). Bit 15 of i carries the drop flag.</p>
@@ -411,15 +530,86 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band" id="rate">
+<section class="band" id="host" data-part="Architecture">
+<div class="wrap">
+<span class="sec-n">13 · Host and kernel calls</span>
+<h2>How the host drives four compute units with one thread</h2>
+<div class="plain"><b>In short.</b> The host packs all pairs into card memory first, then starts kernel calls. Each call hands one compute unit 12,500 pairs that are already in its HBM banks. One host thread keeps up to four calls queued per compute unit and replaces each one the moment it finishes. The headline figure times only the calls. Copying data over PCIe takes about twice as long as the computation and is not overlapped with it.</div>
+<div class="two">
+<div>
+<h3>Buffers</h3>
+<p>The host (<code>host/host_la_evloop_short.cpp</code>) uses XRT's native C++ API. For every CU it allocates eight buffer objects in that CU's own banks (<code>xrt::bo(dev, size, kernel.group_id(arg))</code>): query, reference, query lengths, reference lengths, penalties, end row, end column and traceback stream. Each buffer holds all of that CU's calls side by side, and every call addresses its slice as an <code>xrt::bo</code> sub-buffer. Bases are one byte each (A=0, C=1, G=2, T=3), laid out block-major: the four pairs of a batch sit one after another. The kernel keeps only the low 2 bits of each byte. Lengths are 16-bit; penalties are five 16-bit fixed-point values per pair, of which this fixed-scoring build reads only the first.</p>
+<div class="scroll"><table>
+<tr><th>Per call (kb = 3,125 batches, 12,500 pairs)</th><th class="n">Bytes</th><th>HBM bank</th></tr>
+<tr><td>query + reference, 256 B each per pair</td><td class="n">6.4 M</td><td>HBM[3k]</td></tr>
+<tr><td>lengths and penalties</td><td class="n">175 k</td><td>HBM[3k+1]</td></tr>
+<tr><td>traceback codes, 512 B per pair (one byte per code)</td><td class="n">6.4 M</td><td>HBM[3k+2]</td></tr>
+<tr><td>end cell (row, column), 4 B per pair</td><td class="n">50 k</td><td>HBM[3k+2]</td></tr>
+</table></div>
+<h3>One call</h3>
+<p>The kernel takes the eight buffer addresses and one scalar, <code>n_kb</code>, the number of 4-pair batches. The host reuses a fixed set of <code>xrt::run</code> objects per CU: it sets the arguments to the next call's sub-buffers and calls <code>start()</code>. XRT's embedded scheduler (ERT, on the card) queues the command and starts the CU over its AXI-Lite control port when the previous call has finished. Inside the call, LoaderR sends each engine's free-running fill a command {pair count, scoring} and then streams lengths, references and queries in bursts. The fill and walkers persist across calls; only the loaders, Gather and AxiW start and stop with the call. When AxiW has written the last beat, the CU signals done.</p>
+<h3>Scheduling: one thread, an event loop</h3>
+<p>The 200,000 pairs are split into contiguous ranges, one per CU, each cut into calls of 12,500 pairs: four calls per CU, 16 in all. A single host thread, pinned to CPU 2 (<code>--pin 2</code>), keeps a FIFO of outstanding runs per CU. It polls the oldest with the non-blocking <code>run.state()</code>; a CU completes in order. As soon as a run completes, it starts the next call on that slot, without blocking in <code>wait()</code>. Up to <code>min(inflight, calls per CU)</code> runs are queued per CU. The command line says <code>--inflight 8</code>, but with four calls per CU the real depth is 4. A watchdog aborts if nothing completes for 20 s.</p>
+<p>A multithreaded variant (<code>--mode threads</code>, one blocking thread per CU) exists. In the earlier course designs on the same card it was 1–10 % slower than the event loop, because thread wake-up added latency to every call boundary. With XRT 2.14, queuing too few runs starves multi-CU builds; the course measured this as host and driver dispatch latency, not device time.</p>
+</div>
+<div>
+<div class="dg scroll wide"><svg viewBox="0 0 560 520" role="img" aria-label="Sequence of host, PCIe, ERT and compute unit during a pass">
+<text x="70" y="24" text-anchor="middle" font-size="12" font-weight="600">host thread</text><line x1="70" x2="70" y1="40" y2="480" stroke="var(--rule)"/><text x="160" y="24" text-anchor="middle" font-size="12" font-weight="600">PCIe DMA</text><line x1="160" x2="160" y1="40" y2="480" stroke="var(--rule)"/><text x="240" y="24" text-anchor="middle" font-size="12" font-weight="600">CU 1</text><line x1="240" x2="240" y1="40" y2="480" stroke="var(--rule)"/><text x="310" y="24" text-anchor="middle" font-size="12" font-weight="600">CU 2</text><line x1="310" x2="310" y1="40" y2="480" stroke="var(--rule)"/><text x="380" y="24" text-anchor="middle" font-size="12" font-weight="600">CU 3</text><line x1="380" x2="380" y1="40" y2="480" stroke="var(--rule)"/><text x="450" y="24" text-anchor="middle" font-size="12" font-weight="600">CU 4</text><line x1="450" x2="450" y1="40" y2="480" stroke="var(--rule)"/><rect x="130" y="40.0" width="60" height="142.4" fill="var(--rule)"/><text x="160" y="111.2" text-anchor="middle" font-size="11">sync in</text><text x="160" y="125.2" text-anchor="middle" font-size="10" class="s">105 MB</text><rect x="130" y="339.1" width="60" height="140.9" fill="var(--rule)"/><text x="160" y="409.5" text-anchor="middle" font-size="11">sync out</text><text x="160" y="423.5" text-anchor="middle" font-size="10" class="s">103 MB</text><rect x="214" y="182.4" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="240" y="205.9" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 1</text><rect x="214" y="221.5" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="240" y="245.1" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 2</text><rect x="214" y="260.7" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="240" y="284.3" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 3</text><rect x="214" y="299.9" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="240" y="323.5" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 4</text><rect x="284" y="182.4" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="310" y="205.9" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 1</text><rect x="284" y="221.5" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="310" y="245.1" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 2</text><rect x="284" y="260.7" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="310" y="284.3" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 3</text><rect x="284" y="299.9" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="310" y="323.5" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 4</text><rect x="354" y="182.4" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="380" y="205.9" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 1</text><rect x="354" y="221.5" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="380" y="245.1" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 2</text><rect x="354" y="260.7" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="380" y="284.3" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 3</text><rect x="354" y="299.9" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="380" y="323.5" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 4</text><rect x="424" y="182.4" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="450" y="205.9" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 1</text><rect x="424" y="221.5" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="450" y="245.1" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 2</text><rect x="424" y="260.7" width="52" height="37.7" fill="var(--or)" stroke="var(--or)"/><text x="450" y="284.3" text-anchor="middle" font-size="10" style="fill:var(--bg)">call 3</text><rect x="424" y="299.9" width="52" height="37.7" fill="var(--orf)" stroke="var(--or)"/><text x="450" y="323.5" text-anchor="middle" font-size="10" style="fill:var(--ink)">call 4</text><path d="M70 182.4 H212" stroke="var(--ink)" marker-end="url(#ah)"/><text x="74" y="176.4" font-size="10">start × 16</text><circle cx="70" cy="221.5" r="3" fill="var(--ink)"/><circle cx="70" cy="260.7" r="3" fill="var(--ink)"/><circle cx="70" cy="299.9" r="3" fill="var(--ink)"/><circle cx="70" cy="339.1" r="3" fill="var(--ink)"/><text x="76" y="260.7" font-size="10" class="s">poll</text><text x="76" y="272.7" font-size="10" class="s">state()</text><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)"/></marker></defs><text x="552" y="44.0" text-anchor="end" font-size="10" class="s">0</text><text x="552" y="186.4" text-anchor="end" font-size="10" class="s">9.9 ms</text><text x="552" y="343.1" text-anchor="end" font-size="10" class="s">20.8 ms</text><text x="552" y="484.0" text-anchor="end" font-size="10" class="s">30.6 ms</text><path d="M20 182.4 V339.1" stroke="var(--or)" stroke-width="3"/><text x="16" y="260.7" font-size="11" fill="var(--or)" transform="rotate(-90 16 260.7)" text-anchor="middle">kernel-only 10.9 ms</text><path d="M40 40.0 V480.0" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="36" y="111.2" font-size="11" class="s" transform="rotate(-90 36 111.2)" text-anchor="middle">end-to-end 30.6 ms</text>
+</svg>
+<p class="cap">One timed pass. Kernel-only time is measured from the first <code>start()</code> to the last completion. End-to-end time adds the input copy before and the output copy after, strictly in sequence. Lengths are to scale for the wk run (10.9 ms compute, ≈ 19.7 ms of copies).</p></div>
+<h3>What is timed</h3>
+<p>Before timing, the host copies all inputs to HBM once and runs one untimed pass whose output is checked against the reference. Then it runs 11 <b>kernel-only</b> passes: issue all 16 calls, poll until all complete. Inputs are already in HBM and outputs stay there. Included are XRT start overhead, the first call's launch latency and the last call's drain. Excluded are data transfers, packing and parsing. Then 11 <b>end-to-end</b> passes: copy all inputs to the card, run the pass, copy all outputs back. Medians are reported.</p>
+<div class="scroll"><table>
+<tr><th>wk, 200,000 pairs of 256 × 256</th><th class="n">F3b</th><th class="n">recheck</th></tr>
+<tr><td>kernel-only median</td><td class="n">10.898 ms</td><td class="n">10.894 ms</td></tr>
+<tr><td>end-to-end median</td><td class="n">30.690 ms</td><td class="n">30.609 ms</td></tr>
+<tr class="hot"><td>GCUPS, kernel-only</td><td class="n">1,202.8</td><td class="n">1,203.1</td></tr>
+<tr><td>GCUPS, end-to-end</td><td class="n">427.1</td><td class="n">428.2</td></tr>
+<tr><td>CU finish spread within a pass</td><td class="n">≤ 0.2 ms</td><td class="n">≤ 0.2 ms</td></tr>
+</table></div>
+<p class="cap">results/card/swg_v4_wk_pe256_nb4_nk4_L256/run/tput.json and results/card/recheck_wk_20261210/run/tput.json. Ideal compute per CU: 12,500 pairs per engine × 256 clocks / 300 MHz = 10.667 ms. The measured 10.894 ms leaves ≈ 0.23 ms per pass, about 57 µs per call, for launch, the first pair's fill-in and the last pair's drain.</p>
+<div class="note"><b>Is 1,202.8 a fair number?</b> It is the kernel throughput, which is what DP-HLS and most FPGA and GPU alignment papers report. It counts real kernel calls that read their inputs from and write full tracebacks to card memory. It does not count PCIe transfers, which this host does not overlap with compute. Section <a href="#stream">21</a> explains why, and what overlapping would give.</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="why" data-part="Architecture">
+<div class="wrap">
+<span class="sec-n">14 · Why these numbers</span>
+<h2>256 PEs, 4 engines, 4 compute units, 300 MHz: each number and its limit</h2>
+<div class="plain"><b>In short.</b> Throughput is PEs × clock × efficiency. Every parameter was chosen by checking which of the three it moves and what it costs in the scarce resources: block RAM, CLB sites, HBM switch ports, power and wiring. Most numbers sit exactly where the next step up hits one of those walls.</div>
+<div class="eq">GCUPS = engines × 256 PEs × f<sub>clk</sub> × efficiency
+       = 16 × 256 × 300 MHz × 0.979 = 1,202.8</div>
+<div class="scroll"><table class="why">
+<tr><th>Parameter</th><th>Value</th><th>Why not fewer</th><th>Why not more</th></tr>
+<tr><td><b>PEs per engine</b></td><td class="m">256</td><td>With 128 PEs a 256-base query needs two passes and a row buffer between them; the per-engine overhead (loaders, two walkers, store addressing, Gather) is paid per 128 PEs instead of 256. A PE128 × 2-rows variant (v4_2r) was estimated at only ≈ 3 % LUT saving with a 1.8–2× longer cell path, and stopped.</td><td>256 = the read length: PE <i>i</i> owns row <i>i</i>, one pass per pair. 512 PEs would leave half the array idle on 256-base reads. Two cells per PE (wf2) closed at 322 vs 358 MHz OOC, doubled the fill to 37.1 k LUT and never routed at 10–12 engines.</td></tr>
+<tr><td><b>C-slow factor</b></td><td class="m">2</td><td>Without C-slow the cell must finish in one clock: 308 → 377 MHz OOC when it was added. An estimate without C-slow (24 engines at 220 MHz ≈ 1.31 TCUPS) needed weeks of porting and was not built.</td><td>Each stream needs its own pointer store set and walker; a third stream adds a third set of 48 RAMB36 per engine, and BRAM was the 16-engine wall.</td></tr>
+<tr><td><b>Engines per CU</b></td><td class="m">4</td><td>NB = 2 needs twice the CUs for 16 engines: 8 copies of loaders, Gather, AxiW and m_axi glue. rm NB2 measured 25.0 k LUT per engine against 23.0 k at NB4.</td><td>NB = 8 was built twice: v4_nb8 270 MHz vs 372 OOC, v4_nh NB8 287 vs 358. The per-CU query FIFO enable spans 8 engines. NB must be a power of two because each output beat packs NB codes per row (NB 5 and 6 fail).</td></tr>
+<tr><td><b>Compute units</b></td><td class="m">4</td><td>One CU per HBM channel group keeps memory traffic private: putting all CUs on the same banks lost 36 % (659.5 GCUPS at 300 MHz). Two CUs per die balances SLR0 and SLR1.</td><td>The HBM switch has 32 kernel ports and each CU uses 4 m_axi bundles: 9 CUs fail, 10 need 40. A three-port CU (rm) let 10 fit by count but failed routing in the switch (41,287 overlaps). The fifth NB4 CU would put 12 engines (576 RAMB36) on SLR0, which has about 512 free.</td></tr>
+<tr><td><b>Total engines</b></td><td class="m">16</td><td>Each engine is 256 PEs of throughput; fewer engines just lose throughput.</td><td>At 64 RAMB36 per engine, 16 engines used 1,024 of 1,028 kernel RAMB36 (99 %). After the 3-bit store (48 per engine), CLB sites became the wall: 92 % / 88 % occupied. 20-engine builds lost clock (mixed: 221.2 MHz, 882.8 GCUPS, below the 235 MHz break-even) or failed placement. Power: rl at 16 engines already drew 65.1 W against the then 66 W slot limit.</td></tr>
+<tr><td><b>Pointer bits</b></td><td class="m">3</td><td>Fewer than 3 cannot encode H source × I/D extend for affine traceback. A radix-3 packing needs mismatch &gt; 2 × extend, which fails at 2/−3/−2/−1.</td><td>4 bits (DP-HLS, our earlier designs) cost 64 RAMB36 per engine instead of 48 and 7.4 % of clock.</td></tr>
+<tr><td><b>Pair slots per stream</b></td><td class="m">4</td><td>With 2 slots a walker can fall only one pair behind: +13–26 % fill rounds in simulation (worse than the BRAM it saves).</td><td>More slots cost BRAM; with 4, a walker may fall three pairs behind, and the measured efficiency is already 97.9 %.</td></tr>
+<tr><td><b>Rows per store bank</b></td><td class="m">32</td><td>16-row windows: +0.24–0.43 % rounds, +20 % if walkers are slow.</td><td>A wider window grows the walker's read mux and the deskew delay (2 × (31 − r) clocks).</td></tr>
+<tr><td><b>Batches per call</b></td><td class="m">3,125</td><td>Each call costs about 57 µs of launch, fill-in and drain. At kb 1,250 there are 2.5× as many calls; moving to 3,125 gained about 2 % on the card.</td><td>12,500 pairs per call already brings overhead to ≈ 2 %; bigger calls need more HBM per buffer, and the benchmark has only 4 calls per CU.</td></tr>
+<tr><td><b>Clock</b></td><td class="m">300 MHz</td><td>Every MHz is +4 GCUPS at this efficiency.</td><td>Routed ceiling 300.9 MHz at a 300 target; with a real 330 target the design routes at 329.8 but the platform data clock fails above 300 on the card (section <a href="#clk">22</a>). Power ≈ 0.2 W/MHz leaves room up to ≈ 345 MHz under 75 W.</td></tr>
+<tr><td><b>Scoring</b></td><td class="m">2/−3/−2/−1, fixed</td><td>Run-time scoring cost 17 % of the fill's LUTs.</td><td>Other fixed schemes (e.g. BWA-MEM's) need a rebuild; the 4-bit differences hold for this scheme's range [−3, 5].</td></tr>
+</table></div>
+<p class="cap">Numbers from designs/RUNS.md, README_PROGRESS.md, PLAN_*.md and design NOTES.md (v4_2r, v4_wf2, v3_cs, v4_rl, v4_qr, v4_nw, v4_nb8, v4_nh). "OOC" is a one-CU out-of-context build; chip and card numbers are labelled.</p>
+<h3>Why a linear array with the query resident</h3>
+<p>Cells on one anti-diagonal are independent, so a linear array of PEs computes one per PE per clock and needs only nearest-neighbour wires: PE <i>i</i> talks to PE <i>i</i> + 1. Wire length does not grow with array size. Only the broadcast nets do (query token, stall), and the design removes or registers those. Holding the query and streaming the reference means a 256-long query never needs strips. Pairs can follow each other with no gap: while one pair computes, the next query shifts into a staging chain and is latched by a token at the head of the pair. The alternatives considered were the same array with 2-row PEs, 2 cells per PE (both rejected above), score-only fill with banded re-computation for traceback (certified throughput only 52.6–88.6 %), and bit-parallel, wavefront (WFA) or banded methods, which raise alignments per second for similar sequences but do not give an exact full-table SWG. One PE per pair (inter-task parallelism, as GPUs do) was not studied: each such PE needs its own 24 KB of pointers, which no FPGA has room for at 4,096-way parallelism.</p>
+</div>
+</section>
+
+<section class="band" id="rate" data-part="Evaluation">
 <div class="wrap two">
 <div>
-<span class="sec-n">10 · Throughput</span>
+<span class="sec-n">15 · Throughput</span>
 <h2>The array is busy 97.9 % of the time</h2>
 <div class="plain"><b>In short.</b> Top speed = number of PEs × clock rate. The measured speed is 97.9 % of that top speed, so the only large levers left are more PEs or a faster clock.</div>
 <p>Peak is one cell per PE per clock: 4,096 × 300 MHz = 1,228.8 GCUPS. The card measures 1,202.8 GCUPS on the 200,000-pair benchmark, so 2.1 % of the clocks do no useful work. Possible causes, not yet measured: per-call start-up and drain (the first column needs about 512 clocks to reach PE 255), host-side gaps between kernel calls, and batches where Gather waits for the slowest of four walkers.</p>
 <p><b>Will the walkers keep up?</b> A path has at most about 511 diagonal-or-gap steps, plus state-change codes and one re-request every 32 up-moves. A stream delivers a new pair every 512 clocks, and with 4 slots a walker can fall up to three pairs behind before the fill waits. The credit and slot counters make waiting safe, never lossy.</p>
-<p>So more speed can only come from a faster clock or more PEs. Section 12 covers the clock, section 13 the layout and section 11 the area.</p>
+<p>So more speed can only come from a faster clock or more PEs. Section <a href="#timing">18</a> covers the clock, section <a href="#layout">19</a> the layout and section <a href="#area">17</a> the area.</p>
 </div>
 <div>
 <div class="bars" aria-label="Throughput ladder, scaled to the 1,500 GCUPS goal">
@@ -434,9 +624,42 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band al" id="area">
+<section class="band al" id="compare" data-part="Evaluation">
 <div class="wrap">
-<span class="sec-n">11 · Area</span>
+<span class="sec-n">16 · Comparison</span>
+<h2>Against DP-HLS and our own earlier designs</h2>
+<div class="plain"><b>In short.</b> Measured on this card at 2,048 bp, the stock DP-HLS local-affine kernel is 179× slower; the 256 bp stock build is being measured. Even against DP-HLS's own simulated figure, this design is 6.8× faster. Most of the gap is not clock or PE count but how often the PEs actually compute.</div>
+<div>
+<div class="scroll"><table>
+<tr><th>Design</th><th class="n">Engines × PEs</th><th class="n">MHz</th><th class="n">GCUPS</th><th class="n">Board W</th><th class="n">GCUPS/W</th></tr>
+<tr><td>Stock DP-HLS LA, 2,048 bp (U50)</td><td class="n">1 × 128</td><td class="n">88</td><td class="n">6.73</td><td class="n">14.9</td><td class="n">0.45</td></tr>
+<tr><td>Stock DP-HLS LA, 256 bp (U50, S1)</td><td class="n">32 × 64</td><td class="n">—</td><td class="n">pending</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>DP-HLS LA, 256 bp, published (cosim, F1)</td><td class="n">—</td><td class="n">250</td><td class="n">≈178</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>swg_short (course, first fork)</td><td class="n">8 × 256</td><td class="n">185.9</td><td class="n">374.0</td><td class="n">40.2</td><td class="n">9.3</td></tr>
+<tr><td>short3cs_a (C-slow, free-running)</td><td class="n">8 × 256</td><td class="n">264</td><td class="n">523.0</td><td class="n">56.0</td><td class="n">8.9</td></tr>
+<tr><td>v4_qr (first 16-engine chip)</td><td class="n">16 × 256</td><td class="n">237.3</td><td class="n">944.6</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>v4_rl (3-bit store)</td><td class="n">16 × 256</td><td class="n">293.5</td><td class="n">1,162.9</td><td class="n">65.1</td><td class="n">17.9</td></tr>
+<tr class="hot"><td><b>swg_v4_wk (this work)</b></td><td class="n">16 × 256</td><td class="n">300</td><td class="n">1,202.8</td><td class="n">65.8</td><td class="n">18.3</td></tr>
+<tr><td>swg_v4_wk end to end (with PCIe)</td><td class="n">16 × 256</td><td class="n">300</td><td class="n">428.2</td><td class="n">—</td><td class="n">—</td></tr>
+</table>
+<p class="cap">All rows exact against their reference model on every pair. Power is sustained board power under load (xbutil), so it includes the ≈ 28 W idle of the card. The 374 and 523 rows use run-time scoring; v4 rows use fixed 2/−3/−2/−1.</p></div>
+<div>
+<h3>Where the factor comes from</h3>
+<p>Write each design's throughput as PEs × clock × efficiency, where efficiency is the share of PE-clocks that compute a useful cell:</p>
+<div class="eq">stock LA 2,048 bp :  128 PEs ×  88 MHz × 0.60 =    6.7
+DP-HLS published  :  GCUPS 178 at 250 MHz  → 712 cells/clock
+swg_v4_wk         : 4,096 PEs × 300 MHz × 0.979 = 1,202.8</div>
+<p>Against the published DP-HLS figure the gap is 1.2× from clock and 5.6× from cells per clock (4,010 vs 712). DP-HLS's NW kernel used 64 × 16 × 4 = 4,096 PEs; if its local-affine kernel used the same array (the paper's configuration for it is not in our sources), its PEs computed on about 17 % of clocks. That fits the phase budget of section <a href="#dphls">3</a>: at PE64 the fill is ≈ 1,276 of ≈ 2,560 clocks per call, and launch overhead takes much of the rest.</p>
+<p>On our card the stock kernel is slower still, because of the clock: the generic 16-bit cell and the stall network close at 88 MHz for affine at 2,048 bp and 161 MHz for 32 linear blocks at 256 bp. The S1 and S2 builds measure the 256 bp affine case directly.</p>
+<p>In order of size, the changes that matter: back-to-back pairs with concurrent traceback (efficiency 0.98 instead of ≈ 0.2–0.5); a PE four times smaller, so 4,096 PEs fit with room to route; and no stall network, which together with the small PE lets 4,096 PEs run at 300 MHz.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="area" data-part="Evaluation">
+<div class="wrap">
+<span class="sec-n">17 · Area</span>
 <h2>The fill is 88 % of an engine, and a PE costs 68 LUTs and 121 flip-flops</h2>
 <div class="plain"><b>In short.</b> The 4,096 PEs are almost all of the kernel area, and a PE is dominated by flip-flops, not LUTs.</div>
 <div class="two even">
@@ -472,11 +695,11 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band" id="timing">
+<section class="band al" id="timing" data-part="Evaluation">
 <div class="wrap">
-<span class="sec-n">12 · Timing</span>
+<span class="sec-n">18 · Timing</span>
 <h2>Wires, not logic: 77–96 % of each slow path's delay is routing</h2>
-<div class="plain"><b>In short.</b> The critical paths are long, high-fan-out nets with 0–2 LUT levels, not deep logic. Section 13 shows where on the chip they run.</div>
+<div class="plain"><b>In short.</b> The critical paths are long, high-fan-out nets with 0–2 LUT levels, not deep logic. Section <a href="#layout">19</a> shows where on the chip they run.</div>
 <div class="two">
 <div>
 <p>The kernel clock period is 3.333 ns. After routing, the worst kernel setup slack is <b>+0.010 ns</b> over 1,636,380 endpoints, and hold slack is +0.010 ns. Vitis computes 300.9 MHz as achievable and caps it at the 300 MHz it was asked for. The clock reaches 647,299 loads through a tree with about 2.5 ns of insertion delay at both ends of a path, so skew is small but every path has only the period to work with.</p>
@@ -512,9 +735,9 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band" id="layout">
+<section class="band" id="layout" data-part="Evaluation">
 <div class="wrap">
-<span class="sec-n">13 · Layout</span>
+<span class="sec-n">19 · Layout</span>
 <h2>Where everything landed on the chip, and what is wrong with it</h2>
 <div class="plain"><b>In short.</b> A map of the routed wk chip (1.47 million placed primitives): who sits where, how crowded each area is, and where the slowest paths run. It explains why the clock stops at 300 MHz: CLBs are nearly full, and the critical paths are high-fan-out nets stretched across large engines.</div>
 <h3>How the map was made</h3>
@@ -567,8 +790,8 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 <div class="issue"><span class="sev high">high</span><div>
 <h4>1 · A timing wall, not a single slow path</h4>
 <p><b>What we see.</b> The 200 worst paths have slack between +0.010 and +0.083 ns. They differ by less than the delay of one short wire, and they lie in all four CUs (picture A, red lines).</p>
-<p><b>Why it matters.</b> Fixing any one path, or even a few dozen, does not raise the clock: the next one is only picoseconds behind. The clock rises only when a whole <i>class</i> of paths gets shorter. That is why the improvements in section 16 are written per class (output FIFO write, control fan-out, base select) and not per path.</p>
-<p><b>Fix.</b> Remove whole classes in the source (wk2 already removes the largest) and let tool options that work on every path (aggressive physical optimisation and fan-out replication, <i>impx + fanout</i>) take the rest. Together these routed at 329.8 MHz in K3 (section 15).</p>
+<p><b>Why it matters.</b> Fixing any one path, or even a few dozen, does not raise the clock: the next one is only picoseconds behind. The clock rises only when a whole <i>class</i> of paths gets shorter. That is why the improvements in section <a href="#next">23</a> are written per class (output FIFO write, control fan-out, base select) and not per path.</p>
+<p><b>Fix.</b> Remove whole classes in the source (wk2 already removes the largest) and let tool options that work on every path (aggressive physical optimisation and fan-out replication, <i>impx + fanout</i>) take the rest. Together these routed at 329.8 MHz in K3 (section <a href="#clk">22</a>).</p>
 </div></div>
 
 <div class="issue"><span class="sev high">high</span><div>
@@ -589,7 +812,7 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 <h4>4 · Some fill engines are stretched over many clock regions</h4>
 <p><b>What we see.</b> A fill engine normally covers 9 clock regions (median). <code>cu3/FillTask_2</code> covers 14 and <code>cu1/FillTask_3</code> covers 13, with a bounding box 1.7× the median; <code>cu4/FillTask_0</code> covers 11 and <code>cu4/FillTask_2</code> has a box 1.6× the median (picture B, and the engine table below).</p>
 <p><b>Why it matters.</b> The PE chain itself only connects neighbours, so it tolerates spreading. The broadcast nets of issue 2 do not: their length grows with the engine's size.</p>
-<p><b>Fix.</b> Smaller PEs (section 16, item 5) so an engine fits in fewer regions; or soft placement regions per engine. Earlier hard floorplans lost clock, so this needs an A/B build.</p>
+<p><b>Fix.</b> Smaller PEs (section <a href="#next">23</a>, item 5) so an engine fits in fewer regions; or soft placement regions per engine. Earlier hard floorplans lost clock, so this needs an A/B build.</p>
 </div></div>
 
 <div class="issue"><span class="sev med">med</span><div>
@@ -636,10 +859,10 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band al" id="power">
+<section class="band al" id="power" data-part="Evaluation">
 <div class="wrap two even">
 <div>
-<span class="sec-n">14 · Power</span>
+<span class="sec-n">20 · Power</span>
 <h2>65.8 W at 300 MHz, with 9 W left below the card's rating</h2>
 <div class="plain"><b>In short.</b> The card is rated for 75 W; the design draws 65.8 W while aligning.</div>
 <p>Measured on the card (run P2): 28.2 W idle with the bitstream loaded, 65.8 W mean and 66.0 W peak with kernels back to back for 10 s, 5.23 A on the 12 V rail. The work itself costs 37.6 W, about 31 pJ per cell. The run guard allows 75 W and 6.25 A, the card's rating. At that energy per cell, 1.5 TCUPS would need about 74.7 W.</p>
@@ -664,9 +887,38 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band al" id="clk">
+<section class="band" id="stream" data-part="Discussion">
 <div class="wrap">
-<span class="sec-n">15 · Above 300 MHz</span>
+<span class="sec-n">21 · Host streaming</span>
+<h2>Why batched kernel calls, and not continuous streaming from the host</h2>
+<div class="plain"><b>In short.</b> The accelerator was built and measured the way FPGA and GPU aligners are normally compared: data already in card memory, many pairs per call. Streaming data continuously from the host would not make the kernel faster. It would make the whole system faster, up to the kernel rate, if the transfers were overlapped with compute and the data packed tighter. That is real work that has not been done for this design; the numbers below show what it would take.</div>
+<div class="two">
+<div>
+<h3>What the measurement covers, and why it was chosen</h3>
+<ul>
+<li><b>The goal metric.</b> The project target (1.5 TCUPS), DP-HLS's published numbers and most alignment accelerator papers are kernel throughput. Measuring kernel-only made every one of the 100+ experiments comparable to the last and to the literature.</li>
+<li><b>The kernel is already decoupled from the host.</b> Up to four calls are queued per CU, so ERT starts the next call without a host round trip. The fill and walkers persist across calls, so a call boundary costs about 57 µs per 12,500 pairs (≈ 2 %). Continuous streaming could at most recover that 2 %.</li>
+<li><b>End-to-end is limited by PCIe, not the design.</b> Each pair moves 526 B in (one byte per base, plus lengths and penalties) and 516 B out (one byte per path code, plus the end cell): 208 MB per 200,000-pair pass. Copying it takes ≈ 19.7 ms at ≈ 10.5 GB/s, close to the 10.8 GB/s (to card) and 12.0 GB/s (from card) measured on this card. Kernel rate × bytes per pair is 18.35 M/s × 1,042 B = 19.1 GB/s, more than one PCIe Gen3 x16 direction can carry.</li>
+<li><b>The platform.</b> The card runs the XDMA shell, where the host reaches the kernel only through buffers in card memory and kernel calls. Direct host-to-kernel AXI streams in Vitis require a QDMA-based platform. We did not test whether one is available for this card with our tools.</li>
+<li><b>Card stability.</b> Several builds crashed at the first input copy under full load (AXI firewall on the host-to-card path), and the 330 MHz builds crash in exactly that path (section <a href="#clk">22</a>). Adding concurrent DMA to a card already at the power and clock edge was deliberately left for later.</li>
+</ul>
+</div>
+<div>
+<h3>What overlapping would give</h3>
+<p>The course's NW host on this card already has a "pipe" mode: per-call copy-in and copy-out threads overlapped with kernel calls. With one byte per base it raised end-to-end from 8.29 to 11.02–13.87 M aln/s. With 2-bit packed input it went from 17.23 to 23.28–27.75 M aln/s, against a kernel rate of 36.5 M. The same steps for this design:</p>
+<div class="eq">input,  2-bit packed     : 64 + 64 + 4 B   ≈ 132 B/pair → 2.4 GB/s
+output, 3-bit path codes : 512 × 3 / 8 + 4 ≈ 196 B/pair → 3.6 GB/s
+at 18.35 M pairs/s        : 6.0 GB/s total (link: 10.8 / 12.0)</div>
+<p>With packed input, packed output and copy-compute overlap (double-buffered sub-buffers per CU, copies on separate threads), end-to-end could approach the kernel rate. It is then bounded by how fast the host can pack inputs and unpack tracebacks (18 M pairs/s means ≈ 55 ns per pair on the host). The penalties buffer can be dropped for the fixed-scoring build, and the 2-bit packing is already what the kernel does internally (<code>Pack64</code>). Expected: from 428 to roughly 1,000–1,200 GCUPS end to end, to be confirmed by measurement.</p>
+<p>A free-running kernel that polls a ring buffer in card memory (no per-call start) would remove the remaining ≈ 2 %. That is not worth its risk until the copies are overlapped.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="clk" data-part="Discussion">
+<div class="wrap">
+<span class="sec-n">22 · Above 300 MHz</span>
 <h2>The design routes at 330 MHz, but the card's data clock stops at 300</h2>
 <div class="plain"><b>In short.</b> Asked properly, the tools placed and routed the design for 330 MHz, 10 % faster. On the card those builds compute correct results, but after a fraction of a second the card's memory path fails. Tests show the failure comes from the clock that the platform shares with its own memory logic, not from our design. Giving our engines a separate clock is the fix now being built.</div>
 <div class="two">
@@ -709,13 +961,13 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band" id="next">
+<section class="band" id="next" data-part="Discussion">
 <div class="wrap">
-<span class="sec-n">16 · Improvements</span>
+<span class="sec-n">23 · Improvements</span>
 <h2>Where the next clock and the next PEs come from</h2>
 <div class="plain"><b>In short.</b> Speed = PEs × clock × efficiency. Efficiency is already 97.9 %, so each item below either raises the clock or makes room for more PEs. Every estimate is written as that product and is only a result once a card run confirms it.</div>
-<p>Ranked by expected gain for the effort. Each fix targets a measured path class, a layout issue from section 13, or a resource.</p>
-<div class="imp"><div class="r">1</div><div><h3>A separate clock for the kernels</h3><p>Section 15: the design routes at 329.8–330 MHz (K3, K4) and computes correct results at that speed, but the platform's data clock fails above 300 MHz on the card. G1–G4 give the compute units a clock generated from the fixed reference, leaving the shell at 300 MHz. Expected if timing is met: 4,096 × 330 × 0.979 = 1,323.3 GCUPS (+10 %), or 1,263.2 at 315 MHz.</p><span class="tag">running</span><span class="tag">+5 to +10 %</span></div></div>
+<p>Ranked by expected gain for the effort. Each fix targets a measured path class, a layout issue from section <a href="#layout">19</a>, or a resource.</p>
+<div class="imp"><div class="r">1</div><div><h3>A separate clock for the kernels</h3><p>Section <a href="#clk">22</a>: the design routes at 329.8–330 MHz (K3, K4) and computes correct results at that speed, but the platform's data clock fails above 300 MHz on the card. G1–G4 give the compute units a clock generated from the fixed reference, leaving the shell at 300 MHz. Expected if timing is met: 4,096 × 330 × 0.979 = 1,323.3 GCUPS (+10 %), or 1,263.2 at 315 MHz.</p><span class="tag">running</span><span class="tag">+5 to +10 %</span></div></div>
 <div class="imp"><div class="r">2</div><div><h3>Register the walker's output record (wk2)</h3><p>Compute the record in one clock and write it to <code>outs</code> the next, so the 6-level emit / room logic no longer drives a write enable with fan-out 120. This targets the largest path class (48 of 200; 59 of the worst paths end at <code>cu3/outs_0_0</code>, layout issue 3). wk2 matches the reference in simulation and co-simulation. Built alone, the compute unit closes at 388 MHz against wk's 358. On the chip it routed at 300 (300 target), 309.3 (K2) and 330.0 MHz (K4, with impx + fanout). Its card efficiency is still unmeasured, because the K builds crash.</p><span class="tag">built</span><span class="tag">waits on item 1</span></div></div>
 <div class="imp"><div class="r">3</div><div><h3>Take control out of the fill's datapath</h3><p>Three fan-out sources: the token's next-query select across 256 PEs (fan-out 773), the reset to datapath registers that do not need one, and the task's pipeline-state replicas (layout issue 2). Fixes: let each PE latch its next query on the token as it passes, or keep one registered token copy per 32-PE group; leave datapath registers without reset; drive always-enabled registers without a clock enable. This also cuts control sets (issue 7).</p><span class="tag">36 paths</span><span class="tag">needs csim + cosim</span></div></div>
 <div class="imp"><div class="r">4</div><div><h3>Shift the reference word instead of indexing it; split the walker's window enables</h3><p>Shift the stream's 128-bit reference word right by 2 bits every column, so the current base is always bits 1:0, as the query staging already does. That removes the 64:1 mux and its 7 levels. In the walker, give each 32-bit slice of the window its own registered move flags, so the state decode no longer fans out to 288 bits (fan-out 437).</p><span class="tag">4 + 21 paths</span></div></div>
@@ -725,9 +977,68 @@ bottom:   cm = ~f + hacc ; best over columns, strict >,
 </div>
 </section>
 
-<section class="band" id="glossary">
+<section class="band al" id="concl" data-part="Discussion">
 <div class="wrap">
-<span class="sec-n">17 · Glossary</span>
+<span class="sec-n">24 · Conclusion</span>
+<h2>What made the difference</h2>
+<p>A generic HLS framework gets the systolic idea right but spends most of its clocks outside the array, and pays for generality in PE size and clock. For short reads on one Alveo U50, three things took SWG with full traceback from 6.7 GCUPS (stock, measured) and about 178 GCUPS (published, simulated) to 1,202.8 GCUPS on the card. First, keep the array busy: query-resident engines with pairs back to back, two interleaved streams and traceback in separate walkers. Second, make the PE small: differences instead of scores, maxima in DSPs, 3-bit pointers. Third, remove global control from the datapath: free-running tasks, credits instead of stall nets.</p>
+<p>The design now sits against the chip's physical limits at once: CLB sites (92 %), HBM switch ports, the platform's 300 MHz data clock, and about 9 W of power headroom. The next gains are a separate kernel clock (+10 % if the 330 MHz routing holds on a generated clock), smaller PEs to fit more engines, and overlapped, packed host transfers to bring end-to-end throughput up to the kernel rate.</p>
+</div>
+</section>
+
+<section class="band" id="rejected" data-part="Appendix" data-app="A">
+<div class="wrap">
+<span class="sec-n">Appendix A · Rejected ideas</span>
+<h2>Tried and dropped, with the number that dropped it</h2>
+<div class="scroll"><table>
+<tr><th>Idea</th><th>Result</th><th>Source</th></tr>
+<tr><td>Flat array, latency-bound schedule (v3_flat)</td><td>129–149 MHz OOC</td><td>v3_cs NOTES</td></tr>
+<tr><td>DSP in the middle of the cell path (v3_dsp)</td><td>−9 % clock</td><td>README_PROGRESS</td></tr>
+<tr><td>4-bit DSP lanes (v4_ds2)</td><td>+15 % LUT</td><td>README_PROGRESS</td></tr>
+<tr><td>8 engines per CU (v4_nb8, v4_nh NB8)</td><td>270 / 287 MHz vs 372 / 358 OOC</td><td>README_PROGRESS</td></tr>
+<tr><td>SRL FIFOs (v4_fifo)</td><td>no LUT saving, 352 vs 391 MHz</td><td>README_PROGRESS</td></tr>
+<tr><td>2-row PEs (v4_2r)</td><td>≈ 3 % LUT estimate, longer path</td><td>v4_2r NOTES</td></tr>
+<tr><td>2 pair slots per stream</td><td>+13–26 % fill rounds</td><td>v4_qr NOTES</td></tr>
+<tr><td>URAM pointer store (ur, un, uh)</td><td>−6–9 % OOC clock; un 984.4 GCUPS; ur unroutable</td><td>v4_ur / v4_un NOTES</td></tr>
+<tr><td>HLS clock target 350 / 400 MHz</td><td>366 / 368 MHz, no gain</td><td>RUNS thread C</td></tr>
+<tr><td>Hard-block placement (hbp)</td><td>−7.8 % OOC; +5 W at same clock; firewall crashes</td><td>RUNS thread H, CARD_FAILURE</td></tr>
+<tr><td>DREAMPlaceFPGA placement</td><td>WNS −0.118 vs −0.073 ns; no timing model for xcu50</td><td>RUNS thread I</td></tr>
+<tr><td>Vivado placer directive relinks</td><td>265.3 vs 271.1 MHz; on wk 298.7–300.8 vs 300.9</td><td>RUNS L, F5</td></tr>
+<tr><td>impx / hbp relinks at 292–300 MHz</td><td>AXI firewall crashes on the card</td><td>RUNS P1b</td></tr>
+<tr><td>Score-only fill + banded traceback</td><td>certified throughput 52.6 % (W 32) / 88.6 % (W 48)</td><td>RUNS M4</td></tr>
+<tr><td>hbm_aclk 450 → 300 / 200 MHz for power</td><td>−2.5 % GCUPS for ≲ 1 W</td><td>RUNS M2</td></tr>
+<tr><td>Compact HBM map (all CUs on HBM[0..2])</td><td>−36 %, 659.5 GCUPS</td><td>RUNS M8</td></tr>
+<tr><td>Mixed 20-engine build</td><td>221.2 MHz, 882.8 GCUPS</td><td>RUNS M10</td></tr>
+<tr><td>2 cells per PE (wf2)</td><td>322 vs 358 MHz OOC; chips did not route</td><td>v4_wf2 NOTES</td></tr>
+<tr><td>3-port CUs for 10 CUs (rm20)</td><td>41,287 routing overlaps in the HBM switch</td><td>RUNS L7</td></tr>
+<tr><td>Fan-out replication instead of the packet register</td><td>290.6 MHz</td><td>RUNS F2</td></tr>
+<tr><td>Per-CU pblocks</td><td>290.2 (rl), 296.2 (wk) MHz</td><td>RUNS F1c, F4a</td></tr>
+<tr><td>Kernel data clock above 300 MHz</td><td>routes at 329.8; crashes on the card even at 305</td><td>RUNS K1–K4</td></tr>
+<tr><td>Gated store read (v4_qg)</td><td>+2.8 k LUT per engine</td><td>RUNS L1</td></tr>
+</table></div>
+</div>
+</section>
+
+<section class="band al" id="refs" data-part="Appendix" data-app="B">
+<div class="wrap">
+<span class="sec-n">Appendix B · Sources</span>
+<h2>References and where every number comes from</h2>
+<ol class="refs">
+<li>T. F. Smith and M. S. Waterman, "Identification of common molecular subsequences," <i>J. Mol. Biol.</i> 147, 1981.</li>
+<li>O. Gotoh, "An improved algorithm for matching biological sequences," <i>J. Mol. Biol.</i> 162, 1982.</li>
+<li>Cao et al., "DP-HLS: a high-level synthesis framework for accelerating dynamic programming algorithms in bioinformatics," HPCA 2026; arXiv:2411.03398. Code at commit e9af2a4. Only the abstract and the code were available to us; figures quoted from it come from course_work/docs/COMPARISION_AND_FIXES_REPORT.md.</li>
+<li>Card measurements: results/card/&lt;build&gt;/run/tput.json (throughput, exactness), power_guard.csv and P2 (power).</li>
+<li>Run log and expectations: designs/RUNS.md; per-design notes: designs/&lt;design&gt;/NOTES.md; history: reports/data/history.json.</li>
+<li>Stock DP-HLS baselines: course_work/results/stock_dphls_baseline/*.json; course_work/docs/REPORT.md, PROGRESS.md, INTERMEDIATE_REPORT.md; S1/S2 builds: builds/la_stock_*.</li>
+<li>Layout: out/layout/wk (tcl/layout_analysis.tcl, job 147170). Timing and utilisation: builds/swg_v4_wk_pe256_nb4_nk4_L256/.</li>
+<li>Host: host/host_la_evloop_short.cpp; run/run_perf.sh; course NW pipe host: course_work/host/host_gl_io_evloop.cpp, course_work/RESULTS.md.</li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="glossary" data-part="Appendix" data-app="C">
+<div class="wrap">
+<span class="sec-n">Appendix C · Glossary</span>
 <h2>Terms used in this report</h2>
 <dl class="glos">
 <dt>Affine gap</dt><dd>Gap scoring with a cost to open a gap and a smaller cost per extra letter (here −2 and −1).</dd>

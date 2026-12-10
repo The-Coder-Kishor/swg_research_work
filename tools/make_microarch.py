@@ -110,6 +110,8 @@ src = open(os.path.join(R, "reports/swg_v4_wk_microarch.src.html")).read()
 for v, uri in IMG.items():
     src = src.replace(f"__IMG_{v.upper()}__", uri)
 out = os.path.join(R, "reports/swg_v4_wk_microarch.html")
+import paper_figs
+src = paper_figs.figs(R, paper_figs.number(src))
 s = src.replace("__LAYOUT__", json.dumps(L, separators=(",", ":")).replace("</", "<\\/"))
 open(out, "w").write(s)
 print(out, f"{len(s) / 1e6:.2f} MB", len(L["owner"]), "bins", len(walk), "walkers")
