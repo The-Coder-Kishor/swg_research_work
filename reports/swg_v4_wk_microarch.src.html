@@ -234,7 +234,7 @@ __TIMELINE__
 <tr><td>DP-HLS global linear (NW), 256 bp</td><td>published, (64, 16, 4)</td><td class="n">250</td><td class="n">≈230</td><td>3.51 M aln/s</td></tr>
 <tr><td>Stock local affine, 2,048 bp</td><td>U50, PE128, 1 block</td><td class="n">88</td><td class="n">6.73</td><td>card, exact; 14.9 W</td></tr>
 <tr><td>Stock global linear, 256 bp</td><td>U50, PE64, 8 × 4 blocks</td><td class="n">161</td><td class="n">60.3</td><td>card; 19.4 W</td></tr>
-<tr class="hot"><td>Stock local affine, 256 bp</td><td>U50, PE64 8×4 (S1), PE128 4×4 (S2)</td><td class="n">—</td><td class="n">__S1__</td><td>__S1SRC__</td></tr>
+<tr class="hot"><td>Stock local affine, 256 bp</td><td>U50, PE64, 4 × 6 blocks (S1; S2 PE128 failed placement)</td><td class="n">__S1MHZ__</td><td class="n">__S1__</td><td>__S1SRC__; 21.1 W, exact</td></tr>
 </table></div>
 <p class="cap">The published figures are co-simulation cycle counts × clock × blocks, not board measurements. Stock rows were built from the authors' code with only the U50 port, per-PE pointer banks (TB_SCHEME 0), and none of our changes.</p>
 </div>
@@ -628,12 +628,12 @@ __HOSTSEQ__
 <div class="wrap">
 <span class="sec-n">§ · Comparison</span>
 <h2>Against DP-HLS and our own earlier designs</h2>
-<div class="plain"><b>In short.</b> Measured on this card at 2,048 bp, the stock DP-HLS local-affine kernel is 179× slower; the 256 bp stock build is being measured. Even against DP-HLS's own simulated figure, this design is 6.8× faster. Most of the gap is not clock or PE count but how often the PEs actually compute.</div>
+<div class="plain"><b>In short.</b> Measured on this card at 2,048 bp, the stock DP-HLS local-affine kernel is 179× slower; at 256 bp the stock build (29.2 GCUPS at 132 MHz, launch-bound) is 41× slower. Even against DP-HLS's own simulated figure, this design is 6.8× faster. Most of the gap is not clock or PE count but how often the PEs actually compute.</div>
 <div>
 <div class="scroll"><table>
 <tr><th>Design</th><th class="n">Engines × PEs</th><th class="n">MHz</th><th class="n">GCUPS</th><th class="n">Board W</th><th class="n">GCUPS/W</th></tr>
 <tr><td>Stock DP-HLS LA, 2,048 bp (U50)</td><td class="n">1 × 128</td><td class="n">88</td><td class="n">6.73</td><td class="n">14.9</td><td class="n">0.45</td></tr>
-<tr><td>Stock DP-HLS LA, 256 bp (U50, S1)</td><td class="n">32 × 64</td><td class="n">__S1MHZ__</td><td class="n">__S1__</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>Stock DP-HLS LA, 256 bp (U50, S1)</td><td class="n">24 × 64</td><td class="n">__S1MHZ__</td><td class="n">__S1__</td><td class="n">21.1</td><td class="n">1.39</td></tr>
 <tr><td>DP-HLS LA, 256 bp, published (cosim, F1)</td><td class="n">—</td><td class="n">250</td><td class="n">≈178</td><td class="n">—</td><td class="n">—</td></tr>
 <tr><td>swg_short (course, first fork)</td><td class="n">8 × 256</td><td class="n">185.9</td><td class="n">374.0</td><td class="n">40.2</td><td class="n">9.3</td></tr>
 <tr><td>short3cs_a (C-slow, free-running)</td><td class="n">8 × 256</td><td class="n">264</td><td class="n">523.0</td><td class="n">56.0</td><td class="n">8.9</td></tr>

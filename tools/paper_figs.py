@@ -48,7 +48,8 @@ def number(s):
 
 def stock_result(R):
     """Card result of the stock DP-HLS 256 bp builds (S1 preferred), or None."""
-    for b in ("la_stock_pe64_nb8_nk4_L256", "la_stock_pe128_nb4_nk4_L256"):
+    # 147312 (S1) built PE64 NB4 NK6 (not NB8 NK4); S2 (PE128) failed placement
+    for b in ("la_stock_pe64_nb4_nk6_L256", "la_stock_pe64_nb8_nk4_L256", "la_stock_pe128_nb4_nk4_L256"):
         for f in sorted(glob.glob(os.path.join(R, f"results/card/{b}*/**/tput*.json"), recursive=True)):
             try: j = json.load(open(f))
             except Exception: continue

@@ -1,0 +1,30 @@
+
+------------------------------------------------
+[0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+------------------------------------------------
+Electrical
+  Max Power              : 75 Watts
+  Power                  : 19.387567 Watts
+  Power Warning          : false
+
+  Power Rails            : Voltage   Current
+  12 Volts PCI Express   : 12.239 V,  1.448 A
+  3.3 Volts PCI Express  :  3.285 V,  0.507 A
+  Internal FPGA Vcc      :  0.853 V,  7.100 A
+  Internal FPGA Vcc IO   :  0.851 V,  3.200 A
+  5.5 Volts System       :  4.979 V
+  1.8 Volts Top          :  1.810 V
+  0.9 Volts Vcc          :  0.905 V
+  Mgt Vtt                :  1.207 V
+  3.3 Volts Vcc          :  3.368 V
+  1.2 Volts HBM          :  1.208 V
+  Vpp 2.5 Volts          :  2.521 V
+
+Thermals
+  Temperature            : Celcius
+  PCB Top Front          :     31 C
+  PCB Top Rear           :     36 C
+  FPGA                   :     45 C
+  Int Vcc                :     43 C
+  FPGA HBM               :     40 C
+

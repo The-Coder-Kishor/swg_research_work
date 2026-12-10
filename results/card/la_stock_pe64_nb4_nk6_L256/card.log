@@ -1,0 +1,31 @@
+[stock] 2026-12-10T20:46:43+05:30 la_stock_pe64_nb4_nk6_L256 PE=64 NB=4 NK=6 L=256 pen=2 -3 -2 -1 sets=mix:10000:2 edge:0:4 affedge:1000:4 adv:2000:7 full:200000:3
+[stock] 2026-12-10T20:47:03+05:30 la_stock_pe64_nb4_nk6_L256 PE=64 NB=4 NK=6 L=256 pen=2 -3 -2 -1 sets=mix:10000:2 edge:0:4 affedge:1000:4 adv:2000:7 full:200000:3
+[stock] set mix n10000 s2: 10000 pairs; pairs=10000 cells=413074817 clamped_cells=59580904 (14.4%) zero_cells_LEFT_UP=16253503 null_steps=257573 overflow=0 multi_chunk_pairs=8575 mean_stream_len=199.1 score_range=[0,512]
+[stock] set edge n0 s4: 23 pairs; pairs=23 cells=787982 clamped_cells=231808 (29.4%) zero_cells_LEFT_UP=257 null_steps=0 overflow=0 multi_chunk_pairs=16 mean_stream_len=85.0 score_range=[0,512]
+[stock] set affedge n1000 s4: 1000 pairs; pairs=1000 cells=43684932 clamped_cells=5953654 (13.6%) zero_cells_LEFT_UP=938903 null_steps=837 overflow=0 multi_chunk_pairs=858 mean_stream_len=165.2 score_range=[0,512]
+[stock] set adv n2000 s7: 2000 pairs; pairs=2000 cells=35596993 clamped_cells=6238606 (17.5%) zero_cells_LEFT_UP=1488986 null_steps=11067 overflow=0 multi_chunk_pairs=1495 mean_stream_len=96.1 score_range=[2,500]
+[stock] set full n200000 s3: 200000 pairs; pairs=200000 cells=13107200000 clamped_cells=2273153697 (17.3%) zero_cells_LEFT_UP=788106513 null_steps=6350821 overflow=0 multi_chunk_pairs=200000 mean_stream_len=223.6 score_range=[15,74]
+[stock] node08 XRT /home/XRT/opt/xilinx/xrt host /home/adithya.kishor/swg_research_work/results/card/la_stock_pe64_nb4_nk6_L256/run/host_la_evloop_nb4_L256; waiting for the card lock 15:18:00
+[stock] card lock taken 15:18:06 load 3.51 4.95 4.01
+[stock] corr mix_n10000_s2: {'aligns_per_s_kernel': 428250.5, 'gcups_kernel': 17.6899, 'aligns_per_s_e2e': 405377.7, 'sustain_aligns_per_s': None, 'kernel_median_s': 0.023351}
+[stock] corr edge_n0_s4: {'aligns_per_s_kernel': 114840.9, 'gcups_kernel': 3.9345, 'aligns_per_s_e2e': 24758.8, 'sustain_aligns_per_s': None, 'kernel_median_s': 0.0002}
+[stock] corr affedge_n1000_s4: {'aligns_per_s_kernel': 383569.7, 'gcups_kernel': 16.7562, 'aligns_per_s_e2e': 305138.7, 'sustain_aligns_per_s': None, 'kernel_median_s': 0.002607}
+[stock] corr adv_n2000_s7: {'aligns_per_s_kernel': 387069.6, 'gcups_kernel': 6.8893, 'aligns_per_s_e2e': 348976.0, 'sustain_aligns_per_s': None, 'kernel_median_s': 0.005167}
+[stock] tput full_n200000_s3: {'aligns_per_s_kernel': 446058.9, 'gcups_kernel': 29.2329, 'aligns_per_s_e2e': 425046.5, 'sustain_aligns_per_s': None, 'kernel_median_s': 0.448371}
+[stock] pwr full_n200000_s3: {'aligns_per_s_kernel': 444577.0, 'gcups_kernel': 29.1358, 'aligns_per_s_e2e': 425442.2, 'sustain_aligns_per_s': 445946.0, 'kernel_median_s': 0.449866}
+[stock] pwr full_n200000_s3 output byte-identical to tput
+[stock] parked on vadd xclbin
+[stock] guard peak: 21.2 W, 12V 1.58 A, FPGA 45 C
+[stock] REMOTE_DONE 15:19:21
+[stock] compare mix_n10000_s2: pairs=10000 other_lines=10000 mismatches=0 (score ignored)
+[stock] compare edge_n0_s4: pairs=23 other_lines=23 mismatches=0 (score ignored)
+[stock] compare affedge_n1000_s4: pairs=1000 other_lines=1000 mismatches=0 (score ignored)
+[stock] compare adv_n2000_s7: pairs=2000 other_lines=2000 mismatches=0 (score ignored)
+[stock] compare full_n200000_s3: pairs=200000 other_lines=200000 mismatches=0 (score ignored)
+[stock] corr_mix_n10000_s2: {"aligns_per_s_kernel": 428250.5, "gcups_kernel": 17.6899, "aligns_per_s_e2e": 405377.7, "sustain_aligns_per_s": null, "power_w_median": 19.276602, "power_w_max": 19.276602, "mismatches": 0, "pairs_checked": 10000, "mhz": 132.0}
+[stock] corr_edge_n0_s4: {"aligns_per_s_kernel": 114840.9, "gcups_kernel": 3.9345, "aligns_per_s_e2e": 24758.8, "sustain_aligns_per_s": null, "power_w_median": 19.276602, "power_w_max": 19.276602, "mismatches": 0, "pairs_checked": 23, "mhz": 132.0}
+[stock] corr_affedge_n1000_s4: {"aligns_per_s_kernel": 383569.7, "gcups_kernel": 16.7562, "aligns_per_s_e2e": 305138.7, "sustain_aligns_per_s": null, "power_w_median": null, "power_w_max": null, "mismatches": 0, "pairs_checked": 1000, "mhz": 132.0}
+[stock] corr_adv_n2000_s7: {"aligns_per_s_kernel": 387069.6, "gcups_kernel": 6.8893, "aligns_per_s_e2e": 348976.0, "sustain_aligns_per_s": null, "power_w_median": 19.372434, "power_w_max": 19.372434, "mismatches": 0, "pairs_checked": 2000, "mhz": 132.0}
+[stock] tput_full_n200000_s3: {"aligns_per_s_kernel": 446058.9, "gcups_kernel": 29.2329, "aligns_per_s_e2e": 425046.5, "sustain_aligns_per_s": null, "power_w_median": 21.02219, "power_w_max": 21.062436, "mismatches": 0, "pairs_checked": 200000, "mhz": 132.0}
+[stock] pwr_full_n200000_s3: {"aligns_per_s_kernel": 444577.0, "gcups_kernel": 29.1358, "aligns_per_s_e2e": 425442.2, "sustain_aligns_per_s": 445946.0, "power_w_median": 21.053728, "power_w_max": 21.069242, "mismatches": 0, "pairs_checked": 200000, "mhz": 132.0}
+[stock] DONE 2026-12-10T20:49:23+05:30

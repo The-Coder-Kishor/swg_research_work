@@ -1,0 +1,47 @@
+{
+ "host": "host_la_evloop",
+ "io": "stock_io",
+ "mode": "evloop",
+ "pin": "2",
+ "kernel": "local_affine",
+ "penalties": [
+  2,
+  -3,
+  -2,
+  -1
+ ],
+ "pairs": 1000,
+ "batches": 250,
+ "nk": 6,
+ "nb": 4,
+ "inflight": 64,
+ "reps": 1,
+ "kernel_s": [
+  0.002607
+ ],
+ "e2e_s": [
+  0.003277
+ ],
+ "cu_spread_kernel_s": [
+  0.0005
+ ],
+ "kernel_median_s": 0.002607,
+ "e2e_median_s": 0.003277,
+ "aligns_per_s_kernel": 383569.7,
+ "aligns_per_s_e2e": 305138.7,
+ "gcups_kernel": 16.7562,
+ "gcups_e2e": 13.33,
+ "pairs_checked": 1000,
+ "mismatches": 0,
+ "oracle": "course_work/tools/swg_ref.py --pe 64 --int-bits 12 (stock; score ignored)",
+ "compare_note": "kernel output of the warm-up pass of the corr (full: tput) run of this set; pwr run output cmp-checked against it on node08",
+ "build": "la_stock_pe64_nb4_nk6_L256",
+ "kind": "affedge",
+ "n": 1000,
+ "seed": 4,
+ "mhz": 132.0,
+ "mhz_achieved_link": 132.8,
+ "clock_source": "xclbin DATA_CLK (auto-scaled)",
+ "run_start_epoch": 1796915895.1908288,
+ "run_end_epoch": 1796915895.5551848
+}
