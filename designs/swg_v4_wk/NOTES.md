@@ -81,3 +81,9 @@ swg_v4_wk: v4_rl + a walker packet register (placement / path fix from the R1g l
 ### F5b result and K hook check (2026-12-10 03:40)
 - F5b (147129, placer ExtraTimingOpt): kernel ceiling 300.1 MHz, capped at the 300 target. Same XO: 4,096 × 300 × 0.979 = 1,202.8 = wk. No gain; not card-run.
 - K1/K3 (wk XO, KCLK=330): impl log shows `kclk_override: before period 10.000 ns` -> `after period 3.030 ns`. The real 330 MHz target is now in effect; both are in place_design.
+
+### Builds finished by 12:37, 2026-12-10 (GCUPS = 4,096 PEs × clock × 0.979)
+- K1 (wk, real 330 target): 312.5 MHz -> 1,253.1 expected. K3 (wk + impx + fanout_rl, 330): **329.8 MHz** -> 1,322.5 expected. Card runs queued.
+- At the 300 target the same levers only raised the ceiling (C4 301.9, C2 300.9, C5 300.7: capped at 300, = 1,202.8). C3 (fanout alone) 293 -> 1,174.9. F5d (HLS 340) 298 -> 1,195.0. R2 300 (layout reference).
+- Lesson: impx + fanout was worth +1 MHz of ceiling at a 300 target but +17 MHz over plain wk at a real 330 target (K3 329.8 vs K1 312.5). Judging levers at a capped target hides them.
+- Correction: node08 was never unavailable. It is reached over ssh; its Slurm "down*" state does not matter.

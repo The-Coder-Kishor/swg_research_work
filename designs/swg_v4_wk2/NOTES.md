@@ -13,3 +13,7 @@ swg_v4_wk2: v4_wk + walker output register (2026-12-09, user: improve the base i
   outs write removed the CU's worst OOC path class. Chip build 147135 (300 target) running.
 - The C1-C5 "330" links turned out to target 300 (wk NOTES, probe P3). wk2 goes to a real 330 target in K2 (147178,
   plain) and K4 (147180, impx + fanout_rl) via the new KCLK option.
+
+### 2026-12-10 results
+- 147135 (wk2, 300 target): ceiling 300.1 -> 300 MHz.
+- K2 (wk2, real 330): 309.3 MHz. K4 (wk2 + impx + fanout_rl, 330): **330.0 MHz, full target met**. Expected 4,096 × 330 × eff; at wk's 0.979 that is 1,323.3. wk2's card efficiency is unmeasured, so the card run decides.
