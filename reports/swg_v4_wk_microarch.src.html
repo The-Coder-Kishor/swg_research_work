@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>swg_v4_wk Microarchitecture</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: an engineering reference for the people who build and review this accelerator
+   IDEA a precision instrument's datasheet: aluminium panels, black ink, one orange pointer marking what limits speed
+   PICTURE the chip-to-cell zoom: U50 floorplan with the 16 engines, then each layer drawn as its own schematic
+   COLOUR aluminium #e9eaec bands, white panels, black ink, orange #ff4f00 for critical paths; streams in blue / green
+   TYPE Geist 600 display + Geist text, Geist Mono for signals and numbers
+   LAYOUT laptop: title and key figures over the floorplan, then numbered sections text-beside-drawing; phone: one column */
+:root{color-scheme:light;--bg:#ffffff;--al:#e9eaec;--panel:#f6f6f7;--ink:#111214;--soft:#55595f;--rule:#cfd2d6;--or:#e24600;--orf:#ffe2d4;--s0:#1f5fbf;--s0f:#dbe7fb;--s1:#178a55;--s1f:#d6f2e4;--dsp:#6b4fc4;--dspf:#e7e0fb;--bram:#9a6a00;--bramf:#f7ead0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141517;--al:#1d1f22;--panel:#212327;--ink:#ecedef;--soft:#a7abb2;--rule:#3a3d43;--or:#ff6a2b;--orf:#4a2414;--s0:#6fa3ff;--s0f:#1d3155;--s1:#4fd18f;--s1f:#173d2a;--dsp:#a68cff;--dspf:#2d2550;--bram:#e3b54a;--bramf:#3d3016}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141517;--al:#1d1f22;--panel:#212327;--ink:#ecedef;--soft:#a7abb2;--rule:#3a3d43;--or:#ff6a2b;--orf:#4a2414;--s0:#6fa3ff;--s0f:#1d3155;--s1:#4fd18f;--s1f:#173d2a;--dsp:#a68cff;--dspf:#2d2550;--bram:#e3b54a;--bramf:#3d3016}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.al{background:var(--al)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,4.4vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.015em;margin:0 0 12px;font-weight:650}
+h3{font-size:19px;margin:26px 0 8px;font-weight:650}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;color:var(--soft);max-width:70ch}
+code,.m{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:22px 0}
+.k div{background:var(--bg);padding:12px 14px}
+.k b{display:block;font:600 clamp(24px,2.6vw,30px)/1.1 Geist,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.k span{font-size:13px;color:var(--soft)}
+.k .hot b{color:var(--or)}
+.k4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:760px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,44px);align-items:start}
+.two.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){.two,.two.even{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dg{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px}
+.dg svg{display:block;width:100%;height:auto}
+@media (max-width:700px){.dg.wide svg{min-width:600px}}
+.cap{font-size:13px;color:var(--soft);margin-top:8px}
+svg text{font-family:Geist,sans-serif;fill:var(--ink)}
+svg .mono{font-family:"Geist Mono",monospace}
+svg .s{fill:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hot td{color:var(--or);font-weight:500}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 0;padding:0;list-style:none}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+.toc a:hover{border-color:var(--or)}
+.sec-n{font:500 14px "Geist Mono",monospace;color:var(--or);display:block;margin-bottom:4px}
+.eq{font:15px/1.7 "Geist Mono",monospace;background:var(--panel);border-left:3px solid var(--ink);padding:10px 14px;margin:10px 0 14px;overflow-x:auto;white-space:pre}
+.bars{display:grid;gap:8px;margin:10px 0}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:20px;background:var(--ink);border-radius:2px}
+.bar i.o{background:var(--or)}.bar i.g{background:var(--rule)}
+.bar b{font:500 14px "Geist Mono",monospace;text-align:right}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar span{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}}
+.note{border-left:3px solid var(--or);padding:8px 14px;background:var(--orf);margin:14px 0;max-width:78ch}
+.imp{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:4px 14px;padding:14px 0;border-top:1px solid var(--rule)}
+.imp .r{font:600 26px/1 Geist,sans-serif;color:var(--or)}
+.imp h3{margin:0 0 4px}
+.imp p{margin:0 0 6px}
+.tag{display:inline-block;font:500 12px "Geist Mono",monospace;padding:1px 7px;border:1px solid var(--rule);border-radius:3px;margin-right:6px;color:var(--soft)}
+footer{font-size:13px;color:var(--soft)}
+.plain{border:1px solid var(--rule);border-left:4px solid var(--s0);background:var(--panel);padding:10px 16px;margin:6px 0 18px;max-width:86ch;font-size:16.5px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:14px}
+.ctl input,.ctl select{font:14px "Geist Mono",monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px}
+.ctl input[type=range]{accent-color:var(--or);padding:0}
+table.mx{width:auto;border-collapse:collapse;font:13px "Geist Mono",monospace;margin-top:10px}
+table.mx th,table.mx td{border:1px solid var(--rule);padding:0;width:30px;height:28px;text-align:center;vertical-align:middle}
+table.mx th{color:var(--soft);font-weight:600}table.mx th small{display:block;font-size:9px;line-height:1;color:var(--soft);font-weight:400}
+table.mx td.p{background:var(--orf);color:var(--or);font-weight:700}table.mx td.b{outline:2px solid var(--or);outline-offset:-2px}
+table.mx td.w{background:var(--s0f);box-shadow:inset 0 0 0 2px var(--s0)}
+pre.aln{font:14px/1.5 "Geist Mono",monospace;background:var(--bg);border:1px solid var(--rule);padding:8px 12px;margin:10px 0 0;overflow-x:auto;white-space:pre}
+.imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px;margin:16px 0}
+.imgs figure{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px}
+.imgs img{display:block;width:100%;height:auto;background:#fff;border-radius:3px}
+.imgs figcaption{font-size:13.5px;color:var(--soft);margin-top:8px}
+canvas#lc{display:block;max-width:none;image-rendering:pixelated}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+pre.readout{font:13px/1.5 "Geist Mono",monospace;background:var(--bg);border:1px solid var(--rule);padding:8px 12px;margin:8px 0 0;white-space:pre-wrap;min-height:4.5em}
+.issue{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 14px;padding:14px 0;border-top:1px solid var(--rule)}
+.issue h4{margin:0 0 6px;font-size:17px}.issue p{margin:0 0 6px}
+.sev{display:inline-block;font:600 12px "Geist Mono",monospace;padding:2px 7px;border-radius:3px;text-transform:uppercase;height:max-content;text-align:center}
+.sev.high{background:var(--or);color:var(--bg)}.sev.med{background:var(--bramf);color:var(--bram);border:1px solid var(--bram)}.sev.low{background:var(--panel);color:var(--soft);border:1px solid var(--rule)}
+details summary{cursor:pointer;font-weight:600;margin:18px 0 6px}
+dl.glos{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:6px 18px;margin:0}dl.glos dt{font-weight:600}dl.glos dd{margin:0;color:var(--ink)}
+@media(max-width:600px){dl.glos{grid-template-columns:minmax(0,1fr)}dl.glos dd{margin-bottom:8px}}
+</style>
+
+</head>
+<body>
+<header class="band al">
+<div class="wrap">
+<h1>swg_v4_wk microarchitecture</h1>
+<p class="lede">This page explains, from the basics up, the current best design of the project: how two DNA sequences are aligned, how the FPGA computes it 4,096 cells at a time, where every part sits on the chip, what limits its speed, and what comes next. Sections 1–2 are background for readers new to alignment or FPGAs; sections 3–10 walk through the design from the chip down to one cell and back out; sections 11–16 are measurements; 17 lists the improvements; 18 is a glossary.</p>
+<p class="lede">The current best design: Smith-Waterman-Gotoh local alignment with full traceback, 16 engines of 256 processing elements (PEs) on one Alveo U50. It runs at 300 MHz and gives <b>1,202.8 GCUPS</b>, matching the Python reference on every pair. Each PE computes one cell every clock. The cell arithmetic itself has timing to spare (it closes at 358 MHz when built on its own); what holds the chip at 300 MHz is control fan-out, the traceback walkers and wiring across a chip whose logic blocks are about 90 % occupied.</p>
+<div class="k">
+<div class="hot"><b>1,202.8</b><span>GCUPS on the card, exact</span></div>
+<div><b>300 MHz</b><span>kernel clock (routed ceiling 300.9)</span></div>
+<div><b>4,096</b><span>PEs: 16 engines × 256</span></div>
+<div><b>97.9 %</b><span>of the 1,228.8 GCUPS peak</span></div>
+<div><b>65.8 W</b><span>sustained board power</span></div>
+<div><b>+0.010 ns</b><span>worst kernel setup slack</span></div>
+<div><b>329.8 MHz</b><span>routed with a real 330 target (K3); card limit 300</span></div>
+</div>
+<ul class="toc">
+<li><a href="#problem">1 The problem</a></li><li><a href="#hw">2 The hardware</a></li><li><a href="#chip">3 Chip</a></li><li><a href="#cu">4 Compute unit</a></li><li><a href="#engine">5 Engine and C-slow</a></li>
+<li><a href="#cell">6 PE cell</a></li><li><a href="#carry">7 DSP column carry</a></li><li><a href="#store">8 Pointers, deskew, store</a></li>
+<li><a href="#walker">9 Walker</a></li><li><a href="#out">10 Gather and output</a></li><li><a href="#rate">11 Throughput</a></li>
+<li><a href="#area">12 Area</a></li><li><a href="#timing">13 Timing</a></li><li><a href="#layout"><b>14 Layout and its issues</b></a></li><li><a href="#power">15 Power</a></li><li><a href="#clk">16 Above 300 MHz</a></li><li><a href="#next">17 Improvements</a></li><li><a href="#glossary">18 Glossary</a></li>
+</ul>
+</div>
+</header>
+
+<section class="band" id="problem">
+<div class="wrap">
+<span class="sec-n">1 · The problem</span>
+<h2>Lining up two DNA sequences, and why it is a table of numbers</h2>
+<div class="plain"><b>In plain words.</b> A DNA sequencer reads short pieces of DNA as strings of the letters A, C, G and T. To use a piece you must find where it fits in a known reference, allowing for small differences. This accelerator scores how well two such strings fit together and reports exactly how they line up. It does this 18 million times per second.</div>
+<div class="two">
+<div>
+<h3>Alignment</h3>
+<p>An <b>alignment</b> writes two strings one above the other, inserting gap symbols (–) so that matching letters line up. Three kinds of difference are allowed:</p>
+<ul>
+<li>a <b>substitution</b> (mismatch): one letter changed, e.g. A where the other string has G;</li>
+<li>an <b>insertion</b>: letters present in one string and missing in the other, shown as a gap in the other;</li>
+<li>a <b>deletion</b>: the same thing seen from the other side.</li>
+</ul>
+<p>Every alignment gets a <b>score</b>. This design uses fixed values: <b>+2</b> for a match, <b>−3</b> for a mismatch, and for a gap <b>−2 to open</b> it plus <b>−1 for every letter</b> it covers. So the first gap letter costs −3 and each further one −1. This is the <b>affine gap</b> model (Gotoh, 1982). A single long gap costs less than many short ones, because one insertion event of several letters is biologically more likely than many separate events.</p>
+<p><b>Local</b> alignment (Smith and Waterman, 1981) looks for the best-scoring pair of <i>substrings</i>. It ignores the poorly matching ends: the running score is never allowed below zero, so a bad stretch simply restarts the alignment.</p>
+<h3>The score table</h3>
+<p>Put the query (the read, length L<sub>q</sub>) down the side and the reference across the top. Cell (<i>i</i>, <i>j</i>) holds the best score of any local alignment that <i>ends</i> at query letter <i>i</i> and reference letter <i>j</i>. It can be computed from just three neighbours:</p>
+<div class="eq">I(i,j) = max( H(i,j-1)-3 , I(i,j-1)-1 )
+D(i,j) = max( H(i-1,j)-3 , D(i-1,j)-1 )
+H(i,j) = max( 0 , H(i-1,j-1)+s , I(i,j) , D(i,j) )</div>
+<p>Here s = +2 if query letter <i>i</i> equals reference letter <i>j</i> and −3 if not. I is the best score ending in a gap that came from the left, D one that came from above.</p>
+<p>H is the score; I and D remember the best score that ends inside an open gap, so a gap can be extended for −1 instead of reopened for −3. The highest H anywhere in the table is the alignment score.</p>
+<h3>Traceback</h3>
+<p>The score alone does not say <i>how</i> the strings line up. For that, each cell also records which neighbour its value came from: diagonal (match or mismatch), left or up (gap). This is a 3-bit <b>pointer</b>. Starting at the best cell and following the pointers back until H reaches 0 spells out the alignment. This is the <b>traceback</b>. It needs every pointer of the table kept in memory until the walk is done: 256 × 256 cells × 3 bits = 24 KB per pair. Most aligners on GPUs skip it or limit it; this design does it in full for every pair.</p>
+<h3>How speed is measured</h3>
+<p>Computing one cell is one <b>cell update</b>. Speed is given in <b>GCUPS</b>, billions of cell updates per second (TCUPS = 1,000 GCUPS). A 256 × 256 pair is 65,536 cells, so 1,202.8 GCUPS is 1,202.8 × 10<sup>9</sup> / 65,536 = <b>18.35 million pairs per second</b>. The goal of the project is 1.5 TCUPS.</p>
+</div>
+<div>
+<div class="dg">
+<div class="ctl">
+<label>Query <input id="xq" value="GATTACAG" maxlength="14" size="12"></label>
+<label>Reference <input id="xr" value="GCATTCAGT" maxlength="14" size="12"></label>
+</div>
+<div class="scroll"><table class="mx" id="xmx"></table></div>
+<div class="ctl" style="margin-top:10px"><label for="xw">Wavefront at step <input type="range" id="xw" min="0" max="20" value="0"> <b id="xwv" class="m">off</b></label></div>
+<pre class="aln" id="xaln"></pre>
+<p class="cap">Live: edit either string. Each cell shows H. The <b style="color:var(--or)">orange</b> cells are the traceback path from the best cell (ringed) back to a zero, and the alignment it spells is printed below. Move the slider to see which cells a systolic array computes together at one step: all cells with the same <i>i</i> + <i>j</i>, an anti-diagonal. None of them depends on another, so each can have its own processing element. Ties here prefer left, then up, then diagonal, the same order as the hardware.</p>
+</div>
+<div class="note"><b>The idea behind the speed.</b> A cell depends only on its left, upper and upper-left neighbours. All cells on one anti-diagonal are therefore independent. Give each query row its own small calculator (a <b>processing element</b>, PE) and stream the reference past them, and 256 cells are computed at every clock. Section 5 shows how the design does this.</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="hw">
+<div class="wrap">
+<span class="sec-n">2 · The hardware</span>
+<h2>What an FPGA is, and the parts this design is built from</h2>
+<div class="plain"><b>In plain words.</b> An FPGA is a chip full of small, uncommitted building blocks and programmable wires. Loading a configuration file (a <i>bitstream</i>) turns it into whatever circuit you designed. Here that circuit is 4,096 copies of the alignment calculator. Everything in this report is a statement about how those blocks are used and how far apart they sit.</div>
+<div class="two even">
+<div>
+<h3>The building blocks</h3>
+<table>
+<tr><th>Block</th><th>What it is</th><th class="n">On the U50</th></tr>
+<tr><td><b>LUT</b></td><td>look-up table: any logic function of up to 6 inputs, set by 64 configuration bits. A LUT can also act as 64 bits of RAM or a 32-bit shift register (<b>SRL</b>).</td><td class="n">870,720</td></tr>
+<tr><td><b>Flip-flop (FF)</b></td><td>one bit of storage that takes a new value on each clock edge: the registers of the design.</td><td class="n">1,741,440</td></tr>
+<tr><td><b>CLB</b></td><td>configurable logic block: 8 LUTs + 16 FFs + a carry chain, the unit the placer fills. FFs in a CLB half must share their clock-enable and reset signals (a <b>control set</b>).</td><td class="n">108,840</td></tr>
+<tr><td><b>Block RAM</b> (RAMB36)</td><td>a 36-kilobit memory with two independent ports; can also be split into two 18 Kb halves.</td><td class="n">1,344</td></tr>
+<tr><td><b>UltraRAM</b> (URAM)</td><td>a larger 288-kilobit memory.</td><td class="n">640</td></tr>
+<tr><td><b>DSP48E2</b></td><td>a hard arithmetic block: 27 × 18 multiplier and a 48-bit adder. This design uses only the adder, split into four lanes.</td><td class="n">5,952</td></tr>
+<tr><td><b>Routing</b></td><td>programmable wires and switches between all of the above. On a modern FPGA most of a signal's travel time is spent here, not in logic.</td><td class="n">—</td></tr>
+</table>
+<h3>The clock and timing</h3>
+<p>Every flip-flop updates on the rising edge of the <b>clock</b>. Between two flip-flops, a signal must leave the first, pass through LUTs and wires, and arrive at the second a little before the next edge (the <b>setup</b> time). At 300 MHz the period is 3.333 ns. The time left over on a path is its <b>slack</b>. The path with the least slack, the <b>critical path</b>, sets the highest usable clock (<b>Fmax</b>). Negative slack means the clock is too fast for that path.</p>
+<div class="dg"><svg id="tim" viewBox="0 0 560 170" role="img" aria-label="Timing of one register-to-register path within a clock period"></svg>
+<p class="cap">One register-to-register path inside one 3.333 ns clock period (illustration, proportions typical of this design's slow paths, see section 13). Speed comes from short wires as much as from shallow logic.</p></div>
+</div>
+<div>
+<h3>From C++ to a running chip</h3>
+<ol>
+<li><b>High-level synthesis</b> (Vitis HLS) turns the C++ kernel (<code>short_top.cpp</code>) into a register-level circuit.</li>
+<li><b>Synthesis</b> maps that circuit onto LUTs, FFs, block RAMs and DSPs.</li>
+<li><b>Placement</b> decides which physical block each piece uses; <b>routing</b> chooses the wires between them. Together this is <i>place and route</i>, and it takes 5–8 hours here.</li>
+<li><b>Timing analysis</b> checks every path against the clock. Vitis then lowers the clock to what the slowest path allows (or keeps the requested clock if all paths pass).</li>
+<li>The result is an <b>xclbin</b> file. The host program loads it onto the card, copies the sequences into the card's memory, starts the kernels and reads back the results.</li>
+</ol>
+<h3>The Alveo U50 card</h3>
+<p>The chip (xcu50) is built from <b>two silicon dies</b> side by side on a carrier (an interposer), called <b>SLR0</b> and <b>SLR1</b> (super logic regions). About 23,000 wires (<b>SLLs</b>) cross between them; a crossing adds roughly 1 ns. Each die is cut into a grid of <b>clock regions</b>, 8 columns by 4 rows, named X0Y0 … X7Y7 (SLR0 is rows Y0–Y3, SLR1 is Y4–Y7). Within a region, logic, block RAM and DSP blocks stand in vertical columns.</p>
+<p>Inside the same package sits 8 GB of <b>HBM</b> (high-bandwidth memory), split into 32 <b>pseudo-channels</b> and reached through a switch at the bottom edge of SLR0. A fixed part of the design, the <b>shell</b>, owns PCIe (the link to the host computer), DMA (bulk copies), clocking and card management. Our logic fills the rest. Each copy of our accelerator on the chip is a <b>compute unit</b> (CU); there are four.</p>
+<p>The shell gives the kernels a clock that is set when the xclbin is loaded. Section 16 explains why that clock cannot go above 300 MHz on this card, even when the design would route faster.</p>
+<div class="dg"><svg id="slrd" viewBox="0 0 600 300" role="img" aria-label="The U50 chip: two dies, clock region grid, HBM along the bottom"></svg>
+<p class="cap">The U50 as the layout pictures in section 14 show it: SLR0 at the bottom with the HBM switch along its lower edge, SLR1 on top, 64 clock regions.</p></div>
+</div>
+</div>
+</div>
+</section>
+
+
+<section class="band" id="chip">
+<div class="wrap two">
+<div>
+<span class="sec-n">3 · Chip</span>
+<h2>Four compute units, alternating dies, each on its own HBM banks</h2>
+<div class="plain"><b>In plain words.</b> The chip has two halves (dies). Four identical copies of the accelerator are placed on it, two per half. Each copy gets its own slice of the card's memory, so the copies never wait for each other.</div>
+<p>The U50 (xcu50, speed grade -2) is two silicon dies stacked side by side on an interposer, called SLR0 and SLR1, with the HBM memory beside SLR0. The platform shell (PCIe, DMA, management, about 111k LUTs) is fixed. Our kernel is four compute units (CUs), placed SLR0, SLR1, SLR0, SLR1 so both dies fill evenly. CUs on SLR1 cross one die boundary to reach memory.</p>
+<p>CU <i>k</i> uses three HBM pseudo-channels: <code>HBM[3k]</code> for query and reference bases, <code>HBM[3k+1]</code> for lengths and penalties, and <code>HBM[3k+2]</code> for traceback output. All traffic goes through the platform's HBM switch (<code>hmss_0</code>), which runs at <code>hbm_aclk</code> = 450 MHz. The kernel clock is the platform's <code>aclk_kernel_00</code> (DATA_CLK), 300 MHz. That clock also runs the shell's memory interconnect, and on the card it fails above 300 MHz (section 16).</p>
+<table>
+<tr><th>Resource, whole chip</th><th class="n">Used</th><th class="n">Device</th><th class="n">%</th></tr>
+<tr><td>LUT</td><td class="n">511,004</td><td class="n">870,720</td><td class="n">58.7</td></tr>
+<tr><td>Flip-flop</td><td class="n">790,596</td><td class="n">1,741,440</td><td class="n">45.4</td></tr>
+<tr class="hot"><td>CLB sites occupied (SLR0 / SLR1)</td><td class="n">—</td><td class="n">—</td><td class="n">92 / 88</td></tr>
+<tr><td>RAMB36 (counting each RAMB18 as half)</td><td class="n">951.5</td><td class="n">1,344</td><td class="n">70.8</td></tr>
+<tr><td>DSP48E2</td><td class="n">2,052</td><td class="n">5,952</td><td class="n">34.5</td></tr>
+<tr><td>URAM</td><td class="n">76</td><td class="n">640</td><td class="n">11.9</td></tr>
+</table>
+<p class="cap">Routed build <code>swg_v4_wk_pe256_nb4_nk4_L256</code>, <code>impl_1_full_util_routed.rpt</code>; CLB occupancy from audit U1. The kernels alone: 366,295 LUT (42.1 %).</p>
+</div>
+<div class="dg scroll"><svg viewBox="0 0 640 560" role="img" aria-label="U50 floorplan with four compute units of four engines each, alternating between two dies, HBM below">
+<defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--rule)" stroke-width="2"/></pattern></defs>
+<rect x="20" y="20" width="600" height="230" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>
+<text x="32" y="42" font-weight="600">SLR1</text>
+<rect x="20" y="262" width="600" height="230" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>
+<text x="32" y="284" font-weight="600">SLR0</text>
+<line x1="20" y1="256" x2="620" y2="256" stroke="var(--or)" stroke-dasharray="5 4" stroke-width="1.5"/>
+<text x="612" y="243" text-anchor="end" font-size="12" fill="var(--or)">SLR boundary (SLL wires)</text>
+<rect x="470" y="300" width="140" height="180" fill="url(#hat)" stroke="var(--rule)"/><text x="540" y="385" text-anchor="middle" font-size="13" class="s">shell</text><text x="540" y="401" text-anchor="middle" font-size="13" class="s">PCIe · DMA</text>
+<g id="cuS1"></g>
+<rect x="20" y="504" width="600" height="40" rx="4" fill="var(--bramf)" stroke="var(--bram)"/>
+<text x="320" y="529" text-anchor="middle" font-size="14">HBM · 32 pseudo-channels via hmss_0 switch · 450 MHz</text>
+</svg>
+<p class="cap">Schematic, not to scale. Each CU box holds 4 engines (E); every engine is one fill array of 256 PEs plus two walkers. CU <i>k</i> uses HBM[3k..3k+2].</p></div>
+</div>
+</section>
+
+<section class="band al" id="cu">
+<div class="wrap">
+<span class="sec-n">4 · Compute unit</span>
+<h2>A dataflow of free-running tasks joined by small FIFOs</h2>
+<div class="plain"><b>In plain words.</b> Inside one copy, work flows like an assembly line. Loaders fetch sequences from memory, four engines align them, a gatherer collects the answers and a writer stores them. Stations are joined by small queues (FIFOs), so each station works at its own pace and waits only when its input queue is empty or its output queue is full.</div>
+<div class="two">
+<div>
+<p>One host call hands a CU <code>n_kb</code> batches; a batch is four pairs, one per engine. Pairs alternate between two <b>streams</b> by batch parity (<code>kb &amp; 1</code>): stream 0 holds the even batches and stream 1 the odd ones. That split runs through every FIFO, the fill's two interleaved pipelines, the two pointer-store sets and the two walkers.</p>
+<p><b>LoaderR</b> sends each fill a call command (pair count, scoring), reads lengths in chunks of 8 batches and streams reference words. <b>LoaderQ</b> streams query words and query lengths. The input format is one byte per base; <code>Pack64</code> keeps the low 2 bits of each byte and turns a 512-bit beat into a 128-bit word of 64 bases.</p>
+<p>The <b>fill</b> and both <b>walkers</b> of every engine are <code>hls::task</code> loops with initiation interval 1 that never exit and use only non-blocking FIFO calls. There is no per-call start or done, so no global stall or enable network runs through the 256-PE array. The loaders, <b>Gather</b> and <b>AxiW</b> are ordinary dataflow processes that run once per call.</p>
+</div>
+<div class="dg scroll wide"><svg viewBox="0 0 760 420" role="img" aria-label="Compute unit dataflow from AXI loaders through four engines to gather and AXI writer">
+<g id="cudf"></g>
+</svg>
+<p class="cap">Arrows are <code>hls::stream</code> FIFOs, each drawn with its depth (d). Per-engine FIFOs exist once per stream (×2). <code>crd</code> carries words-FIFO credits back from the walker to the fill.</p></div>
+</div>
+<div class="scroll"><table>
+<tr><th>FIFO</th><th>From → to</th><th>Width</th><th class="n">Depth</th><th>Purpose</th></tr>
+<tr><td class="m">cmds[b]</td><td>LoaderR → fill</td><td>24 b count + scoring</td><td class="n">2</td><td>arms the free-running fill for a call</td></tr>
+<tr><td class="m">rws[b][s]</td><td>LoaderR → fill</td><td>128 b (64 bases)</td><td class="n">8</td><td>reference, one word per 64 columns</td></tr>
+<tr><td class="m">metas[b][s]</td><td>LoaderR → fill</td><td>2 × 10 b</td><td class="n">4</td><td>Lq, Lr of the next pair</td></tr>
+<tr><td class="m">qws[b][s] / qls[b][s]</td><td>LoaderQ → fill</td><td>128 b / 10 b</td><td class="n">8 / 2</td><td>query words, query length for the row-valid bits</td></tr>
+<tr><td class="m">jobs[b][s]</td><td>fill → walker</td><td>{bi, bj, slot, drop}</td><td class="n">4</td><td>start cell and store slot of a finished pair</td></tr>
+<tr><td class="m">req[b][s]</td><td>walker → fill</td><td>{group, column, slot, epoch}</td><td class="n">2</td><td>pointer read request</td></tr>
+<tr><td class="m">words[b][s]</td><td>fill → walker</td><td>96 b window + 3 b epoch</td><td class="n">8</td><td>32 rows × 3 bits of one column</td></tr>
+<tr><td class="m">crd[b][s]</td><td>walker → fill</td><td>1 b</td><td class="n">8</td><td>returns one words-FIFO credit</td></tr>
+<tr><td class="m">done[b][s]</td><td>walker → fill</td><td>1 b</td><td class="n">4</td><td>pair finished: frees its store slot</td></tr>
+<tr><td class="m">outs[b][s]</td><td>walker → Gather</td><td>64 b codes + len + max cell</td><td class="n">32</td><td>16 path codes per record</td></tr>
+<tr><td class="m">beats / ijs</td><td>Gather → AxiW</td><td>512 b / 4 × 32 b</td><td class="n">32 / 4</td><td>output beats and max cells</td></tr>
+</table></div>
+</div>
+</section>
+
+<section class="band" id="engine">
+<div class="wrap">
+<span class="sec-n">5 · Engine and C-slow</span>
+<h2>Query held in the array, reference streamed through it, two pairs interleaved</h2>
+<div class="plain"><b>In plain words.</b> An engine is 256 small calculators in a row (PEs). Each holds one letter of the query. Reference letters march down the row, one PE per step, and as a letter passes PE <i>i</i>, that PE computes the cell of row <i>i</i> for that column: exactly the anti-diagonal wavefront of section 1. Two different pairs are interleaved so no part of a PE is ever idle.</div>
+<div class="two">
+<div>
+<p>An engine is a linear systolic array of 256 PEs. PE <i>i</i> holds base <i>i</i> of the query for the whole pair and owns row <i>i</i> of the score table. The reference flows down the array one base, a <b>column</b>, at a time. A column visits PE 0, then PE 1 and so on, carrying its base, a valid bit, a token bit (first column of a pair) and an end-of-pair bit.</p>
+<p>The cell is split into two pipeline stages, and a column takes two clocks per PE. A single pair would leave each stage idle half the time, so the engine runs two pairs at once (<b>C-slow, factor 2</b>). On even clocks stage 1 works on stream <i>ph</i> while stage 2 finishes stream 1−<i>ph</i>; on the next clock they swap. Every register in the loop alternates between the two streams. Each PE therefore finishes one cell every clock, and the two pairs never interact.</p>
+<p>Each stream's column chain is a register pair per PE: <code>m1[i]</code> then <code>m2[i]</code>, then <code>m1[i+1]</code>. Column <i>j</i> of a stream reaches PE <i>i</i> at clock ≈ 2(<i>i</i>+<i>j</i>). A 256-column pair streams in over 512 clocks and leaves PE 255 about 512 clocks later. Pair slots have a fixed length of 256 columns; columns at or beyond the reference length carry valid = 0, and PEs hold their state through them.</p>
+<h3>Query staging</h3>
+<p>While a pair computes, the next query shifts into a 256-long staging chain (<code>qa</code>/<code>qb</code>), one base per stream turn, 512 clocks for the whole query. When a token column passes PE <i>i</i>, the PE latches its new base. Each query base carries a row-valid bit (row &lt; Lq), so rows beyond the query length never win the maximum. Bases latched at a token live in two per-stream rings (<code>qn</code> = next, <code>qc</code> = current), 3 bits each.</p>
+</div>
+<div>
+<div class="dg scroll"><svg id="st" viewBox="0 0 520 360" role="img" aria-label="Space-time diagram: PE index against clock, two interleaved streams"></svg>
+<p class="cap">Space-time diagram for PEs 0–7 and clocks 0–23. Blue cells are stream 0, green stream 1; the label is the column number. Each PE does stage 1 of one stream and stage 2 of the other every clock, so all 8 PEs are busy every clock after the fill-in.</p></div>
+<div class="eq">cells per clock per engine = 256
+cells per clock, chip     = 16 × 256 = 4,096
+peak at 300 MHz           = 4,096 × 300 M = 1,228.8 GCUPS
+pair time per stream      = 2 × 256 = 512 clocks
+pairs per engine          = 2 per 512 clocks</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="cell">
+<div class="wrap">
+<span class="sec-n">6 · PE cell</span>
+<h2>The Gotoh recurrence on 4-bit differences instead of 11-bit scores</h2>
+<div class="plain"><b>In plain words.</b> The heart of a PE is the three-way maximum of the score equation in section 1. Scores reach up to about 512 and need 11 bits, but the difference between neighbouring cells is always small. The PE works with those differences, so its arithmetic is 2 to 4 bits wide, small and fast.</div>
+<div class="two">
+<div>
+<p>Local affine alignment keeps three values per cell: H (best score), I (gap in the query, from the left) and D (gap in the reference, from above), with H ≥ 0. A direct implementation carries 11-bit absolute scores between PEs (256 × 2 &lt; 2,048). This design stores only small differences, so the cell datapath is 2 to 4 bits wide.</p>
+<p>With H<sub>d</sub> = H(i−1, j−1), the cell exchanges:</p>
+<ul>
+<li><b>V</b> = H(i, j) − H(i−1, j): the vertical step, kept in PE <i>i</i> for its next column.</li>
+<li><b>U</b> = H(i, j) − H(i, j−1): the horizontal step, passed down to PE <i>i</i>+1.</li>
+<li><b>x</b> = I − H on the left and <b>y</b> = D − H from above, each with a flag saying whether the gap is open.</li>
+</ul>
+<p>The scoring is fixed at compile time: match 2, mismatch −3, open −2, extend −1 (oe = open + extend = −3). Each field is stored as an unsigned offset from its smallest possible value, so the constants cancel in every compare.</p>
+<table>
+<tr><th>Field</th><th>Range (offset)</th><th class="n">Bits</th></tr>
+<tr><td>vS, uS = V−oe, U−oe</td><td>0 … 8</td><td class="n">4</td></tr>
+<tr><td>tx, ty = x−oe, y−oe</td><td>0 … 2 (= −open)</td><td class="n">2</td></tr>
+<tr><td>z'', ci'', cd'' (diagonal-relative)</td><td>0 … 10</td><td class="n">4</td></tr>
+<tr><td>s'' (substitution with clamp)</td><td>0 … 8</td><td class="n">4</td></tr>
+<tr><td>gap flags fI, fD</td><td>open / extend</td><td class="n">1 each</td></tr>
+</table>
+</div>
+<div>
+<div class="eq">stage 1  (stream ph)
+  cI = vL + xL          I candidate, relative to Hd
+  cD = uU + yU          D candidate, relative to Hd
+  z  = max(cI, cD, s')  ties: left, then up, then diagonal
+  dir = LEFT | UP | DIAG
+stage 2  (stream 1-ph)
+  v' = z - uU   -> own state      (vertical step)
+  u' = z - vL   -> to PE i+1      (horizontal step)
+  di = z - cI ;  dd = z - cD
+  fI' = di <= -open   (extend)    x' = fI' ? -open - di : 0
+  fD' = dd <= -open   (extend)    y' = fD' ? -open - dd : 0
+  ptr = encode(dir, fD', fI')  -> deskew</div>
+<div class="dg scroll"><svg id="celld" viewBox="0 0 560 300" role="img" aria-label="PE datapath with stage 1 compare-select and stage 2 difference update"></svg>
+<p class="cap">One PE. Orange registers are the mid-cell registers between the stages; each holds the other stream every other clock.</p></div>
+</div>
+</div>
+<h3>The local clamp, folded into the substitution score</h3>
+<p>Local alignment needs H = max(0, …), which in difference form means z ≥ −H<sub>d</sub>. The design does not add a fourth candidate to the critical compare. It folds the zero into the substitution term one clock ahead: <code>s' = max(s, −Hd)</code>. In offset units this is <code>t = max(−Hd − 2·oe, 0)</code> and <code>sp1 = max(sS, t)</code>. H<sub>d</sub> comes from the DSP column carry (section 7) as the registered <code>ha2[i]</code>, and is 0 on a token column and on row 0. The substitution term itself (match or mismatch of the query base against the column's base) is computed two clocks before the column enters stage 1. It uses the latched query base, or on a token column the newly staged one.</p>
+<p>Boundary values come in as constants: on a token column the left state becomes V = 0 and I = −∞ (open), and PE 0 sees U = 0 and D = −∞ from row −1. A cell on an invalid column (beyond Lr) keeps its old state (<code>v, x, fI</code> hold), so a late reference word only inserts a bubble and never corrupts the result.</p>
+</div>
+</section>
+
+<section class="band" id="carry">
+<div class="wrap two">
+<div>
+<span class="sec-n">7 · DSP column carry</span>
+<h2>Finding the best cell without a per-PE maximum</h2>
+<div class="plain"><b>In plain words.</b> Traceback must start at the best cell, and finding it needs the real scores, which the PEs no longer hold. A chain of adders running beside the reference letters rebuilds them. It uses the chip's DSP blocks as cheap 48-bit adders split into four lanes.</div>
+<p>The walker has to start at the highest-scoring cell (ties: lowest row, then lowest column, as the reference does). PEs only hold differences, so the absolute score is rebuilt as each column travels: H(m, j) = H(m−1, j) + V(m, j). A second chain beside the column chain carries, per column, <code>hacc</code> = H of the row above mod 2<sup>10</sup>, plus the column's best so far stored relatively as <code>e = cm − hacc</code> (kept inverted as f = ~e) and its row <code>ci</code>.</p>
+<p>At each row the carry adds V to both values. If the result goes negative, this row is the new column maximum (<i>take</i>): e resets to 0 and the row index is recorded. Two rows share one <b>DSP48E2</b>: one 48-bit add computes four lanes, H and D for rows 2p+1 and 2p+2, with zero guard bits between the lanes so carries cannot cross (DK = 10 bits; 4·10 + 6 = 46 ≤ 48). That is 128 DSPs per engine and 2,048 on the chip. The take decision and the reset are applied one clock later, at the m2 → m1 shift, so the DSP's P register is the pipeline register.</p>
+<p>At the bottom, a <b>tracker</b> per stream rebuilds the column maximum <code>cm = e + hacc</code> (exact, because cm &lt; 2<sup>10</sup>). It keeps the best over the pair's columns with the tie rule. On the end-of-pair column it issues the walker job {bi, bj, slot}. A failed job write is retried; if it ever fails for good, a sticky drop flag reaches the host as bit 15 of <code>tb_i</code>.</p>
+</div>
+<div>
+<div class="dg scroll"><svg id="dspl" viewBox="0 0 560 170" role="img" aria-label="48-bit DSP lane layout for two rows"></svg>
+<p class="cap">Lane layout of the 48-bit add for rows a = 2p+1 and b = 2p+2. C holds the carried hacc and f; A:B holds V of each row, sign-extended. The grey bits are guard bits.</p></div>
+<div class="eq">per row m, column j (stream s):
+  hacc(m)  = hacc(m-1) + V(m, j)            mod 2^10
+  r        = f(m-1) + V(m, j)               raw D lane
+  take     = row valid  and  r[10]          (d < 0: new max)
+  f(m)     = take ? ~0 : r[9:0]             f = ~e
+  row(m)   = take ? m : row(m-1)
+bottom:   cm = ~f + hacc ; best over columns, strict >,
+          ties -> min row, then min column</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="store">
+<div class="wrap">
+<span class="sec-n">8 · Pointers, deskew and store</span>
+<h2>Three bits per cell, realigned into column words, 48 block RAMs per engine</h2>
+<div class="plain"><b>In plain words.</b> For traceback, each cell's arrow (where its score came from) must be kept: 3 bits per cell, 196,608 bits per pair. The array produces arrows along an anti-diagonal; a delay line straightens them into columns so that 32 rows at a time can be written into block RAM in one go.</div>
+<div class="two even">
+<div>
+<h3>The 3-bit pointer</h3>
+<p>Each cell records where H came from and whether each gap <i>leaving</i> the cell extends: nI = I(i, j+1) extends, nD = D(i+1, j) extends. If H came from the left it is I, so the next I always extends; likewise for up. Only 8 combinations remain, which fit in 3 bits instead of 4. That saved a quarter of the pointer RAM (64 → 48 RAMB36 per engine) and took the chip from 99 % to about 70 % block RAM. Freeing that RAM gave the clock gain of the previous design, rl.</p>
+<table>
+<tr><th>Code c[2:0]</th><th>H came from</th><th>Bits carry</th></tr>
+<tr><td class="m">0 nD nI</td><td>diagonal (match / mismatch)</td><td>nD, nI</td></tr>
+<tr><td class="m">1 0 nD</td><td>left (I)</td><td>nD (nI = 1 implied)</td></tr>
+<tr><td class="m">1 1 nI</td><td>up (D)</td><td>nI (nD = 1 implied)</td></tr>
+</table>
+<h3>Deskew</h3>
+<p>The array produces pointers along an anti-diagonal: row <i>r</i> finishes column <i>j</i> two clocks after row <i>r</i>−1. The store wants a whole column of 32 rows in one word. Inside each group of 32 rows, row <i>r</i> is delayed by 2·(31−<i>r</i>) clocks, so all 32 pointers of a column are present on the clock when the group's top row (row 31) produces it. The delay lines are 192-bit shift registers per PE, mapped to SRL LUTs (1,311 SRLs per engine).</p>
+</div>
+<div>
+<div class="dg scroll"><svg id="desk" viewBox="0 0 520 250" role="img" aria-label="Deskew: rows of a 32-row group delayed to form one column word"></svg>
+<p class="cap">Deskew within one group, drawn for 8 rows. Each dot is one row's pointer for the same column; the orange bars are the delays that line them up into one bank word.</p></div>
+<h3>Pointer store</h3>
+<p>Each group of 32 rows writes a 96-bit word into its own bank, so there are 8 banks per stream set. A bank is 1,024 words: 4 pair slots × 256 columns, addressed {slot, column}. Each bank-set is three RAMB36: 2 sets × 8 banks × 3 = <b>48 RAMB36 per engine</b>, 768 for the kernel. The write is registered one extra clock (<code>pwv/pws/pwa/pww</code>), so the shared stream-phase signal does not fan out straight to 64 BRAMs. The second port serves the walkers: each set can be read once per clock.</p>
+<p>A stream may have at most 3 pairs in flight ahead of its walker (<code>outst ≤ NSLOT−1</code>). A new pair's token only enters when its slot is free, i.e. the walker has sent <code>done</code> for the pair that last used it.</p>
+<div class="dg scroll"><svg id="bank" viewBox="0 0 520 190" role="img" aria-label="Pointer store organisation: 2 sets by 8 banks, 4 slots by 256 columns"></svg></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="walker">
+<div class="wrap">
+<span class="sec-n">9 · Walker</span>
+<h2>A five-state machine that follows the arrows back, one step per clock</h2>
+<div class="plain"><b>In plain words.</b> When a pair is finished, a walker starts from the best cell and follows the arrows back one step per clock, writing down each move (match, insertion, deletion). That list of moves is the alignment the host receives.</div>
+<div class="two">
+<div>
+<p>Each engine has two walkers, one per stream. A walker takes a job {bi, bj, slot}, then requests the pointer window for rows 32·g … 32·g+31 (g = r ≫ 5), starting at column c. The fill answers one packet per clock per set, if it holds a credit: the 96-bit word of bank g at {slot, c}, then c−1, c−2 and so on, streaming to the left until the walker asks again. Each request bumps a 3-bit <b>epoch</b>, and packets with an old epoch are dropped when they are consumed. Packets left over in the FIFO from an earlier walk or call are therefore harmless.</p>
+<p><b>Credits.</b> The fill starts with 8 credits per walker, the depth of the words FIFO. It spends one per packet and gets one back on <code>crd</code> when the walker pops a packet. The FIFO write can never fail, so the FIFO's full flag no longer reaches the fill's column logic. That full-flag path was once the chip's worst path, at −0.881 ns at 300 MHz.</p>
+<p><b>Window.</b> The walker keeps three columns, A0 = c, A1 = c−1 and A2 = c−2, each shifted so that the current row's pointer is always the top 3 bits of A0. A step reads the pointer with no multiplexer. A move up shifts all three columns by 3 bits, and a move left pops A0 ← A1 ← A2. Three buffered columns sustain runs of left moves at one per clock. Moving up past the window's lowest row restarts with a new request for group g−1.</p>
+<p><b>The wk change.</b> In rl, the packet went from the FIFO's shift-register storage straight into the step logic and window registers in the same clock. That path ran FIFO address → SRL16E → about 6 LUT levels → window, and it made up 70–79 of the chip's 200 slowest paths. wk adds a packet register <code>pk</code> with a valid bit <code>pv</code>. The walker refills it when it is empty or being consumed, using only registered control. The step reads <code>pk</code>, never the FIFO. The credit returns when the packet leaves the FIFO, and pk sits outside the FIFO's 8 slots, so the fill can never overrun it. The clock rose from 293.5 to 300 MHz.</p>
+</div>
+<div>
+<div class="dg scroll"><svg id="fsm" viewBox="0 0 520 300" role="img" aria-label="Walker state machine with states MM, INS, DEL and pending states PI, PD"></svg>
+<p class="cap">States: MM (match / mismatch), INS (gap in the query, moving left), DEL (gap in the reference, moving up), and PI / PD (gap pending: the next cell's nI / nD bit decides whether the gap continues). The 3-bit pointers make the pending states necessary: a cell stores its outgoing gap flags, so the decision is made on the cell moved into.</p></div>
+<table>
+<tr><th>Code</th><th>Meaning</th><th>Move</th></tr>
+<tr><td class="m">2</td><td>match or mismatch</td><td>up and left</td></tr>
+<tr><td class="m">1</td><td>insertion</td><td>left</td></tr>
+<tr><td class="m">3</td><td>deletion</td><td>up</td></tr>
+<tr><td class="m">4</td><td>state change to a gap (no move)</td><td>—</td></tr>
+<tr><td class="m">0</td><td>stop (H = 0 reached)</td><td>—</td></tr>
+</table>
+<p class="cap">Codes are 4 bits, 16 per 64-bit record. The walk also stops after the code at row 0 or column 0.</p>
+<div class="dg scroll"><svg id="win" viewBox="0 0 520 200" role="img" aria-label="Walker packet register and three aligned window columns"></svg></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band al" id="out">
+<div class="wrap two even">
+<div>
+<span class="sec-n">10 · Gather and output</span>
+<h2>Fixed-size output beats, written in bursts</h2>
+<div class="plain"><b>In plain words.</b> The four engines' move lists are packed side by side into 64-byte memory words and written to HBM in long bursts, which is the efficient way to use memory.</div>
+<p><b>Gather</b> handles one batch at a time. It drains the four walkers of that batch's stream in parallel until each has delivered its last record. It keeps up to 32 path words per engine (512 codes = 2L, the reference's overflow cap). It then emits exactly 32 beats of 512 bits. Each beat holds 16 path steps for each of the 4 engines, one byte per code; codes beyond a path's length are 0, the host's terminator. It also emits one 128-bit record with each engine's max cell (16-bit i, 16-bit j). Bit 15 of i carries the drop flag.</p>
+<p><b>AxiW</b> is the only user of the gmem2 port. For each chunk of 8 batches it writes 8 × 32 contiguous beats as one burst train, then the chunk's 32 <code>tb_i</code> and 32 <code>tb_j</code> values as one burst each.</p>
+</div>
+<div><div class="dg scroll"><svg id="beat" viewBox="0 0 520 170" role="img" aria-label="Layout of a 512-bit output beat: 16 rows by 4 engines by 8 bits"></svg>
+<p class="cap">One beat = 64 bytes: byte (k·4 + b) is engine b's code for step 16·t + k.</p></div>
+<div class="eq">per batch (4 pairs, 256 x 256):
+  in : 4 x 4 query beats + 4 x 4 ref beats = 2 KB
+  out: 32 beats = 2 KB, + 16 B of max cells
+  one batch per ~256 clocks per CU -> ~4.8 GB/s / CU</div></div>
+</div>
+</section>
+
+<section class="band" id="rate">
+<div class="wrap two">
+<div>
+<span class="sec-n">11 · Throughput</span>
+<h2>The array is busy 97.9 % of the time</h2>
+<div class="plain"><b>In plain words.</b> Top speed = number of PEs × clock rate. The measured speed is 97.9 % of that top speed, so the only large levers left are more PEs or a faster clock.</div>
+<p>Peak is one cell per PE per clock: 4,096 × 300 MHz = 1,228.8 GCUPS. The card measures 1,202.8 GCUPS on the 200,000-pair benchmark, so 2.1 % of the clocks do no useful work. Possible causes, not yet measured: per-call start-up and drain (the first column needs about 512 clocks to reach PE 255), host-side gaps between kernel calls, and batches where Gather waits for the slowest of four walkers.</p>
+<p><b>Will the walkers keep up?</b> A path has at most about 511 diagonal-or-gap steps, plus state-change codes and one re-request every 32 up-moves. A stream delivers a new pair every 512 clocks, and with 4 slots a walker can fall up to three pairs behind before the fill waits. The credit and slot counters make waiting safe, never lossy.</p>
+<p>So more speed can only come from a faster clock or more PEs. Section 13 covers the clock, section 14 the layout and section 12 the area.</p>
+</div>
+<div>
+<div class="bars" aria-label="Throughput ladder, scaled to the 1,500 GCUPS goal">
+<div class="bar"><span>Goal: 1.5 TCUPS</span><i class="g" style="width:100%"></i><b>1,500</b></div>
+<div class="bar"><span>wk at a 310 MHz clock, same efficiency</span><i class="g" style="width:82.9%"></i><b>1,243</b></div>
+<div class="bar"><span>Peak, 16 × 256 PEs at 300 MHz</span><i class="g" style="width:81.9%"></i><b>1,229</b></div>
+<div class="bar"><span>wk on the card (F3b)</span><i class="o" style="width:80.2%"></i><b>1,203</b></div>
+<div class="bar"><span>rl at 293.5 MHz</span><i style="width:77.5%"></i><b>1,163</b></div>
+</div>
+<p class="cap">GCUPS. The 310 MHz row is arithmetic (1,202.8 × 310 / 300), not a measurement. 1.5 TCUPS at 97.9 % efficiency needs 5,107 PEs (20 engines) at 300 MHz, or 374 MHz with 16 engines.</p>
+</div>
+</div>
+</section>
+
+<section class="band al" id="area">
+<div class="wrap">
+<span class="sec-n">12 · Area</span>
+<h2>The fill is 88 % of an engine, and a PE costs 68 LUTs and 121 flip-flops</h2>
+<div class="plain"><b>In plain words.</b> Area is how much of the chip each part uses. The 4,096 PEs use almost all of it, and most of a PE is its registers (flip-flops), not its logic.</div>
+<div class="two even">
+<div>
+<table>
+<tr><th>Block, per CU</th><th class="n">LUT</th><th class="n">FF</th><th class="n">RAMB36</th><th class="n">DSP</th></tr>
+<tr class="hot"><td>Engines: 4 fills + 8 walkers + their FIFOs</td><td class="n">78,696</td><td class="n">128,131</td><td class="n">192</td><td class="n">512</td></tr>
+<tr><td>Gather</td><td class="n">1,613</td><td class="n">1,269</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>AxiW</td><td class="n">1,777</td><td class="n">2,778</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>LoaderR + LoaderQ</td><td class="n">1,201</td><td class="n">2,051</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Loader / output FIFOs and glue</td><td class="n">3,510</td><td class="n">1,876</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>4 m_axi adapters + control</td><td class="n">5,125</td><td class="n">7,529</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><b>CU total</b></td><td class="n"><b>91,922</b></td><td class="n"><b>143,634</b></td><td class="n"><b>192</b></td><td class="n"><b>512</b></td></tr>
+</table>
+<p class="cap">Routed chip, CU 1 (<code>kernel_hier_util_routed.rpt</code>). Inside the engines, the out-of-context build gives one FillTask = 17,328 LUT, 30,887 FF, 1,311 SRL, 48 RAMB36, 128 DSP, and one walker = 1,124 LUT, 504 FF. So the fills are about 88 % of the engines' LUTs and 96 % of their FFs. The m_axi adapters also hold 18 URAM as burst buffers.</p>
+</div>
+<div>
+<h3>Register inventory of one PE, from the source</h3>
+<table>
+<tr><th>Group</th><th>Registers</th><th class="n">Bits</th></tr>
+<tr><td>column chain (m1, m2)</td><td class="m">rp tk ep r ×2</td><td class="n">10</td></tr>
+<tr><td>query staging and rings</td><td class="m">qa qb qn0 qn1 qc0 qc1</td><td class="n">18</td></tr>
+<tr><td>substitution and clamp</td><td class="m">sS sp1 rvS rv1</td><td class="n">10</td></tr>
+<tr><td>stage 1 → 2 mid registers</td><td class="m">zm cim cdm vLm uUm xLm fLm fUm dirm rvm</td><td class="n">27</td></tr>
+<tr><td>cell state</td><td class="m">v ub x yb fI fb rvH</td><td class="n">15</td></tr>
+<tr class="hot"><td>column carry (m1, m2)</td><td class="m">ha ce ci tv ×2</td><td class="n">58</td></tr>
+<tr><td><b>total</b></td><td></td><td class="n"><b>138</b></td></tr>
+</table>
+<p class="cap">Measured: 30,887 FF / 256 = 121 per PE. Part of the carry (ha2, ce2) sits in the DSPs' P registers, and the deskew line (≈ 93 bits on average) is in SRLs, not flip-flops. The column carry is the largest single group, 42 % of a PE's bits.</p>
+</div>
+</div>
+<p>Why this matters: flip-flops outnumber LUTs 1.8 to 1 in the fill. A CLB (8 LUTs, 16 FFs) packs best when the two are balanced and related logic sits together. The placement directive SSI_SpreadLogic_high also spreads logic on purpose. The result is that 59 % of the LUTs occupy 88–92 % of the CLB sites, and every build with more engines has failed to route or lost too much clock.</p>
+</div>
+</section>
+
+<section class="band" id="timing">
+<div class="wrap">
+<span class="sec-n">13 · Timing</span>
+<h2>Wires, not logic: 77–96 % of each slow path's delay is routing</h2>
+<div class="plain"><b>In plain words.</b> The clock can go only as fast as the slowest connection between two registers allows. Here the slowest connections are long wires, mostly signals that must reach hundreds of places at once, not deep logic. Section 14 shows where on the chip they run.</div>
+<div class="two">
+<div>
+<p>The kernel clock period is 3.333 ns. After routing, the worst kernel setup slack is <b>+0.010 ns</b> over 1,636,380 endpoints, and hold slack is +0.010 ns. Vitis computes 300.9 MHz as achievable and caps it at the 300 MHz it was asked for. The clock reaches 647,299 loads through a tree with about 2.5 ns of insertion delay at both ends of a path, so skew is small but every path has only the period to work with.</p>
+<p>The PE cell is not in the slowest 200 paths: its compare-select is 2–3 LUT levels between registers next to each other. The OOC build of the CU closes at 358 MHz. What limits the chip falls into four groups:</p>
+<ol>
+<li><b>Walker → outs FIFO write (48 paths).</b> <code>w_len</code> → emit / stop / room logic → the FIFO's write enable and data, 6 LUT levels, ending in a net with fan-out 120. A full record write is decided and performed in one clock.</li>
+<li><b>Fan-out of control (about 35 fill + 21 walker paths, 0–2 levels, 92–96 % route).</b> In the fill, the reset and pipeline-state replicas (<code>ap_rst_n_inv</code>, <code>ap_CS_fsm</code>) reach hundreds of registers. The column token <code>in_tok</code> reaches the next-query select of all 256 PEs (<code>qn1_n[i] = in_tok ? qa[i] : qn0[i]</code>): 9 of the 200 paths. Most of the remaining fill paths are single-LUT hops over long wires, such as the registered store-write select into the BRAMs (<code>st_pws</code>). In the walker, the phase decode reaches every bit of the three 96-bit window registers.</li>
+<li><b>Reference base select (4 paths, 5–7 levels).</b> Each column the fill picks its 2-bit base out of the 128-bit reference word by the column's 6-bit offset (<code>rw.range(2o+1, 2o)</code>): a 64:1 mux built as LUT6 → MUXF7 → MUXF8 → LUT6, then the input mux and PE 0's match compare. Its data delay is 3.35 ns, longer than the period. It meets timing only because the capturing register's clock arrives later.</li>
+<li><b>Platform logic (38 HBM switch + 18 kernel→switch + 16 shell).</b> These are paths we don't design, but they compete for the same routing.</li>
+</ol>
+</div>
+<div>
+<h3>Where the 200 slowest paths are</h3>
+<div class="bars" id="pcls"></div>
+<h3>Logic levels of those paths</h3>
+<div class="dg"><svg id="lvl" viewBox="0 0 520 190" role="img" aria-label="Histogram of logic levels among the 200 slowest paths"></svg></div>
+<h3>Two paths, drawn to scale</h3>
+<div class="dg scroll"><svg id="pth" viewBox="0 0 560 170" role="img" aria-label="Delay breakdown of a walker path and a fill path"></svg>
+<p class="cap">Each block is one cell or net delay, scaled to the 3.333 ns period. Light blocks are the routed net delays from the report; dark blocks are logic, its total (0.604 ns and 0.817 ns) split evenly over the cells. The fill path is longer than the period and passes on clock skew.</p></div>
+<table>
+<tr><th>Process</th><th class="n">Worst slack</th><th>Levels</th><th class="n">Logic share</th></tr>
+<tr class="hot"><td>FillTask</td><td class="n">+0.010</td><td>1 (LUT3)</td><td class="n">2.6 %</td></tr>
+<tr class="hot"><td>WalkTask</td><td class="n">+0.038</td><td>0</td><td class="n">2.7 %</td></tr>
+<tr><td>Gather</td><td class="n">+0.104</td><td>4</td><td class="n">13.7 %</td></tr>
+<tr><td>AxiW</td><td class="n">+0.109</td><td>1</td><td class="n">7.1 %</td></tr>
+<tr><td>LoaderR</td><td class="n">+0.129</td><td>4</td><td class="n">10.5 %</td></tr>
+<tr><td>CU I/O</td><td class="n">+0.137</td><td>2</td><td class="n">8.5 %</td></tr>
+<tr><td>LoaderQ</td><td class="n">+0.552</td><td>3</td><td class="n">3.0 %</td></tr>
+</table>
+<p class="cap">Routed chip, <code>proc_worst_*.rpt</code> and <code>worst_unique_200.rpt</code>, ns at 300 MHz.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="layout">
+<div class="wrap">
+<span class="sec-n">14 · Layout</span>
+<h2>Where everything landed on the chip, and what is wrong with it</h2>
+<div class="plain"><b>In plain words.</b> After place and route every one of the design's 1.47 million primitives (LUTs, flip-flops, memories, DSPs) has a fixed spot on the silicon. A signal between two of them has to travel that distance over the routing wires. The pictures below are a map of the real wk chip: who sits where, how crowded each area is, and where the slowest signals run. The map explains why the clock stops at 300 MHz: logic is crowded, and many signals must reach hundreds of places at once over long wires.</div>
+<h3>How the map was made</h3>
+<p>The wk design was linked again with the same settings and its routed checkpoint saved (run R2, job 147169: same 300.9 MHz ceiling as wk). A Vivado script, <code>tcl/layout_analysis.tcl</code> (job 147170), then visited every placed primitive. It recorded its site, its kind and its owner: which CU, and inside the CU which task (fill engine, walker, FIFO, loader, AXI adapter). Primitives are counted in small square <b>bins</b> of the device's coordinate grid (RPM grid, 32 × 8 units per bin, 160 × 134 bins for the whole chip). It also exported the 300 worst setup paths with their start and end coordinates. The builder of this page (<code>tools/make_microarch.py</code>) draws the views from those files.</p>
+<h3>How to read the pictures</h3>
+<ul>
+<li>The chip is drawn as it sits on the card: <b>SLR0 at the bottom</b>, SLR1 at the top. The dashed orange line is the boundary between the dies, and the HBM switch lies along the bottom edge.</li>
+<li>Thin grey rectangles are the 64 <b>clock regions</b>, labelled X0Y0 (bottom left) to X7Y7 (top right).</li>
+<li>Each small square is one bin. Its colour depends on the view; a paler square means the owner holds a smaller share of that bin.</li>
+<li>Red lines are the <b>worst 60 setup paths</b>, from start point to a dot at the end point. Long red lines are slow signals that cross a large part of the chip.</li>
+</ul>
+<div class="imgs">
+<figure><img src="__IMG_OWNER__" alt="Floorplan coloured by owner: CU 1 and CU 3 fill SLR0, CU 2 and CU 4 fill SLR1, shell on the right, HBM switch along the bottom, worst paths drawn in red"><figcaption><b>A · Owner.</b> CU 1 (teal) and CU 3 (purple) share SLR0; CU 2 (orange) and CU 4 (green) share SLR1. The shell (dark) is the column on the right edge; the HBM switch (grey) is the strip along the bottom. The red worst paths cluster inside CU 3 and CU 1.</figcaption></figure>
+<figure><img src="__IMG_ENGINE__" alt="Floorplan coloured by fill engine with dashed bounding boxes and lines from each walker to its fill"><figcaption><b>B · Engines.</b> Each coloured patch is one fill engine (256 PEs). Dashed boxes are their bounding boxes. Lines join each fill's centre to the centre of its walkers; orange dots are walkers more than one clock region away from their fill.</figcaption></figure>
+<figure><img src="__IMG_DENSITY__" alt="Floorplan coloured by LUT density, red where more LUT cells than LUT6 sites"><figcaption><b>C · Crowding.</b> LUT cells per LUT6 site in each bin. Red bins hold more LUT functions than they have LUTs: the placer paired two small functions in one LUT6. A fifth of the chip is red, and the worst paths start and end in the crowded areas.</figcaption></figure>
+<figure><img src="__IMG_HARD__" alt="Floorplan of used block RAM, DSP and URAM columns"><figcaption><b>D · Memories and DSPs.</b> The vertical columns of block RAM (teal) and DSP (orange) in use. In 26 of the 64 clock regions over 90 % of the block RAM is taken, so an engine's pointer store spills into neighbouring regions.</figcaption></figure>
+</div>
+<p class="cap">Static images, generated from the layout data and also saved as <code>reports/img/wk_layout_*.svg</code>. The interactive map below shows the same data with hover read-outs.</p>
+<div class="dg" id="lwrap">
+<div class="ctl">
+<label for="lv">View <select id="lv"><option value="owner">owner (CU / shell / HBM switch)</option><option value="engine">fill engines</option><option value="density">LUT cells per LUT6 site</option><option value="hard">block RAM / DSP / URAM</option></select></label>
+<label><input type="checkbox" id="lp" checked> worst setup paths</label>
+<label><input type="checkbox" id="lb"> engine boxes</label>
+<label><input type="checkbox" id="lw"> walker → fill links</label>
+</div>
+<div class="scroll"><canvas id="lc" width="900" height="760" aria-label="Interactive floorplan of the routed wk chip"></canvas></div>
+<div class="legend" id="llegend"></div>
+<pre class="readout" id="lhov">Hover the map for the contents of a bin.</pre>
+</div>
+<h3>The numbers behind the pictures</h3>
+<div class="k k4">
+<div class="hot"><b>92 / 88 %</b><span>CLB sites in use, SLR0 / SLR1</span></div>
+<div><b>59 / 58 %</b><span>LUTs in use, SLR0 / SLR1</span></div>
+<div class="hot"><b>20 %</b><span>of bins over-full (3,486 of 17,231)</span></div>
+<div class="hot"><b>26 of 64</b><span>clock regions with block RAM &gt; 90 %</span></div>
+<div><b>191 of 200</b><span>worst paths with a net of fan-out ≥ 64</span></div>
+<div><b>0.073 ns</b><span>between worst and 200th-worst slack</span></div>
+<div><b>6,034</b><span>of 23,040 die-crossing wires used (26 %)</span></div>
+<div><b>14,210</b><span>distinct control sets in SLR0</span></div>
+</div>
+<p class="cap">From <code>out/layout/wk</code>: <code>util_slr.rpt</code> (sites, control sets, SLLs), <code>cells.csv</code> / <code>sites.csv</code> (bins), <code>paths.csv</code> (worst 300 paths, 300 MHz target).</p>
+
+<h3>Issues found in the layout</h3>
+<p>Each issue lists what the map shows, why it slows the chip, and what could fix it. Severity is about the clock: <span class="sev high">high</span> limits it directly today, <span class="sev med">med</span> makes the limiting paths longer, <span class="sev low">low</span> costs latency or room but not clock.</p>
+
+<div class="issue"><span class="sev high">high</span><div>
+<h4>1 · A timing wall, not a single slow path</h4>
+<p><b>What we see.</b> The 200 worst paths have slack between +0.010 and +0.083 ns. They differ by less than the delay of one short wire, and they lie in all four CUs (picture A, red lines).</p>
+<p><b>Why it matters.</b> Fixing any one path, or even a few dozen, does not raise the clock: the next one is only picoseconds behind. The clock rises only when a whole <i>class</i> of paths gets shorter. That is why the improvements in section 17 are written per class (output FIFO write, control fan-out, base select) and not per path.</p>
+<p><b>Fix.</b> Remove whole classes in the source (wk2 already removes the largest) and let tool options that work on every path (aggressive physical optimisation and fan-out replication, <i>impx + fanout</i>) take the rest. Together these routed at 329.8 MHz in K3 (section 16).</p>
+</div></div>
+
+<div class="issue"><span class="sev high">high</span><div>
+<h4>2 · Signals that fan out to hundreds of registers</h4>
+<p><b>What we see.</b> 191 of the 200 worst paths contain a net that drives 64 or more loads. 105 of them pass through at most one LUT, so their delay is almost all wire. Examples from the list below: the reset copy <code>ap_rst_n_inv</code> driving the state registers of a fill (fan-out 153); the token <code>in_tok</code> driving the next-query select of the PEs (fan-out 773); a walker's state register <code>ap_CS_fsm</code> driving its 288-bit window (fan-out 437, a path that runs from RPM x 2,296 to 568, across most of SLR0).</p>
+<p><b>Why it matters.</b> A net with hundreds of loads cannot be short: its loads are spread over the area of the engine, and the farthest one sets the delay. Since 59 % of the LUTs fill 92 % of the CLBs, the loads cannot be pulled closer together either.</p>
+<p><b>Fix.</b> Avoid the fan-out in the design. Let each PE latch its next query base when the token passes it, as the C-slow chain already carries the token. Leave datapath registers without a reset. Give each 32-bit slice of the walker window its own registered move flags. The fan-out replication script (<code>tcl/fanout_rl.tcl</code>) copies the worst drivers after placement, as a stop-gap.</p>
+</div></div>
+
+<div class="issue"><span class="sev high">high</span><div>
+<h4>3 · CU 3 holds half of the worst paths</h4>
+<p><b>What we see.</b> Of the 200 worst paths, 102 are in CU 3, 56 in CU 1, 32 in CU 2 and 10 in CU 4. 59 of them end at one FIFO, <code>cu3/outs_0_0</code>: the output queue of engine 0, stream 0, where the walker writes its records. CU 3 is also the only CU that spills across the die boundary (34 bins in SLR1).</p>
+<p><b>Why it matters.</b> The four CUs are identical, so the difference is only in where the placer put them. CU 3 shares SLR0 with CU 1 and the shell's PCIe and DMA logic, and got the more crowded, more stretched placement.</p>
+<p><b>Fix.</b> The walker-to-<code>outs</code> write is the class wk2 registers (record computed in one clock, written the next). The compute unit built alone went from 358 to 388 MHz with it. Constraining each CU to its own half of a die (issue 6) would also stop CU 3 from straddling the boundary.</p>
+</div></div>
+
+<div class="issue"><span class="sev med">med</span><div>
+<h4>4 · Some fill engines are stretched over many clock regions</h4>
+<p><b>What we see.</b> A fill engine normally covers 9 clock regions (median). <code>cu3/FillTask_2</code> covers 14 and <code>cu1/FillTask_3</code> covers 13, with a bounding box 1.7× the median; <code>cu4/FillTask_0</code> covers 11 and <code>cu4/FillTask_2</code> has a box 1.6× the median (picture B, and the engine table below).</p>
+<p><b>Why it matters.</b> The PE chain itself only connects neighbours, so it tolerates spreading. The broadcast nets of issue 2 do not: their length grows with the engine's size.</p>
+<p><b>Fix.</b> Smaller PEs (section 17, item 5) so an engine fits in fewer regions; or soft placement regions per engine. Earlier hard floorplans lost clock, so this needs an A/B build.</p>
+</div></div>
+
+<div class="issue"><span class="sev med">med</span><div>
+<h4>5 · Walkers placed far from their fill</h4>
+<p><b>What we see.</b> 13 of the 32 walkers sit more than one clock region (about 124 RPM-y units) from the centre of their fill engine, the farthest 354 units away, nearly three regions (<code>cu1/WalkTask_1_1</code>). Turn on <i>walker → fill links</i> in the map, or see picture B.</p>
+<p><b>Why it matters.</b> A walker reads its fill's pointer store every clock, through the <code>words</code> FIFO, and returns credits and requests the other way. A long walker-to-fill distance makes these handshakes long wires. Walkers are small (1,124 LUTs), so the placer moves them to wherever there is room, often outside their engine's crowded area.</p>
+<p><b>Fix.</b> Already partly done: the wk packet register means the walker no longer uses the FIFO output in the same clock. A further register stage on the request/credit path, or placing each walker with its fill, would make distance harmless.</p>
+</div></div>
+
+<div class="issue"><span class="sev med">med</span><div>
+<h4>6 · The two CUs on each die are interleaved</h4>
+<p><b>What we see.</b> CU 1 and CU 3 both hold at least a quarter of the cells in 259 bins; CU 2 and CU 4 in 141 bins (picture A: teal and purple mix across SLR0).</p>
+<p><b>Why it matters.</b> CUs share no logic, so mixing them only lengthens each one's wires and makes them compete for the same routing tracks.</p>
+<p><b>Fix.</b> A soft region (pblock) per CU, half a die each. One region per CU was tried before and lost about 3 MHz on its own, which is inside the ~3 % run-to-run noise. It was retried together with impx + fanout and CU regions (C5): ceiling 300.7 MHz at a 300 target, so the question is still open at a higher target.</p>
+</div></div>
+
+<div class="issue"><span class="sev med">med</span><div>
+<h4>7 · Crowded logic: 92 % of CLBs used for 59 % of the LUTs</h4>
+<p><b>What we see.</b> 92 % (SLR0) and 88 % (SLR1) of the CLBs are in use, yet only 59 % and 58 % of the LUTs. A fifth of the bins (3,486 of 17,231) hold more LUT functions than LUT sites, and the median bin is at 0.88 (picture C).</p>
+<p><b>Why it matters.</b> A CLB counts as used as soon as one of its LUTs or FFs is. The fill has 1.8 flip-flops per LUT. FFs in a CLB half must share clock-enable and reset (one control set), and SLR0 alone has 14,210 distinct control sets. So many CLBs are filled by their FFs while half their LUTs stay empty. Crowding leaves no room to place connected logic closer together, and routing must detour around congested areas.</p>
+<p><b>Fix.</b> Fewer flip-flops per PE (the column carry is 58 of its 138 register bits) and fewer distinct control sets (no reset or enable on datapath registers). Both pack the same design into fewer CLBs, and that shortens every wire.</p>
+</div></div>
+
+<div class="issue"><span class="sev med">med</span><div>
+<h4>8 · The block RAM columns are full where the engines are</h4>
+<p><b>What we see.</b> In 26 of the 64 clock regions over 90 % of the block RAM is in use, many at 100 % (X2Y6 36 of 36, X4Y5 24 of 24, X4Y2 22 of 22, X7Y2 22 of 22) (picture D).</p>
+<p><b>Why it matters.</b> Each engine needs 48 RAMB36 for its pointer store, next to its PEs. Where a region's RAM is used up, the store is placed in the next region, and the deskew write path and the walker read path get longer. This is also the wall that stopped 20 engines: the 3-bit pointer brought RAM from 99 % to 71 %, but the RAM that is left is in the wrong places.</p>
+<p><b>Fix.</b> Spread engines so that each sits over its own RAM columns (part of issue 6), or store the pointers more densely (URAM is 88 % free).</p>
+</div></div>
+
+<div class="issue"><span class="sev low">low</span><div>
+<h4>9 · CU 2 and CU 4 sit on the die away from the memory</h4>
+<p><b>What we see.</b> The centres of CU 2 and CU 4 are at RPM y 744 and 900, in SLR1; the HBM switch is at y 0. Their memory traffic crosses the die boundary.</p>
+<p><b>Why it matters.</b> The shell inserts pipeline registers on these crossings, so they add a few clocks of latency but do not limit the clock. The loaders keep enough requests in flight to hide it, and CU 2 and CU 4 have no more critical paths than the others.</p>
+<p><b>Fix.</b> None needed.</p>
+</div></div>
+
+<h3>Per-engine placement</h3>
+<div class="scroll"><table id="engtab"><thead><tr><th>Fill engine</th><th class="n">Cells</th><th class="n">Box W × H (RPM)</th><th class="n">Clock regions</th><th>Regions</th><th>Die</th></tr></thead><tbody></tbody></table></div>
+<h3>The 25 worst setup paths</h3>
+<div class="scroll"><table id="pathtab"><thead><tr><th class="n">Slack ns</th><th class="n">Delay ns</th><th class="n">LUT levels</th><th class="n">Fan-out</th><th class="n">Span</th><th>From</th><th>To</th></tr></thead><tbody></tbody></table></div>
+<p class="cap">Slack at the 300 MHz target of the R2 relink. Span is the Manhattan distance between start and end in RPM-y units (a clock region is about 124 tall). <i>ctrl_other</i> is a CU's control logic (reset, start/done, AXI adapters).</p>
+<details><summary>All automatic findings of the layout analysis</summary><div id="lflags"></div></details>
+</div>
+</section>
+
+<section class="band al" id="power">
+<div class="wrap two even">
+<div>
+<span class="sec-n">15 · Power</span>
+<h2>65.8 W at 300 MHz, with 9 W left below the card's rating</h2>
+<div class="plain"><b>In plain words.</b> Power is what the card draws from the PCIe slot. The card is rated for 75 W; the design draws 65.8 W while aligning.</div>
+<p>Measured on the card (run P2): 28.2 W idle with the bitstream loaded, 65.8 W mean and 66.0 W peak with kernels back to back for 10 s, 5.23 A on the 12 V rail. The work itself costs 37.6 W, about 31 pJ per cell. The run guard allows 75 W and 6.25 A, the card's rating. At that energy per cell, 1.5 TCUPS would need about 74.7 W.</p>
+<p>A vectorless Vivado estimate of the previous design (rl, run M1b) shows where the dynamic power goes: about 5.8 W per CU, of which each FillTask is 1.2–1.4 W. Walkers, loaders and output are under 0.4 W per CU. Across the chip, signals (wires) take 10.1 W and clocks 5.6 W, while DSPs take 3.0 W and block RAM 2.8 W.</p>
+</div>
+<div>
+<div class="bars">
+<div class="bar"><span>Idle (shell, HBM, static)</span><i class="g" style="width:37.6%"></i><b>28.2</b></div>
+<div class="bar"><span>Alignment work</span><i class="o" style="width:50.1%"></i><b>37.6</b></div>
+<div class="bar"><span>Headroom to 75 W</span><i class="g" style="width:12.3%;opacity:.5"></i><b>9.2</b></div>
+</div>
+<p class="cap">Watts, card measurement P2. Bar widths are a share of 75 W.</p>
+<div class="bars">
+<div class="bar"><span>Signals (routing)</span><i style="width:100%"></i><b>10.1</b></div>
+<div class="bar"><span>Clocks</span><i style="width:55%"></i><b>5.6</b></div>
+<div class="bar"><span>LUT logic</span><i style="width:57%"></i><b>5.8</b></div>
+<div class="bar"><span>DSP</span><i style="width:30%"></i><b>3.0</b></div>
+<div class="bar"><span>Block RAM</span><i style="width:28%"></i><b>2.8</b></div>
+</div>
+<p class="cap">Watts, whole chip, Vivado vectorless estimate of rl at 300 MHz (M1b). An estimate, not a measurement.</p>
+</div>
+</div>
+</section>
+
+<section class="band al" id="clk">
+<div class="wrap">
+<span class="sec-n">16 · Above 300 MHz</span>
+<h2>The design routes at 330 MHz, but the card's data clock stops at 300</h2>
+<div class="plain"><b>In plain words.</b> Asked properly, the tools placed and routed the design for 330 MHz, 10 % faster. On the card those builds compute correct results, but after a fraction of a second the card's memory path fails. Tests show the failure comes from the clock that the platform shares with its own memory logic, not from our design. Giving our engines a separate clock is the fix now being built.</div>
+<div class="two">
+<div>
+<h3>Asking for a faster clock</h3>
+<p>Every build before December 10 was placed and routed against the platform's default 300 MHz, so no build could report more than 300. Two ways of asking for more turned out not to work. <code>--clock.defaultFreqHz</code> only labels the kernel (probe P3). <code>--kernel_frequency</code> raises the target, but Vitis wrote the constraint at the 100 MHz input of the clock generator (F3c). The build now corrects that constraint before placement (<code>KCLK</code>, <code>tcl/kclk_override.tcl.in</code>), and the logs confirm the period changed from 10.000 to 3.030 ns.</p>
+<table>
+<tr><th>Build</th><th>Contents</th><th class="n">Routed clock</th><th class="n">Expected GCUPS</th></tr>
+<tr><td>K1</td><td>wk</td><td class="n">312.5</td><td class="n">1,253.1</td></tr>
+<tr><td>K2</td><td>wk2</td><td class="n">309.3</td><td class="n">1,240.3</td></tr>
+<tr class="hot"><td>K3</td><td>wk + impx + fanout</td><td class="n">329.8</td><td class="n">1,322.5</td></tr>
+<tr class="hot"><td>K4</td><td>wk2 + impx + fanout</td><td class="n">330.0</td><td class="n">1,323.3</td></tr>
+</table>
+<p class="cap">Expected = 4,096 PEs × clock × 0.979 (wk's measured efficiency). The same impx + fanout options were worth only +1 MHz of headroom at a 300 target (C4, ceiling 301.9) but +17 MHz at 330 (K3 against K1).</p>
+<h3>What happened on the card</h3>
+<ul>
+<li>All four pass every exactness test, and the full 200,000-pair run they complete first is exact: 0 mismatches against the Python reference.</li>
+<li>All four then crash after 8–13 of the 23 benchmark passes. The host either loses a memory copy (K3: "unable to sync BO", the card's <b>AXI firewall</b> on the host-to-card data path trips and the card resets itself) or gets a bus error. Rerunning K1 and K4 gives the same.</li>
+<li>Not the card: the original wk reran the same afternoon, exact, 1,203.1 GCUPS. Not power: peaks of 60–62 W against the 75 W guard. Not lost constraints: the clock-crossing exceptions are identical to wk's.</li>
+</ul>
+</div>
+<div>
+<h3>The decisive test</h3>
+<p>The xclbin file stores the clock it asks the card for. Lowering that number (never raising it above what routed) runs the same bitstream slower:</p>
+<table>
+<tr><th>Bitstream</th><th class="n">Clock asked</th><th>Result</th></tr>
+<tr><td>K1 (routed 312.5)</td><td class="n">300</td><td><b>exact, 1,201.6 GCUPS, 23 of 23 passes</b></td></tr>
+<tr class="hot"><td>K3 (routed 329.8)</td><td class="n">305</td><td>crash after 14 passes</td></tr>
+<tr class="hot"><td>K3</td><td class="n">310</td><td>crash after 12</td></tr>
+<tr class="hot"><td>K3</td><td class="n">315</td><td>crash after 12</td></tr>
+<tr class="hot"><td>K3</td><td class="n">320</td><td>crash after 10</td></tr>
+</table>
+<p>K3 fails even at 305 MHz with 25 MHz of routed margin, while K1 works at 300. The limit is therefore the clock itself. Our kernels run on the platform's <b>data clock</b> (<code>aclk_kernel_00</code>), which also drives the shell's memory interconnect between the kernels, the HBM and the host DMA. That logic was built for 300 MHz and fails above it on the card.</p>
+<h3>What it would be worth</h3>
+<p>The host prints when each CU finishes each pass. From those times (checked on wk: 1,202.5 estimated against 1,203.1 measured) the passes that did run were at about <b>1,248</b> (K1), <b>1,225</b> (K2), <b>1,298</b> (K3) and <b>1,324</b> (K4) GCUPS. These are estimates, not results: a result needs the full benchmark to finish.</p>
+<h3>The fix being built</h3>
+<p>Vitis can give the kernels a clock of their own, generated from the platform's fixed reference clock (clock 2), while the shell's memory logic stays on its 300 MHz data clock. It inserts clock-domain crossings between the two (probe P5). The platform's second kernel clock cannot be used for this: Vitis accepts only fixed clocks as the source (P4). Builds G1–G4 (wk and wk2, impx + fanout, at 330 and 315 MHz) are running. A generated clock is not lowered automatically when timing fails, so a build counts only if its routing meets the target.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="next">
+<div class="wrap">
+<span class="sec-n">17 · Improvements</span>
+<h2>Where the next clock and the next PEs come from</h2>
+<div class="plain"><b>In plain words.</b> Speed = PEs × clock × efficiency. Efficiency is already 97.9 %, so each item below either raises the clock or makes room for more PEs. Every estimate is written as that product and is only a result once a card run confirms it.</div>
+<p>Ranked by expected gain for the effort. Each fix targets a measured path class, a layout issue from section 14, or a resource.</p>
+<div class="imp"><div class="r">1</div><div><h3>A separate clock for the kernels</h3><p>Section 16: the design routes at 329.8–330 MHz (K3, K4) and computes correct results at that speed, but the platform's data clock fails above 300 MHz on the card. G1–G4 give the compute units a clock generated from the fixed reference, leaving the shell at 300 MHz. Expected if timing is met: 4,096 × 330 × 0.979 = 1,323.3 GCUPS (+10 %), or 1,263.2 at 315 MHz.</p><span class="tag">running</span><span class="tag">+5 to +10 %</span></div></div>
+<div class="imp"><div class="r">2</div><div><h3>Register the walker's output record (wk2)</h3><p>Compute the record in one clock and write it to <code>outs</code> the next, so the 6-level emit / room logic no longer drives a write enable with fan-out 120. This targets the largest path class (48 of 200; 59 of the worst paths end at <code>cu3/outs_0_0</code>, layout issue 3). wk2 matches the reference in simulation and co-simulation. Built alone, the compute unit closes at 388 MHz against wk's 358. On the chip it routed at 300 (300 target), 309.3 (K2) and 330.0 MHz (K4, with impx + fanout). Its card efficiency is still unmeasured, because the K builds crash.</p><span class="tag">built</span><span class="tag">waits on item 1</span></div></div>
+<div class="imp"><div class="r">3</div><div><h3>Take control out of the fill's datapath</h3><p>Three fan-out sources: the token's next-query select across 256 PEs (fan-out 773), the reset to datapath registers that do not need one, and the task's pipeline-state replicas (layout issue 2). Fixes: let each PE latch its next query on the token as it passes, or keep one registered token copy per 32-PE group; leave datapath registers without reset; drive always-enabled registers without a clock enable. This also cuts control sets (issue 7).</p><span class="tag">36 paths</span><span class="tag">needs csim + cosim</span></div></div>
+<div class="imp"><div class="r">4</div><div><h3>Shift the reference word instead of indexing it; split the walker's window enables</h3><p>Shift the stream's 128-bit reference word right by 2 bits every column, so the current base is always bits 1:0, as the query staging already does. That removes the 64:1 mux and its 7 levels. In the walker, give each 32-bit slice of the window its own registered move flags, so the state decode no longer fans out to 288 bits (fan-out 437).</p><span class="tag">4 + 21 paths</span></div></div>
+<div class="imp"><div class="r">5</div><div><h3>Smaller PEs, so more engines fit and wires shorten</h3><p>The column carry is 58 of a PE's 138 register bits. Options: carry only the row index where needed, move more of the carry into the idle DSPs (3,900 unused), share the query rings between streams. Fewer flip-flops per LUT packs the CLBs tighter (layout issue 7), which shortens wires for the same 16 engines or makes room for 18–20 engines within the 9 W of power headroom.</p><span class="tag">biggest lever</span><span class="tag">weeks</span></div></div>
+<div class="imp"><div class="r">6</div><div><h3>Placement: keep CUs apart and walkers near their fill</h3><p>Three alternative placement directives gave ceilings of 300.8 (Explore), 300.1 (ExtraTimingOpt) and 298.7 MHz (AltSpreadLogic_medium) against wk's 300.9. None is better, so placement directives alone are done. The layout shows interleaved CUs (issue 6), stretched engines (4) and far walkers (5). Soft regions per CU, and per engine with its walkers, are the next placement experiment, built on top of item 1.</p><span class="tag">next</span></div></div>
+<div class="imp"><div class="r">7</div><div><h3>Recover the last 2.1 %</h3><p>Measure where the 26 GCUPS between 1,202.8 and 1,228.8 go: per-call start-up and drain, host gaps between calls, and Gather waiting on the slowest walker. Then overlap or batch accordingly. Separately, packing 4 bases per byte on the host would cut input traffic by 4×. That is not a speed limit today, but it would save some power.</p><span class="tag">up to +26 GCUPS</span></div></div>
+</div>
+</section>
+
+<section class="band" id="glossary">
+<div class="wrap">
+<span class="sec-n">18 · Glossary</span>
+<h2>Terms used in this report</h2>
+<dl class="glos">
+<dt>Affine gap</dt><dd>Gap scoring with a cost to open a gap and a smaller cost per extra letter (here −2 and −1).</dd>
+<dt>Anti-diagonal</dt><dd>The cells of the table with the same <i>i</i> + <i>j</i>. They do not depend on each other and are computed together.</dd>
+<dt>AXI, m_axi</dt><dd>The bus protocol between the kernels and memory. An m_axi port is a kernel's master interface to HBM.</dd>
+<dt>AXI firewall</dt><dd>Shell logic that watches a bus for a stalled or illegal transfer and cuts it off, so the card stays manageable. It tripped in the 330 MHz card runs.</dd>
+<dt>Bin</dt><dd>A small square of the layout map (32 × 8 RPM units) over which placed primitives are counted.</dd>
+<dt>Block RAM (RAMB36)</dt><dd>A 36 Kb on-chip memory with two ports.</dd>
+<dt>C-slow</dt><dd>Running two independent problems through the same pipeline on alternate clocks, so a two-stage loop is fully used.</dd>
+<dt>CLB</dt><dd>Configurable logic block: 8 LUTs and 16 flip-flops.</dd>
+<dt>Clock region</dt><dd>A rectangular tile of the die with its own clock distribution; the U50 has 64 (X0Y0–X7Y7).</dd>
+<dt>Compute unit (CU)</dt><dd>One instance of the kernel on the chip. wk has 4, each with 4 engines.</dd>
+<dt>Control set</dt><dd>The combination of clock, clock-enable and reset that a flip-flop uses. FFs packed together must share one.</dd>
+<dt>Credit</dt><dd>A token that allows one more item to be sent into a FIFO; returned when the receiver removes an item. Makes a FIFO write never fail.</dd>
+<dt>Deskew</dt><dd>Delay lines that realign pointers produced on an anti-diagonal into whole columns.</dd>
+<dt>DSP48E2</dt><dd>Hard arithmetic block (multiplier + 48-bit adder).</dd>
+<dt>Engine</dt><dd>One fill array of 256 PEs with its pointer store and two walkers.</dd>
+<dt>Fan-out</dt><dd>The number of inputs one signal drives. High fan-out nets are long and slow.</dd>
+<dt>FIFO</dt><dd>A first-in first-out queue between two tasks (<code>hls::stream</code>).</dd>
+<dt>Fill</dt><dd>The part of an engine that computes the score table and the pointers.</dd>
+<dt>Fmax, slack</dt><dd>The highest usable clock; the time a path has to spare within the clock period.</dd>
+<dt>GCUPS / TCUPS</dt><dd>10<sup>9</sup> / 10<sup>12</sup> cell updates per second.</dd>
+<dt>HBM, pseudo-channel</dt><dd>High-bandwidth memory in the FPGA package; it is split into 32 independently addressed channels.</dd>
+<dt>HLS</dt><dd>High-level synthesis: compiling C++ into a hardware circuit.</dd>
+<dt>impx, fanout</dt><dd>Build options used here: aggressive physical optimisation and routing (impx), and a script that replicates high-fan-out drivers after placement (fanout).</dd>
+<dt>LUT, SRL</dt><dd>6-input look-up table; a LUT used as a shift register.</dd>
+<dt>OOC</dt><dd>Out-of-context: building one compute unit alone, without the shell, to measure its own speed and size.</dd>
+<dt>PE</dt><dd>Processing element: one row's calculator in the systolic array.</dd>
+<dt>Pointer</dt><dd>3 bits per cell recording where its score came from and whether gaps continue.</dd>
+<dt>RPM grid</dt><dd>The device's placement coordinate system, used for the layout map.</dd>
+<dt>Shell</dt><dd>The fixed platform part of the FPGA: PCIe, DMA, clocks, HBM switch, management.</dd>
+<dt>SLR, SLL</dt><dd>Super logic region (one silicon die of the chip); super long line (a wire between dies).</dd>
+<dt>Systolic array</dt><dd>A chain of identical PEs that pass data to their neighbours every clock.</dd>
+<dt>Traceback</dt><dd>Following the pointers back from the best cell to recover the alignment.</dd>
+<dt>Walker</dt><dd>The state machine that performs the traceback, one step per clock.</dd>
+<dt>xclbin</dt><dd>The file loaded onto the card: bitstream plus clock and memory metadata.</dd>
+</dl>
+</div>
+</section>
+
+<footer class="band al"><div class="wrap">
+<p>Sources: <code>designs/swg_v4_wk/src/short_top.cpp</code> (all structure, widths and protocols); routed build <code>builds/swg_v4_wk_pe256_nb4_nk4_L256/impl</code> (utilisation, <code>worst_unique_200.rpt</code>, <code>proc_worst_*.rpt</code>, timing summary); OOC build <code>out/ooc/swg_v4_wk_nb4_v2.6</code> (per-task area); card runs F3b (throughput) and P2 (power); Vivado power estimate M1b (rl). Layout: <code>out/layout/wk</code> (R2 relink 147169, <code>tcl/layout_analysis.tcl</code> job 147170), images <code>reports/img/wk_layout_*.svg</code>. Clock: K1–K4 builds 147177–147180, card runs and clock sweep 2026-12-10 (<code>run/card_clk_sweep.sh</code>), probes P3–P5. Page built by <code>tools/make_microarch.py</code> from <code>reports/swg_v4_wk_microarch.src.html</code>. Run log: <code>designs/RUNS.md</code>; notes: <code>designs/swg_v4_wk/NOTES.md</code>. Generated 2026-12-10.</p>
+</div></footer>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const T=(x,y,s,a)=>`<text x="${x}" y="${y}" ${a||''}>${s}</text>`;
+const R=(x,y,w,h,f,st,a)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${st||'none'}" ${a||''}/>`;
+const L=(x1,y1,x2,y2,st,a)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${st}" ${a||''}/>`;
+const AR='marker-end="url(#ah)"';
+const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--or)"/></marker></defs>`;
+
+// chip floorplan CUs
+(()=>{let s='';const cu=(x,y,k,slr)=>{let o=R(x,y,200,190,'var(--panel)','var(--ink)','rx="4"')+T(x+10,y+22,`CU ${k}`,'font-weight="600"')+T(x+190,y+22,`HBM[${3*(k-1)}..${3*(k-1)+2}]`,'text-anchor="end" font-size="12" class="s mono"');
+for(let e=0;e<4;e++){const ex=x+10+(e%2)*95,ey=y+34+Math.floor(e/2)*74;o+=R(ex,ey,85,64,'var(--s0f)','var(--s0)','rx="3"')+T(ex+42,ey+26,`E${e}`,'text-anchor="middle" font-weight="600"')+T(ex+42,ey+46,'256 PE','text-anchor="middle" font-size="12" class="s"');}
+return o;};
+s+=cu(40,48,2,1)+cu(260,48,4,1)+cu(40,290,1,0)+cu(260,290,3,0);
+s+=L(140,480,140,504,'var(--bram)','stroke-width="2"')+L(360,480,360,504,'var(--bram)','stroke-width="2"');
+s+=L(140,238,140,290,'var(--bram)','stroke-width="2" stroke-dasharray="3 3"')+L(360,238,360,290,'var(--bram)','stroke-width="2" stroke-dasharray="3 3"');
+document.getElementById('cuS1').innerHTML=s;})();
+
+// CU dataflow
+(()=>{const g=document.getElementById('cudf');let s=defs;
+const box=(x,y,w,h,t,sub,f,st)=>R(x,y,w,h,f||'var(--bg)',st||'var(--ink)','rx="4"')+T(x+w/2,y+h/2-(sub?4:-5),t,'text-anchor="middle" font-weight="600"')+(sub?T(x+w/2,y+h/2+14,sub,'text-anchor="middle" font-size="12" class="s"'):'');
+s+=box(10,40,110,52,'LoaderR','gmem3 + gmem1')+box(10,320,110,52,'LoaderQ','gmem0');
+s+=L(65,92,65,320,'var(--ink)',AR+' stroke-width="1.2"')+T(72,210,'lqs (d32)','font-size="12" class="s mono"');
+for(let e=0;e<4;e++){const y=20+e*98;s+=R(200,y,330,84,'var(--panel)','var(--ink)','rx="4"')+T(210,y+16,`engine ${e}`,'font-size="12" class="s"');
+s+=box(212,y+24,120,50,'Fill','256 PE · 48 BRAM','var(--s0f)','var(--s0)');
+s+=box(400,y+24,58,23,'W0','', 'var(--bg)')+box(400,y+51,58,23,'W1','','var(--bg)');
+s+=L(332,y+40,400,y+36,'var(--ink)',AR)+L(332,y+56,400,y+62,'var(--ink)',AR);
+s+=L(458,y+36,580,170+e*20,'var(--ink)',AR+' stroke-width="0.8"')+L(458,y+62,580,176+e*20,'var(--ink)',AR+' stroke-width="0.8"');
+s+=L(120,66,212,y+40,'var(--ink)',AR+' stroke-width="0.8"')+L(120,346,212,y+58,'var(--ink)',AR+' stroke-width="0.8"');}
+s+=T(200,13,'fill→walker: jobs, words · walker→fill: req, crd, done','font-size="11" class="s mono"');
+s+=box(580,140,80,110,'Gather','pb[4][32]')+box(680,140,72,110,'AxiW','gmem2');
+s+=L(660,195,680,195,'var(--ink)',AR)+T(620,268,'outs d32 ×8','text-anchor="middle" font-size="11" class="s mono"')+T(716,128,'beats, ijs','text-anchor="middle" font-size="11" class="s mono"');
+s+=T(10,32,'→ rws · metas · cmds','font-size="11" class="s mono"')+T(10,390,'→ qws · qls','font-size="11" class="s mono"');
+g.innerHTML=s;})();
+
+// space-time C-slow
+(()=>{const s=document.getElementById('st');const P=8,C=24,x0=50,y0=34,cw=19,ch=36;let o='';
+o+=T(x0,20,'clock →','font-size="12" class="s"')+T(12,y0+ch*P/2,'PE','font-size="12" class="s" transform="rotate(-90 18 '+(y0+ch*P/2)+')"');
+for(let c=0;c<C;c+=4)o+=T(x0+c*cw+cw/2,y0-4,c,'text-anchor="middle" font-size="11" class="s mono"');
+for(let i=0;i<P;i++){o+=T(x0-8,y0+i*ch+ch/2+4,i,'text-anchor="end" font-size="12" class="mono"');
+for(let t=0;t<C;t++){const k=t-2*i;if(k<0)continue;const str=k%2,j=Math.floor(k/2);
+o+=R(x0+t*cw+1,y0+i*ch+1,cw-2,ch/2-2,str?'var(--s1f)':'var(--s0f)',str?'var(--s1)':'var(--s0)','stroke-width=".6"');
+o+=T(x0+t*cw+cw/2,y0+i*ch+ch/2-6,j,'text-anchor="middle" font-size="10" class="mono"');
+const k2=k-1;if(k2>=0){const s2=k2%2,j2=Math.floor(k2/2);o+=R(x0+t*cw+1,y0+i*ch+ch/2,cw-2,ch/2-2,'none',s2?'var(--s1)':'var(--s0)','stroke-width="1" stroke-dasharray="2 1.5"');o+=T(x0+t*cw+cw/2,y0+i*ch+ch-6,j2,'text-anchor="middle" font-size="10" class="mono s"');}}}
+o+=T(x0,y0+P*ch+18,'top half: stage 1 · dashed lower half: stage 2 of the other stream','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// PE cell datapath
+(()=>{const s=document.getElementById('celld');let o=defs;
+const b=(x,y,w,h,t,f,st)=>R(x,y,w,h,f||'var(--bg)',st||'var(--ink)','rx="3"')+T(x+w/2,y+h/2+5,t,'text-anchor="middle" font-size="13"');
+o+=T(20,20,'from left (own state)','font-size="12" class="s"')+T(20,36,'vL xL fL','class="mono" font-size="13"');
+o+=T(20,104,'from PE i−1','font-size="12" class="s"')+T(20,120,'uU yU fU','class="mono" font-size="13"');
+o+=T(20,190,'two clocks ahead','font-size="12" class="s"')+T(20,206,"s' = max(s, −Hd)",'class="mono" font-size="13"');
+o+=b(150,20,70,30,'+ cI')+b(150,96,70,30,'+ cD')+b(240,58,90,40,'max · dir');
+o+=L(110,32,150,35,'var(--ink)',AR)+L(110,116,150,111,'var(--ink)',AR)+L(220,35,240,70,'var(--ink)',AR)+L(220,111,240,88,'var(--ink)',AR)+L(150,200,285,98,'var(--ink)',AR);
+o+=R(348,40,18,90,'var(--orf)','var(--or)')+T(357,148,'mid','text-anchor="middle" font-size="12" class="s"');
+o+=L(330,78,348,78,'var(--ink)',AR);
+o+=b(384,20,80,30,"v' = z−uU")+b(384,58,80,30,"u' = z−vL")+b(384,96,80,30,'di, dd ≤ q');
+o+=L(366,60,384,35,'var(--ink)',AR)+L(366,80,384,73,'var(--ink)',AR)+L(366,100,384,111,'var(--ink)',AR);
+o+=b(480,20,70,30,'→ own')+b(480,58,70,30,'→ PE i+1')+b(480,96,70,30,'ptr 3b');
+o+=L(464,35,480,35,'var(--ink)',AR)+L(464,73,480,73,'var(--ink)',AR)+L(464,111,480,111,'var(--ink)',AR);
+o+=T(240,250,'stage 1 · stream ph','font-size="13" font-weight="600" fill="var(--s0)"')+T(384,250,'stage 2 · stream 1−ph','font-size="13" font-weight="600" fill="var(--s1)"');
+o+=L(515,126,515,180,'var(--ink)',AR)+T(515,196,'deskew → store','text-anchor="middle" font-size="12" class="s"');
+o+=T(20,282,'all values 2–4 bits wide; the 11-bit H is rebuilt only in the DSP carry','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// DSP lanes
+(()=>{const s=document.getElementById('dspl');const W=500,x0=30,bw=W/48;let o='';
+const lanes=[[0,10,'H_a','var(--s0f)'],[10,1,'','var(--rule)'],[11,11,'D_a','var(--dspf)'],[22,1,'','var(--rule)'],[23,10,'H_b','var(--s1f)'],[33,1,'','var(--rule)'],[34,11,'D_b','var(--dspf)'],[45,1,'c','var(--rule)'],[46,2,'','none']];
+lanes.forEach(([b,n,t,f])=>{const x=x0+(48-b-n)*bw;o+=R(x,40,n*bw,44,f,'var(--ink)','stroke-width=".8"');if(t)o+=T(x+n*bw/2,67,t,'text-anchor="middle" font-size="13" font-weight="600"');});
+[0,11,23,34,47].forEach(b=>o+=T(x0+(48-b-.5)*bw,100,b,'text-anchor="middle" font-size="11" class="s mono"'));
+o+=T(x0,28,'P = C + A:B   (one DSP48E2 ALU add, latency 0, P register = carry register)','font-size="12" class="s"');
+o+=T(x0,130,'H lane: hacc + V (10 b, mod 1024)   ·   D lane: f + V (11 b, bit 10 = new maximum)','font-size="12" class="s"');
+o+=T(x0,150,'two rows per DSP → 128 DSP per engine, 2,048 on the chip','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// deskew
+(()=>{const s=document.getElementById('desk');const n=8,x0=70,y0=20,dx=26,dy=26;let o='';
+for(let r=0;r<n;r++){const y=y0+(n-1-r)*dy;o+=T(x0-10,y+5,`row ${r}`,'text-anchor="end" font-size="12" class="mono"');
+const tp=x0+2*r*dx/2;o+=`<circle cx="${tp}" cy="${y}" r="6" fill="var(--s0)"/>`;
+const al=x0+(n-1)*dx;if(al>tp)o+=R(tp+8,y-4,al-tp-8,8,'var(--orf)','var(--or)','stroke-width=".8"');
+o+=`<circle cx="${al+40}" cy="${y}" r="6" fill="var(--s0)" stroke="var(--ink)"/>`;o+=T(al+54,y+5,r<n-1?`delay ${2*(n-1-r)}`:'delay 0','font-size="11" class="s mono"');}
+o+=R(x0+(n-1)*dx+30,y0-12,20,n*dy,'none','var(--ink)','stroke-dasharray="3 2"');
+o+=T(x0,y0+n*dy+14,'produced (row r at clock 2r)','font-size="12" class="s"')+T(x0+(n-1)*dx-10,y0+n*dy+14,'aligned: one bank word','font-size="12" class="s"');
+o+=T(x0,y0+n*dy+34,'real groups have 32 rows: delay 2·(31−r), up to 62 clocks','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// bank organisation
+(()=>{const s=document.getElementById('bank');let o='';const x0=40;
+for(let st=0;st<2;st++)for(let g=0;g<8;g++){const x=x0+g*56,y=20+st*76;o+=R(x,y,50,60,st?'var(--s1f)':'var(--s0f)',st?'var(--s1)':'var(--s0)','rx="2"');for(let k=1;k<4;k++)o+=L(x,y+15*k,x+50,y+15*k,'var(--rule)');o+=T(x+25,y+36,`g${g}`,'text-anchor="middle" font-size="12" class="mono"');}
+o+=T(x0-8,54,'set 0','text-anchor="end" font-size="12"')+T(x0-8,130,'set 1','text-anchor="end" font-size="12"');
+o+=T(x0,182,'each bank: 4 slots × 256 columns × 96 b = 3 RAMB36 · 16 banks = 48 RAMB36','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// walker FSM
+(()=>{const s=document.getElementById('fsm');let o=defs;
+const N={MM:[260,150],INS:[90,70],DEL:[430,70],PI:[90,240],PD:[430,240]};
+const arc=(a,b,t,dx,dy,c,lx,ly)=>{const[x1,y1]=N[a],[x2,y2]=N[b];const mx=(x1+x2)/2+(dx||0),my=(y1+y2)/2+(dy||0);
+const ang=Math.atan2(y2-my,x2-mx);const ex=x2-34*Math.cos(ang),ey=y2-24*Math.sin(ang);const a0=Math.atan2(my-y1,mx-x1);
+return `<path d="M${x1+34*Math.cos(a0)},${y1+24*Math.sin(a0)} Q${mx},${my} ${ex},${ey}" fill="none" stroke="${c||'var(--ink)'}" stroke-width="1.3" marker-end="url(#ah)"/>`+T((x1+x2)/4+mx/2+(lx||0),(y1+y2)/4+my/2+(ly||0),t,'text-anchor="middle" font-size="11" class="mono"');};
+o+=arc('MM','INS','LEFT: 4',-20,-30,0,16,-14)+arc('MM','DEL','UP: 4',20,-30,0,-16,-14)+arc('INS','PI','1 ←',-40,0,0,-22,4)+arc('DEL','PD','3 ↑',40,0,0,22,4);
+o+=arc('PI','INS','nI',30,0,0,16,4)+arc('PD','DEL','nD',-30,0,0,-16,4)+arc('PI','MM','!nI',0,20,0,10,22)+arc('PD','MM','!nD',0,20,0,-10,22);
+o+=`<path d="M244,128 C220,92 300,92 276,128" fill="none" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#ah)"/>`+T(260,90,'DIAG: 2 ↖','text-anchor="middle" font-size="11" class="mono"');
+Object.entries(N).forEach(([k,[x,y]])=>{o+=`<ellipse cx="${x}" cy="${y}" rx="34" ry="24" fill="${k=='MM'?'var(--s0f)':k.length==2?'var(--orf)':'var(--panel)'}" stroke="var(--ink)" stroke-width="1.3"/>`+T(x,y+5,k,'text-anchor="middle" font-weight="600"');});
+o+=T(10,292,'edge label: emitted code and move, or the bit that decides a pending state','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// walker window
+(()=>{const s=document.getElementById('win');let o=defs;
+o+=R(10,60,64,40,'var(--panel)','var(--ink)','rx="3"')+T(42,84,'words','text-anchor="middle" font-size="13"')+T(42,118,'FIFO d8','text-anchor="middle" font-size="12" class="s mono"');
+o+=R(100,60,64,40,'var(--orf)','var(--or)','rx="3"')+T(132,84,'pk, pv','text-anchor="middle" font-size="13" class="mono"')+T(132,118,'wk register','text-anchor="middle" font-size="12" fill="var(--or)"');
+o+=L(74,80,100,80,'var(--ink)',AR)+L(164,80,246,80,'var(--ink)',AR)+T(205,72,'≪ 3·(31−rr)','text-anchor="middle" font-size="11" class="mono s"');
+['A0 = c','A1 = c−1','A2 = c−2'].forEach((t,k)=>{const x=250+k*86;o+=R(x,20,70,150,'var(--bg)','var(--ink)');for(let r=1;r<8;r++)o+=L(x,20+r*18.75,x+70,20+r*18.75,'var(--rule)');o+=R(x,20,70,18.75,k==0?'var(--or)':'var(--rule)','none','opacity="'+(k==0?.85:.6)+'"');o+=T(x+35,188,t,'text-anchor="middle" font-size="12" class="mono"');});
+o+=T(250,14,'current row = top 3 bits of A0: no read mux','font-size="12" class="s"');
+o+=L(132,150,12,150,'var(--ink)',AR+' stroke-dasharray="4 3"')+T(12,170,'crd → fill, one per packet popped','font-size="11" class="s mono"');
+s.innerHTML=o;})();
+
+// beat layout
+(()=>{const s=document.getElementById('beat');let o='';const x0=20,w=480/16;
+for(let k=0;k<16;k++)for(let b=0;b<4;b++){const x=x0+k*w+b*w/4;o+=R(x,40,w/4,46,['var(--s0f)','var(--s1f)','var(--dspf)','var(--bramf)'][b],'var(--ink)','stroke-width=".4"');}
+for(let k=0;k<16;k+=3)o+=T(x0+k*w+w/2,104,`k=${k}`,'text-anchor="middle" font-size="11" class="s mono"');
+o+=T(x0,28,'512-bit beat: 16 steps × 4 engines × 8-bit code','font-size="12" class="s"');
+['E0','E1','E2','E3'].forEach((t,b)=>{o+=R(x0+b*70,124,14,14,['var(--s0f)','var(--s1f)','var(--dspf)','var(--bramf)'][b],'var(--ink)','stroke-width=".4"')+T(x0+b*70+20,136,t,'font-size="12"');});
+o+=T(x0+290,136,'32 beats per batch','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// path classes
+(()=>{const d=[['Walker → outs FIFO write',48,1],['HBM switch, internal',38,0],['Fill internal (fan-out, base select)',36,1],['Walker phase → window regs',21,1],['Into the HBM switch, other sources',18,0],['Other platform paths',18,0],['Shell (PCIe / host interface)',16,0],['Fill → CU / walker → fill',5,1]];
+document.getElementById('pcls').innerHTML=d.map(([n,v,k])=>`<div class="bar"><span>${n}</span><i class="${k?'o':'g'}" style="width:${v/48*100}%"></i><b>${v}</b></div>`).join('')+'<p class="cap">Orange: our kernel. Grey: platform IP. Counts of the 200 slowest unique paths, routed chip.</p>';})();
+
+// logic-level histogram
+(()=>{const s=document.getElementById('lvl');const d=[[0,46],[1,74],[2,25],[3,0],[4,1],[5,2],[6,34],[7,18]];const x0=40,y0=150,bw=54,sc=120/74;let o='';
+d.forEach(([l,v],k)=>{const h=v*sc;o+=R(x0+k*bw+6,y0-h,bw-12,h,l>=6?'var(--or)':'var(--ink)');o+=T(x0+k*bw+bw/2,y0-h-6,v,'text-anchor="middle" font-size="12" class="mono"');o+=T(x0+k*bw+bw/2,y0+18,l,'text-anchor="middle" font-size="12" class="mono s"');});
+o+=L(x0,y0,x0+8*bw,y0,'var(--rule)')+T(x0,y0+36,'logic levels (LUTs, muxes) between the two registers','font-size="12" class="s"');
+s.innerHTML=o;})();
+
+// two paths to scale
+(()=>{const s=document.getElementById('pth');const P=3.333,x0=110,W=380,k=W/P;let o='';
+const rows=[['walker → outs',[['c',0.087],['n',0.162],['c',0.086],['n',0.553],['c',0.086],['n',0.267],['c',0.086],['n',0.041],['c',0.086],['n',0.558],['c',0.086],['n',0.288],['c',0.087],['n',0.492]]],['fill base select',[['c',0.102],['n',0.136],['c',0.102],['n',0.531],['c',0.102],['n',0.009],['c',0.102],['n',0.0],['c',0.102],['n',0.436],['c',0.102],['n',0.209],['c',0.102],['n',1.161],['c',0.103],['n',0.05]]]];
+rows.forEach(([n,segs],r)=>{const y=30+r*56;o+=T(x0-10,y+20,n,'text-anchor="end" font-size="13"');let x=x0;segs.forEach(([t,v])=>{const w=v*k;if(w>0)o+=R(x,y,w,30,t=='c'?'var(--ink)':'var(--rule)','var(--bg)','stroke-width=".8"');x+=w;});o+=T(556,y+20,(segs.reduce((a,b)=>a+b[1],0)).toFixed(2)+' ns','text-anchor="end" font-size="12" class="mono"');});
+o+=L(x0+W,18,x0+W,140,'var(--or)','stroke-width="1.5"')+T(x0+W,154,'3.333 ns','text-anchor="middle" font-size="12" fill="var(--or)"');
+o+=T(x0,154,'0','font-size="12" class="s"');
+s.innerHTML=o;})();
+document.querySelectorAll('svg').forEach((sv,i)=>sv.querySelectorAll('marker').forEach(m=>{const o=m.id,n=o+'_'+i;m.id=n;
+sv.querySelectorAll('[marker-end="url(#'+o+')"]').forEach(e=>e.setAttribute('marker-end','url(#'+n+')'));}));
+}
+</script>
+
+<script id="d-layout" type="application/json">__LAYOUT__</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---- worked example: Smith-Waterman-Gotoh with traceback (match 2, mismatch -3, open -2, extend -1)
+(()=>{const M=2,X=-3,OE=-3,E=-1,NEG=-1e9;
+function run(){const q=($('xq').value.toUpperCase().replace(/[^ACGT]/g,'')||'A'),r=($('xr').value.toUpperCase().replace(/[^ACGT]/g,'')||'A');
+const n=q.length,m=r.length,H=[],I=[],D=[];for(let i=0;i<=n;i++){H.push(Array(m+1).fill(0));I.push(Array(m+1).fill(NEG));D.push(Array(m+1).fill(NEG));}
+let bi=0,bj=0,best=0;
+for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){I[i][j]=Math.max(H[i][j-1]+OE,I[i][j-1]+E);D[i][j]=Math.max(H[i-1][j]+OE,D[i-1][j]+E);
+H[i][j]=Math.max(0,H[i-1][j-1]+(q[i-1]==r[j-1]?M:X),I[i][j],D[i][j]);if(H[i][j]>best){best=H[i][j];bi=i;bj=j;}}
+// traceback, ties: left (I), then up (D), then diagonal
+const path=new Set();let i=bi,j=bj,st='H',a1='',a2='';
+while(i>0&&j>0){if(st=='H'){if(H[i][j]==0)break;path.add(i+','+j);
+ if(H[i][j]==I[i][j])st='I';else if(H[i][j]==D[i][j])st='D';else{a1=q[i-1]+a1;a2=r[j-1]+a2;i--;j--;continue;}}
+ if(st=='I'){path.add(i+','+j);a1='-'+a1;a2=r[j-1]+a2;st=(I[i][j]==I[i][j-1]+E&&j>1&&I[i][j-1]>NEG/2)?'I':'H';j--;continue;}
+ if(st=='D'){path.add(i+','+j);a1=q[i-1]+a1;a2='-'+a2;st=(D[i][j]==D[i-1][j]+E&&i>1&&D[i-1][j]>NEG/2)?'D':'H';i--;continue;}}
+const w=+$('xw').value;$('xw').max=n+m;$('xwv').textContent=w?`i + j = ${w}`:'off';
+let h='<tr><th></th><th></th>'+[...r].map((c,k)=>`<th>${c}<small>${k+1}</small></th>`).join('')+'</tr>';
+for(let a=0;a<=n;a++){h+=`<tr><th>${a?q[a-1]+'<small>'+a+'</small>':''}</th>`;for(let b=0;b<=m;b++){const cls=[];if(path.has(a+','+b))cls.push('p');if(a==bi&&b==bj&&best>0)cls.push('b');if(w&&a+b==w&&a&&b)cls.push('w');h+=`<td class="${cls.join(' ')}">${H[a][b]}</td>`;}h+='</tr>';}
+$('xmx').innerHTML=h;
+let mid='';for(let k=0;k<a1.length;k++)mid+=a1[k]==a2[k]?'|':(a1[k]=='-'||a2[k]=='-')?' ':'.';
+$('xaln').textContent=best?`best score ${best} at row ${bi}, column ${bj}\nquery      ${a1}\n           ${mid}\nreference  ${a2}`:'no positive score: the strings share no matching letters';}
+['xq','xr','xw'].forEach(id=>$(id).addEventListener('input',run));run();})();
+
+// ---- timing of one path
+(()=>{const s=$('tim'),x0=20,W=520,P=3.333,k=W/P;let o='';
+const seg=[['clock-to-out',0.09,'var(--ink)'],['wire',0.55,'var(--rule)'],['LUT',0.09,'var(--ink)'],['wire',0.85,'var(--rule)'],['LUT',0.09,'var(--ink)'],['wire',1.2,'var(--rule)'],['setup',0.07,'var(--soft)']];
+let x=x0;seg.forEach(([t,v,c],n)=>{o+=`<rect x="${x}" y="60" width="${v*k}" height="34" fill="${c}" stroke="var(--bg)"/>`;if(v>0.3)o+=`<text x="${x+v*k/2}" y="82" text-anchor="middle" font-size="12">${t}</text>`;x+=v*k;});
+o+=`<rect x="${x}" y="60" width="${x0+W-x}" height="34" fill="var(--s1f)" stroke="var(--s1)"/><text x="${(x+x0+W)/2}" y="82" text-anchor="middle" font-size="12">slack</text>`;
+o+=`<line x1="${x0}" y1="40" x2="${x0}" y2="120" stroke="var(--ink)"/><line x1="${x0+W}" y1="40" x2="${x0+W}" y2="120" stroke="var(--or)" stroke-width="2"/>`;
+o+=`<text x="${x0}" y="32" font-size="12">clock edge: register A sends</text><text x="${x0+W}" y="32" text-anchor="end" font-size="12" fill="var(--or)">next edge, 3.333 ns later: register B captures</text>`;
+o+=`<text x="${x0}" y="140" font-size="12" class="s">dark: logic (LUTs) · light: routing wires · green: time to spare</text><text x="${x0}" y="158" font-size="12" class="s">here wires are 2.6 of 2.9 ns, typical of this chip's slow paths (77–96 % routing)</text>`;
+s.innerHTML=o;})();
+
+// ---- U50 die sketch
+(()=>{const s=$('slrd');let o='';const x0=60,y0=20,cw=56,ch=28;
+for(let y=0;y<8;y++)for(let x=0;x<8;x++){const Y=y0+(7-y)*ch+(y<4?8:0);o+=`<rect x="${x0+x*cw}" y="${Y}" width="${cw}" height="${ch}" fill="${y<4?'var(--s0f)':'var(--s1f)'}" stroke="var(--bg)"/><text x="${x0+x*cw+cw/2}" y="${Y+18}" text-anchor="middle" font-size="10" class="mono s">X${x}Y${y}</text>`;}
+o+=`<line x1="${x0}" y1="${y0+4*ch+4}" x2="${x0+8*cw}" y2="${y0+4*ch+4}" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>`;
+o+=`<text x="${x0-8}" y="${y0+2*ch+4}" text-anchor="end" font-weight="600">SLR1</text><text x="${x0-8}" y="${y0+6*ch+12}" text-anchor="end" font-weight="600">SLR0</text>`;
+o+=`<rect x="${x0}" y="${y0+8*ch+14}" width="${8*cw}" height="22" fill="var(--bramf)" stroke="var(--bram)"/><text x="${x0+4*cw}" y="${y0+8*ch+29}" text-anchor="middle" font-size="12">HBM switch and 8 GB HBM (32 pseudo-channels)</text>`;
+o+=`<text x="${x0+8*cw+6}" y="${y0+4*ch+8}" font-size="11" fill="var(--or)">die</text><text x="${x0+8*cw+6}" y="${y0+4*ch+21}" font-size="11" fill="var(--or)">boundary</text>`;
+s.innerHTML=o;})();
+
+// ---- layout map
+(()=>{const L=JSON.parse($('d-layout').textContent);if(!L||!L.grid){$('lwrap').hidden=true;return;}
+const cv=$('lc'),ctx=cv.getContext('2d'),GW=L.grid.w,GH=L.grid.h;
+const sc=Math.max(3,Math.floor(Math.min(900,Math.max(480,cv.parentElement.clientWidth-4))/GW));cv.width=GW*sc;cv.height=GH*sc;
+const pal=['#0d7a86','#c2571a','#6b5bb5','#2f7d4b'],cuColor=cu=>pal[(cu-1)%4],Y=by=>(GH-1-by)*sc,b=L.bin;
+function draw(){const view=$('lv').value;ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle=css('--al');ctx.fillRect(0,0,cv.width,cv.height);
+L.cap.forEach(([bx,by,sl,rb,ds,ur,hb])=>{ctx.fillStyle=hb?css('--rule'):css('--panel');ctx.fillRect(bx*sc,Y(by),sc,sc);});
+const leg=[];
+if(view=='owner'){L.owner.forEach(([bx,by,g,f])=>{ctx.globalAlpha=.3+.7*f;ctx.fillStyle=g.startsWith('cu')?cuColor(+g.slice(2)):g=='hmss'?'#8a939c':g=='shell'?css('--ink'):css('--rule');ctx.fillRect(bx*sc,Y(by),sc,sc);});ctx.globalAlpha=1;L.cus.forEach(c=>leg.push([`CU ${c}`,cuColor(c)]));leg.push(['HBM switch','#8a939c'],['shell',css('--ink')]);}
+else if(view=='engine'){const keys=L.engines.map(e=>e.g);L.engbins.forEach(([bx,by,k,f])=>{const g=keys[k],c=+g.match(/cu(\d+)/)[1],e=+g.match(/FillTask_(\d+)/)[1];ctx.globalAlpha=.3+.7*f;ctx.fillStyle=cuColor(c);ctx.fillRect(bx*sc,Y(by),sc,sc);ctx.globalAlpha=1;if(e%2){ctx.fillStyle=css('--panel');ctx.fillRect(bx*sc+sc/3,Y(by)+sc/3,sc/3,sc/3);}});L.cus.forEach(c=>leg.push([`CU ${c} fills (dot = odd engine)`,cuColor(c)]));}
+else if(view=='density'){L.density.forEach(([bx,by,d])=>{ctx.fillStyle=d>1?'#b4373d':d>.75?'#e07b2a':d>.5?'#d9a845':'#7fb9c0';ctx.fillRect(bx*sc,Y(by),sc,sc);});leg.push(['< 0.5 LUT cells per LUT6 site','#7fb9c0'],['0.5–0.75','#d9a845'],['0.75–1.0','#e07b2a'],['> 1.0','#b4373d']);}
+else{L.hard.forEach(([bx,by,rb,ds,ur])=>{if(rb){ctx.fillStyle='#0d7a86';ctx.fillRect(bx*sc,Y(by),sc/3,sc);}if(ds){ctx.fillStyle='#c2571a';ctx.fillRect(bx*sc+sc/3,Y(by),sc/3,sc);}if(ur){ctx.fillStyle='#6b5bb5';ctx.fillRect(bx*sc+2*sc/3,Y(by),sc/3,sc);}});leg.push(['block RAM','#0d7a86'],['DSP','#c2571a'],['URAM','#6b5bb5']);}
+ctx.strokeStyle=css('--soft');ctx.lineWidth=.6;ctx.globalAlpha=.7;L.cr.forEach(c=>ctx.strokeRect(c.bx0*sc,Y(c.by1),(c.bx1-c.bx0+1)*sc,(c.by1-c.by0+1)*sc));
+ctx.globalAlpha=1;ctx.fillStyle=css('--soft');ctx.font=`${Math.max(10,sc*2.2)}px "Geist Mono",monospace`;L.cr.forEach(c=>ctx.fillText(c.cr,c.bx0*sc+3,Y(c.by1)+Math.max(11,sc*2.6)));
+ctx.strokeStyle=css('--or');ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();ctx.moveTo(0,Y(L.slrY));ctx.lineTo(cv.width,Y(L.slrY));ctx.stroke();ctx.setLineDash([]);leg.push(['die boundary (SLR1 above, SLR0 below)',css('--or')]);
+if($('lb').checked)L.engines.forEach(e=>{ctx.strokeStyle=cuColor(+e.g.match(/cu(\d+)/)[1]);ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(e.x0/b*sc,Y(e.y1/b),(e.x1-e.x0)/b*sc,(e.y1-e.y0)/b*sc);ctx.setLineDash([]);});
+if($('lw').checked){L.walk.forEach(w=>{const far=w.d>120;ctx.strokeStyle=css('--ink');ctx.globalAlpha=far?1:.45;ctx.lineWidth=far?2:1;ctx.beginPath();ctx.moveTo(w.fx/b*sc,Y(w.fy/b));ctx.lineTo(w.wx/b*sc,Y(w.wy/b));ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=far?css('--or'):css('--ink');ctx.beginPath();ctx.arc(w.wx/b*sc,Y(w.wy/b),far?4:2.5,0,7);ctx.fill();});leg.push(['walker centre, line to its fill (orange: > 1 clock region away)',css('--or')]);}
+if($('lp').checked){L.paths.slice(0,60).forEach(p=>{ctx.strokeStyle='#d62f3a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.sx/b*sc,Y(p.sy/b)+sc/2);ctx.lineTo(p.ex/b*sc,Y(p.ey/b)+sc/2);ctx.stroke();ctx.fillStyle='#d62f3a';ctx.beginPath();ctx.arc(p.ex/b*sc,Y(p.ey/b)+sc/2,2.5,0,7);ctx.fill();});leg.push(['worst 60 setup paths (start → dot)','#d62f3a']);}
+$('llegend').innerHTML=leg.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');}
+const hov={};L.hover.forEach(h=>hov[h[0]+','+h[1]]=h[2]);
+const crOf=(bx,by)=>{const c=L.cr.find(c=>c.bx0<=bx&&bx<=c.bx1&&c.by0<=by&&by<=c.by1);return c?`${c.cr} (SLR${c.slr})`:'';};
+cv.addEventListener('mousemove',ev=>{const r=cv.getBoundingClientRect(),bx=Math.floor((ev.clientX-r.left)*cv.width/r.width/sc),by=GH-1-Math.floor((ev.clientY-r.top)*cv.height/r.height/sc);$('lhov').textContent=`bin (${bx}, ${by}) · clock region ${crOf(bx,by)}\n`+(hov[bx+','+by]||'no placed kernel or shell cells');});
+['lv','lp','lb','lw'].forEach(id=>$(id).addEventListener('change',draw));draw();
+$('lflags').innerHTML=L.flags.map(f=>`<div class="issue"><span class="sev ${f.sev}">${f.sev}</span><div><b>${esc(f.title)}</b><br>${esc(f.detail)}</div></div>`).join('');
+document.querySelector('#engtab tbody').innerHTML=L.engines.map(e=>`<tr><td class="m">${esc(e.g)}</td><td class="n">${e.cells.toLocaleString('en')}</td><td class="n">${Math.round((e.x1-e.x0)*4)} × ${e.y1-e.y0}</td><td class="n">${e.ncr}</td><td class="m" style="font-size:12px">${esc(e.crs)}</td><td>${esc(e.slr)}</td></tr>`).join('');
+document.querySelector('#pathtab tbody').innerHTML=L.paths.slice(0,25).map(p=>`<tr><td class="n">${p.slack.toFixed(3)}</td><td class="n">${p.delay.toFixed(3)}</td><td class="n">${p.levels}</td><td class="n">${p.fo}</td><td class="n">${p.span}</td><td class="m" style="font-size:12px">${esc(p.sg)}</td><td class="m" style="font-size:12px">${esc(p.eg)}</td></tr>`).join('');
+})();
+}
+</script>
+
+</body>
+</html>

@@ -280,4 +280,5 @@ def main():
     print(out, f"{len(s) / 1e6:.2f} MB", "layout" if L else "NO layout")
 
 
-main()
+if __name__ == "__main__":
+    main()

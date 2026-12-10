@@ -19,22 +19,22 @@
  "reps": 1,
  "cus": "seq_align_multiple_static:4:4",
  "kernel_s": [
-  0.000491
+  0.000449
  ],
  "e2e_s": [
-  0.001338
+  0.001446
  ],
  "cu_spread_kernel_s": [
-  0.0001
+  0.0
  ],
- "kernel_median_s": 0.000491,
- "e2e_median_s": 0.001338,
- "aligns_per_s_kernel": 10177495.5,
- "aligns_per_s_e2e": 3737851.0,
- "gcups_kernel": 666.992345088,
- "gcups_e2e": 66.3469,
+ "kernel_median_s": 0.000449,
+ "e2e_median_s": 0.001446,
+ "aligns_per_s_kernel": 11124683.2,
+ "aligns_per_s_e2e": 3457948.6,
+ "gcups_kernel": 729.0672381951999,
+ "gcups_e2e": 61.3786,
  "mismatches": 0,
  "drop_flags": 0,
- "tcups_kernel": 0.666992345088,
+ "tcups_kernel": 0.7290672381951999,
  "power_w_mean": null
 }
