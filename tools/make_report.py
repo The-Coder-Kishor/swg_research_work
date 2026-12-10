@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Build reports/swg_report.html from reports/swg_report.src.html + reports/data/history.json + the layout analysis
 (out/layout/<run>/*.csv from tcl/layout_analysis.tcl). Also writes reports/data/layout_summary.json.
-   python3 tools/make_report.py [--layout out/layout/rl_impx] [--ljob 146313]"""
+   python3 tools/make_report.py [--layout out/layout/wk] [--ljob 147170]  (run tools/make_microarch.py first: it writes reports/img/wk_layout_*.svg)"""
 import argparse, collections, csv, datetime, json, math, os, re, statistics, subprocess
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
-ap.add_argument("--layout", default=os.path.join(R, "out/layout/rl_impx_d"))
-ap.add_argument("--ljob", default="146320")
+ap.add_argument("--layout", default=os.path.join(R, "out/layout/wk"))
+ap.add_argument("--ljob", default="147170")
 a = ap.parse_args()
 XB, YB = 32, 8          # display bin in RPM units (x is ~4x finer than y in RPM; this gives near-square clock regions)
 SRC_BIN = 8             # bin size used by layout_analysis.tcl
@@ -180,7 +180,7 @@ def analyse(G, engines, P, dens, own, hard, cap, cr, crslr, cus, slr1_y0, mix=()
                     bycr[c["cr"]] += 1
         F.append({"sev": "med", "title": f"{len(hot)} of {len(dens)} bins hold more LUT cells than LUT6 sites",
                   "detail": "Over-full bins by clock region: " + ", ".join(f"{k} {v}" for k, v in bycr.most_common(8)) +
-                  ". There the placer paired LUTs into fractured LUT6s; dense packing raises local routing demand, and the worst paths are 74-80 % route delay."})
+                  ". There the placer paired LUTs into fractured LUT6s; dense packing raises local routing demand, and most of each worst path's delay is routing."})
     # 5. BRAM saturation per clock region
     crb = collections.defaultdict(lambda: [0, 0])
     for b, v in cap.items():
@@ -275,6 +275,11 @@ def main():
     js = lambda o: json.dumps(o, separators=(",", ":")).replace("</", "<\\/")
     s = s.replace("__HISTORY__", js(H)).replace("__LAYOUT__", js(L)).replace("__DATE__", datetime.date.today().isoformat()) \
          .replace("__GIT__", git).replace("__LJOB__", a.ljob)
+    for v in ("owner", "engine", "density", "hard"):      # static layout images, written by tools/make_microarch.py
+        f = os.path.join(R, f"reports/img/wk_layout_{v}.svg")
+        if os.path.exists(f):
+            import base64
+            s = s.replace(f"__IMG_{v.upper()}__", "data:image/svg+xml;base64," + base64.b64encode(open(f, "rb").read()).decode())
     out = os.path.join(R, "reports/swg_report.html")
     open(out, "w").write(s)
     print(out, f"{len(s) / 1e6:.2f} MB", "layout" if L else "NO layout")

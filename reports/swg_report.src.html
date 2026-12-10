@@ -74,6 +74,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-fam
 .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 760px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
 .note { border-left: 3px solid var(--accent); padding: 4px 12px; background: var(--accent-soft); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; margin: 16px 0; }
+.imgs figure { margin: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; }
+.imgs img { display: block; width: 100%; height: auto; background: #fff; border-radius: 4px; }
+.imgs figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .warnbox { border-left: 3px solid var(--hot); padding: 4px 12px; background: var(--panel2); border-radius: 0 6px 6px 0; }
 /* flowchart */
 #flow svg text { font-family: var(--f-body); }
@@ -173,7 +177,7 @@ footer { margin-top: 60px; font-size: 12px; color: var(--muted); }
   pointers stored in 48 RAMB36 per engine. The walker now reads its words FIFO into a register before using it, which took the FIFO's address and SRL read out of the worst path class.
   On the card it runs 200,000 full 256×256 pairs at <b>1,202.8 GCUPS</b> (300 MHz, 3.4 % above rl's 1,162.9 at 293.5 MHz) with every path identical to
   <code>tools/swg_ref.py</code>, ties included.</p>
-  <p><b>Why it stops there.</b> Clock: wk met the link's 300 MHz target with a routed ceiling of 300.9 MHz. Every link so far placed and routed at 300 MHz, so no build could report more. The first attempt at 330 (C1–C5) turned out to change only a label; relinks at a real 330 MHz target (K1–K4) are running.
+  <p><b>Why it stops there.</b> Clock: wk met the link's 300 MHz target with a routed ceiling of 300.9 MHz. Until 2026-12-10 every link placed and routed at 300 MHz, so no build could report more. At a real 330 MHz target, wk + impx + fanout routed at 329.8 MHz and wk2 at 330.0 (K3, K4). Both are exact on the card but crash within 23 passes: the platform's data clock, which also runs the shell's memory interconnect, fails above 300 MHz (K3 crashes even when run at 305; K1's bitstream is exact at 300). Builds that give the kernels their own generated clock (G1–G4) are running.
   Placement tricks (fanout replication, one region per CU) each lost about 3 MHz, inside the ~3 % run-to-run noise. Area: LUTs are only 58.7 % used, but CLB sites are 92 % (SLR0) and 88 % (SLR1) occupied, so routing binds first.
   More engines did not pay: the mixed 20-engine build closed at only 221.2 MHz (882.8 GCUPS), and the two-cells-per-PE fill (wf2) did not route at 12 or 10 engines.
   Power: kernels running back to back draw 65.8 W at 300 MHz. That is within the 75 W guard the user allowed on 2026-12-09 for runs that can beat the best, leaving about 9 W.
@@ -340,8 +344,13 @@ Counting only the 37.6 W above the 28.2 W idle floor gives 32.0 GCUPS/W (about 3
 
 <section>
 <h2 id="layout">Layout analysis</h2>
-<p>The routed checkpoint of the rl link (impx directives, 300 MHz met) is analysed with <code>tcl/layout_analysis.tcl</code> (job __LJOB__), which bins every placed primitive on the device's RPM grid
-and tags it with its owner. The floorplan shows the two SLRs, the clock-region grid, and where each CU and engine landed. Choose a view, then hover for the cell counts of a bin.</p>
+<p>The routed checkpoint of <code>swg_v4_wk</code> (relink R2, job 147169, same settings as the best build, ceiling 300.9 MHz) is analysed with <code>tcl/layout_analysis.tcl</code> (job __LJOB__). It bins every placed primitive on the device's RPM grid and tags it with its owner. The floorplan shows the two SLRs (SLR0 at the bottom, HBM switch along its lower edge), the clock-region grid, and where each CU and engine landed. The four pictures are static snapshots; below them is the interactive map: choose a view, then hover for the cell counts of a bin. <code>reports/swg_v4_wk_microarch.html</code> section 13 explains each issue in detail.</p>
+<div class="imgs">
+<figure><img src="__IMG_OWNER__" alt="wk floorplan coloured by owner"><figcaption><b>Owner.</b> CU 1 (teal) and CU 3 (purple) share SLR0, CU 2 (orange) and CU 4 (green) share SLR1; shell on the right, HBM switch along the bottom. Red: worst 60 setup paths, clustered in CU 3 and CU 1.</figcaption></figure>
+<figure><img src="__IMG_ENGINE__" alt="wk fill engines with walker links"><figcaption><b>Engines.</b> One patch per fill engine, dashed bounding boxes; lines from each fill to its walkers, orange dots where a walker is more than one clock region away (13 of 32).</figcaption></figure>
+<figure><img src="__IMG_DENSITY__" alt="wk LUT density"><figcaption><b>Crowding.</b> LUT cells per LUT6 site; red bins (20 %) hold more LUT functions than LUT sites. CLBs are 92 % (SLR0) / 88 % (SLR1) occupied at 59 % LUT use.</figcaption></figure>
+<figure><img src="__IMG_HARD__" alt="wk block RAM, DSP and URAM use"><figcaption><b>Memories and DSPs.</b> Used block RAM (teal), DSP (orange) and URAM columns; 26 of 64 clock regions have over 90 % of their block RAM in use.</figcaption></figure>
+</div>
 <div class="warnbox" id="lnodata" hidden></div>
 <div id="lwrap">
 <div class="fig">
@@ -360,7 +369,7 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 <div class="fig scrollx" style="padding:0"><table id="engtab"><thead><tr><th>Engine</th><th class="num">Cells</th><th class="num">Bbox W×H (RPM)</th><th class="num">Clock regions</th><th>Regions</th><th>SLR</th></tr></thead><tbody></tbody></table></div>
 <h3>Worst setup paths</h3>
 <div class="fig scrollx" style="padding:0"><table id="pathtab"><thead><tr><th class="num">Slack ns</th><th class="num">Delay ns</th><th class="num">Levels</th><th class="num">Fanout</th><th class="num">Span</th><th>From</th><th>To</th></tr></thead><tbody></tbody></table></div>
-<p class="cap">Cross-check with the plain rl build's own report (<code>impl/design_analysis_routed.rpt</code>, 300 MHz target before auto-scaling): its worst paths are <code>words_b_s_U/addr_reg</code> (fanout ~100) → the SRL16E storage of the SRL-based <b>words FIFO</b> between a fill and its walker → 6 LUT levels → the walker's word registers (<code>n0</code>/<code>n1</code>); 74–80 % of the delay is routing. The layout analysis above finds the same class at the top of its list. This analysis is of the rl checkpoint: <code>swg_v4_wk</code> removed that class (none of its worst 200 paths), and its worst paths now sit at the shell boundary, in the walker and in the fill.</p>
+<p class="cap">How wk differs from rl, whose checkpoint this section showed before: rl's worst paths were the words-FIFO read (<code>words_b_s_U/addr_reg</code> → SRL16E → 6 LUT levels → walker registers), and wk removed that class. In wk the 200 worst paths lie within 0.073 ns of each other (+0.010 to +0.083 ns). 191 of them carry a net with fan-out ≥ 64 (resets, FSM state replicas, the <code>in_tok</code> token, walker window enables). 75 end at a walker's <code>outs</code> FIFO, which wk2 registers. 102 of them are in CU 3.</p>
 </div>
 </section>
 
@@ -383,7 +392,7 @@ and tags it with its owner. The floorplan shows the two SLRs, the clock-region g
 <li><b>GCUPS.</b> Sum of Lq × Lr over all pairs divided by kernel time: full-matrix cells, no credit for skipped cells.</li>
 <li><b>Card runs.</b> node08 U50 (BDF 0000:02:00.1) through <code>run/card_run.sh</code>, with <code>run/card_guard.sh</code> sampling power and stopping at 66 W / 5.2 A / 85 °C until 2026-12-09 and at the card rating 75 W / 6.25 A / 85 °C since (user decision); the card is parked on a vadd xclbin after each run.</li>
 <li><b>Builds.</b> Vitis 2025.1 with a patched U50 platform, all Vivado work under slurm.</li>
-<li><b>Sources.</b> <code>designs/RUNS.md</code>, <code>designs/*/NOTES.md</code>, <code>designs/PLAN_*.md</code>, routed reports under <code>builds/</code>, <code>out/power*</code>, <code>out/layout/rl_impx_d</code>, <code>logs/</code> (wk2 csim/cosim results). The history data is <code>reports/data/history.json</code>; this page is generated by <code>tools/make_report.py</code>.</li>
+<li><b>Sources.</b> <code>designs/RUNS.md</code>, <code>designs/*/NOTES.md</code>, <code>designs/PLAN_*.md</code>, routed reports under <code>builds/</code>, <code>out/power*</code>, <code>out/layout/wk</code>, <code>logs/</code> (wk2 csim/cosim results). The history data is <code>reports/data/history.json</code>; this page is generated by <code>tools/make_report.py</code>.</li>
 </ul>
 <footer>Generated __DATE__ from repository state __GIT__.</footer>
 </section>
