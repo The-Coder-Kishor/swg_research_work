@@ -17,3 +17,10 @@ swg_v4_wk2: v4_wk + walker output register (2026-12-09, user: improve the base i
 ### 2026-12-10 results
 - 147135 (wk2, 300 target): ceiling 300.1 -> 300 MHz.
 - K2 (wk2, real 330): 309.3 MHz. K4 (wk2 + impx + fanout_rl, 330): **330.0 MHz, full target met**. Expected 4,096 × 330 × eff; at wk's 0.979 that is 1,323.3. wk2's card efficiency is unmeasured, so the card run decides.
+
+## 2026-12-16: G3 (wk2, 330 MHz generated CU clock) on the card
+- Build 147289: routed WNS +0.008 ns on clk_out1_ulp_clk_wiz_0 (330 MHz), hbm_aclk +0.007.
+- Card: exact on every set. A 3-rep unguarded run finished at **1,318.2 GCUPS** (9.94 ms median, eff 0.975, 49.3 A).
+  Full 11-rep runs crash with a bus error after 6-7 full passes (49.5-49.6 A), with and without staggered CU starts.
+- Cause: AXI firewall 5 (data_h2c) trips on corrupted HBM/interconnect responses once sustained VCCINT is above ~45 A
+  (RUNS.md "G3 crash analysis"). Making it run needs ≈ 5-6 A less core current at 330 MHz.

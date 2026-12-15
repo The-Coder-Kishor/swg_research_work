@@ -33,7 +33,7 @@ run() { local tag=$1 kind=$2 n=$3 seed=$4 kb=$5 reps=$6 d=$W/data_${kind}_n$3_s$
   [ -s $d/pairs.txt ]  || $PY $TOOLS/swg_ref.py gen --kind $kind --n $n --maxlen $L --seed $seed -o $d/pairs.txt
   [ -s $d/oracle.txt ] || $PY $TOOLS/swg_ref.py oracle $d/pairs.txt -o $d/oracle.txt --pe $PE --maxlen $L --int-bits 12 $PA > /dev/null
   [ "${POWER:-0}" = 1 ] && { ( while :; do echo "$(date +%s.%N) $(xbutil examine -d $BDF -r electrical 2>/dev/null | awk '/^  Power  /{print $3}')"; sleep 1; done ) > $tag.power & SP=$!; }
-  HOST_CU_TIMES=1 $HOST --xclbin $XCL --bdf $BDF --pairs $d/pairs.txt --out $tag.kernel.txt --nk ${NKRUN:-$NK} ${K2:+--cus "$K:$NK:$NB,$K2:$NK2:$NB2"} $PA \
+  HOST_CU_TIMES=1 env ${STAGGER:+HOST_STAGGER_US=$STAGGER} $HOST --xclbin $XCL --bdf $BDF --pairs $d/pairs.txt --out $tag.kernel.txt --nk ${NKRUN:-$NK} ${K2:+--cus "$K:$NK:$NB,$K2:$NK2:$NB2"} $PA \
       --kb $kb --reps $reps --inflight 8 --mode evloop --pin 2 ${KBBAL:+--kb-balance} > $tag.json 2> $tag.err || { cat $tag.err; exit 4; }
   [ -n "${SP:-}" ] && { kill $SP; SP=; }
   $PY $TOOLS/swg_ref.py compare $d/oracle.txt $tag.kernel.txt --ignore-score > $tag.compare || true

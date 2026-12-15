@@ -20,6 +20,7 @@
 // Passes are barriered (every CU finishes its batch list before the next pass), as host_gl*.cpp, so
 // sustain_aligns_per_s = passes x pairs / time has the same meaning as before.
 // Batch -> CU mapping is static (b % nk), as host_gl*.cpp: the BOs live in each CU's HBM bank (group_id).
+// HOST_STAGGER_US=N: evloop only, CU c starts each pass c*N us late (smaller core-current steps). Off by default.
 // HOST_CU_TIMES=1: per pass, one stderr line "cu_done_s t_1 ... t_nk". JSON adds "host", "mode", "pin",
 // "cu_spread_kernel_s" (max - min CU finish time per timed kernel pass) and "cu_spread_sustain_s" (median, max).
 // Watchdog: no completion on any CU for 20 s, or a run in an error/abort state -> per-CU state dump, exit 5.
@@ -267,6 +268,9 @@ int main(int argc, char **argv) {
         std::_Exit(5);
     };
     // One barriered pass over every CU's batch list. spread (optional): max-min CU finish time is appended.
+    // HOST_STAGGER_US=N (evloop): CU c issues its first call of every pass c*N us after the pass starts, so the core
+    // current rises in nk steps instead of one (G3 at 330 MHz: firewall trips, VCCINT ~49 A; RUNS.md G3u). Off by default.
+    const double stagger_s = std::getenv("HOST_STAGGER_US") ? std::atof(std::getenv("HOST_STAGGER_US")) * 1e-6 : 0.0;
     auto run_pass = [&](std::vector<double> *spread) {
         std::vector<double> cu_done(nk, 0.0);
         const auto t0 = clk::now();
@@ -312,6 +316,7 @@ int main(int argc, char **argv) {
                         else break;
                     }
                     while (!freel[c].empty() && nxt[c] < nb) {
+                        if (nxt[c] == 0 && stagger_s > 0 && secs(t0, clk::now()) < c * stagger_s) break;  // HOST_STAGGER_US
                         const int s = freel[c].back(); freel[c].pop_back();
                         start_slot(u, s, nxt[c]++); q[c].push_back(s); prog = true;
                     }
