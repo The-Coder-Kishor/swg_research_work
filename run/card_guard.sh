@@ -15,6 +15,7 @@ while :; do
   echo "$(date +%s.%N | cut -c1-14) $p $i $t $v" >> $CSV
   if awk -v p="${p:-0}" -v i="${i:-0}" -v t="${t:-0}" -v v="${v:-0}" -v P=$PMAX -v I=$I12MAX -v T=$TMAX -v V=$VINTMAX 'BEGIN{exit !(p>P || i>I || t>T || v>V)}'; then
     echo "GUARD_TRIP power=$p W i12=$i A fpga=$t C vccint=$v A (limits $PMAX W / $I12MAX A / $TMAX C / $VINTMAX A) $(date -Is)" | tee -a $CSV >&2
+    trap '' TERM HUP   # card_remote kills the guard when the host exits: finish the reload first (2026-12-15 G2: no reload, CUs kept running at 61 W)
     pkill -f "$HOSTPAT"; sleep 2; pkill -9 -f "$HOSTPAT"
     # killing the host does NOT stop running CUs (seen 2026-12-04: 57 W / 76 C with no host until reprogrammed):
     # load the low-power vadd xclbin, which replaces the dynamic region and stops every CU

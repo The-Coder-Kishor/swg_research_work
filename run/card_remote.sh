@@ -7,7 +7,7 @@ xbutil examine 2>/dev/null | grep -q "\[$BDF\].*u50" || { echo "[card] no U50 at
 exec 9>/tmp/swg_card_$(id -u).lock; flock 9
 echo "[card] host $(hostname) XRT $XILINX_XRT  U50 $BDF"
 # power / temperature guard for the whole run (run/card_guard.sh), samples kept in $R/power_guard.csv
-bash $(dirname "$(readlink -f "$0")")/card_guard.sh $BDF $R/power_guard.csv & G=$!; trap "kill $G 2>/dev/null" EXIT
+bash $(dirname "$(readlink -f "$0")")/card_guard.sh $BDF $R/power_guard.csv & G=$!; trap "kill $G 2>/dev/null; wait $G 2>/dev/null" EXIT
 cd $R && XRT_ROOT=$XILINX_XRT BDF=$BDF WORK=$R/run bash $R/run_perf.sh
 # leave the card in a low-power state: the SWG xclbin idles at 23-28 W, vadd at ~15 W
 xbutil program -d $BDF -u $(dirname "$(readlink -f "$0")")/../builds/vadd/vadd.xclbin >/dev/null 2>&1 && echo "[card] parked on vadd xclbin"
