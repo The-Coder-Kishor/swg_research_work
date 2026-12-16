@@ -88,6 +88,8 @@ case $PRESET in
     DESIGN=swg_v4_wk; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wk2)    # v4_wk + walker output register (step -> ob -> outs FIFO): the outs WE no longer depends on the step logic
     DESIGN=swg_v4_wk2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_wk3)    # v4_wk2 + walker reads only the bank it uses (7/8 of the walker-side BRAM reads gone): VCCINT current cut
+    DESIGN=swg_v4_wk3; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2)    # v4_rl with a two-column-per-turn fill (user request 2026-12-07, FAST_WF2 idea): 2 cells / PE / clock
     DESIGN=swg_v4_wf2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2_12) # v4_wf2 with 12 engines (2 x 6 CUs, 3 per SLR): 16 wf2 engines would need ~690k LUT (79 % of the chip);
