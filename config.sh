@@ -90,6 +90,14 @@ case $PRESET in
     DESIGN=swg_v4_wk2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wk3)    # v4_wk2 + walker reads only the bank it uses (7/8 of the walker-side BRAM reads gone): VCCINT current cut
     DESIGN=swg_v4_wk3; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_tk)     # v4_wk2 + cheaper max-cell tracker (option 2 of the 2026-12-16 core-current levers)
+    DESIGN=swg_v4_tk; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_r2)     # v4_wk2 with 2 rows per PE (option 3: PE128 x 2, vertical chain inside the PE)
+    DESIGN=swg_v4_r2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_nc)     # v4_wk2 without the 2-way C-slow (option 4: one stream per engine, cell in one cycle)
+    DESIGN=swg_v4_nc; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
+  v4_sm)     # v4_wk2 + small register / activity cuts (option 5: store pending word, deskew, staging)
+    DESIGN=swg_v4_sm; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2)    # v4_rl with a two-column-per-turn fill (user request 2026-12-07, FAST_WF2 idea): 2 cells / PE / clock
     DESIGN=swg_v4_wf2; NB=4; NK=4; FREQ=300; PLACE=SSI_SpreadLogic_high; FIXED_SC=${FIXED_SC:-"2 -3 -2 -1"} ;;
   v4_wf2_12) # v4_wf2 with 12 engines (2 x 6 CUs, 3 per SLR): 16 wf2 engines would need ~690k LUT (79 % of the chip);
