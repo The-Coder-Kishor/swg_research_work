@@ -1,0 +1,99 @@
+host: set s_mix.bin: 260004 pairs, 6072308604 cells, input 28.2 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: set s_mix.bin run 0 kernel only, queued: 0.007227 s per batch, 840.24 GCUPS
+host: set s_mix.bin run 1 kernel only, queued: 0.007220 s per batch, 841.00 GCUPS
+host: set s_mix.bin run 2 kernel only, queued: 0.007223 s per batch, 840.71 GCUPS
+host: set s_mix.bin run 0 overlapped end to end (input and output DMA every batch): 0.007451 s per batch, 815.00 GCUPS
+host: set s_mix.bin run 1 overlapped end to end (input and output DMA every batch): 0.007444 s per batch, 815.75 GCUPS
+host: set s_mix.bin run 2 overlapped end to end (input and output DMA every batch): 0.007448 s per batch, 815.29 GCUPS
+host: set s_mix.bin: wrote outC_mix.bin (33.3 MB)
+host: set s_edge.bin: 38672 pairs, 290634470 cells, input 2.8 MB, output 5.0 MB, 40 batches per run, 3 runs
+host: set s_edge.bin run 0 kernel only, queued: 0.000742 s per batch, 391.56 GCUPS
+host: set s_edge.bin run 1 kernel only, queued: 0.000733 s per batch, 396.35 GCUPS
+host: set s_edge.bin run 2 kernel only, queued: 0.000734 s per batch, 396.05 GCUPS
+host: set s_edge.bin run 0 overlapped end to end (input and output DMA every batch): 0.000867 s per batch, 335.39 GCUPS
+host: set s_edge.bin run 1 overlapped end to end (input and output DMA every batch): 0.000843 s per batch, 344.78 GCUPS
+host: set s_edge.bin run 2 overlapped end to end (input and output DMA every batch): 0.000839 s per batch, 346.43 GCUPS
+host: set s_edge.bin: wrote outC_edge.bin (5.0 MB)
+host: set s_low.bin: 65536 pairs, 285377056 cells, input 3.9 MB, output 8.4 MB, 40 batches per run, 3 runs
+host: set s_low.bin run 0 kernel only, queued: 0.000977 s per batch, 292.20 GCUPS
+host: set s_low.bin run 1 kernel only, queued: 0.000983 s per batch, 290.39 GCUPS
+host: set s_low.bin run 2 kernel only, queued: 0.000981 s per batch, 290.82 GCUPS
+host: set s_low.bin run 0 overlapped end to end (input and output DMA every batch): 0.001237 s per batch, 230.79 GCUPS
+host: set s_low.bin run 1 overlapped end to end (input and output DMA every batch): 0.001050 s per batch, 271.83 GCUPS
+host: set s_low.bin run 2 overlapped end to end (input and output DMA every batch): 0.001038 s per batch, 275.00 GCUPS
+host: set s_low.bin: wrote outC_low.bin (8.4 MB)
+host: set in_x4.bin: 260000 pairs, 10399998400 cells, input 37.4 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: set in_x4.bin run 0 kernel only, queued: 0.009269 s per batch, 1122.02 GCUPS
+host: set in_x4.bin run 1 kernel only, queued: 0.009266 s per batch, 1122.40 GCUPS
+host: set in_x4.bin run 2 kernel only, queued: 0.009260 s per batch, 1123.10 GCUPS
+host: set in_x4.bin run 0 overlapped end to end (input and output DMA every batch): 0.009485 s per batch, 1096.49 GCUPS
+host: set in_x4.bin run 1 overlapped end to end (input and output DMA every batch): 0.009485 s per batch, 1096.50 GCUPS
+host: set in_x4.bin run 2 overlapped end to end (input and output DMA every batch): 0.009491 s per batch, 1095.78 GCUPS
+host: xbutil[0]: 
+host: xbutil[0]: ------------------------------------------------
+host: xbutil[0]: [0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+host: xbutil[0]: ------------------------------------------------
+host: xbutil[0]: Electrical
+host: xbutil[0]:   Max Power              : 75 Watts
+host: xbutil[0]:   Power                  : 41.867828 Watts
+host: xbutil[0]:   Power Warning          : false
+host: xbutil[0]: 
+host: xbutil[0]:   Power Rails            : Voltage   Current
+host: xbutil[0]:   12 Volts PCI Express   : 12.225 V,  3.339 A
+host: xbutil[0]:   3.3 Volts PCI Express  :  3.287 V,  0.319 A
+host: xbutil[0]:   Internal FPGA Vcc      :  0.853 V, 31.400 A
+host: xbutil[0]:   Internal FPGA Vcc IO   :  0.850 V,  1.900 A
+host: xbutil[0]:   5.5 Volts System       :  4.979 V
+host: xbutil[0]:   1.8 Volts Top          :  1.810 V
+host: xbutil[0]:   0.9 Volts Vcc          :  0.905 V
+host: xbutil[0]:   Mgt Vtt                :  1.207 V
+host: xbutil[0]:   3.3 Volts Vcc          :  3.366 V
+host: xbutil[0]:   1.2 Volts HBM          :  1.207 V
+host: xbutil[0]:   Vpp 2.5 Volts          :  2.521 V
+host: xbutil[0]: 
+host: xbutil[1]: 
+host: xbutil[1]: ------------------------------------------------
+host: xbutil[1]: [0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+host: xbutil[1]: ------------------------------------------------
+host: xbutil[1]: Electrical
+host: xbutil[1]:   Max Power              : 75 Watts
+host: xbutil[1]:   Power                  : 41.867828 Watts
+host: xbutil[1]:   Power Warning          : false
+host: xbutil[1]: 
+host: xbutil[1]:   Power Rails            : Voltage   Current
+host: xbutil[1]:   12 Volts PCI Express   : 12.225 V,  3.339 A
+host: xbutil[1]:   3.3 Volts PCI Express  :  3.287 V,  0.319 A
+host: xbutil[1]:   Internal FPGA Vcc      :  0.853 V, 31.400 A
+host: xbutil[1]:   Internal FPGA Vcc IO   :  0.850 V,  1.900 A
+host: xbutil[1]:   5.5 Volts System       :  4.979 V
+host: xbutil[1]:   1.8 Volts Top          :  1.810 V
+host: xbutil[1]:   0.9 Volts Vcc          :  0.905 V
+host: xbutil[1]:   Mgt Vtt                :  1.207 V
+host: xbutil[1]:   3.3 Volts Vcc          :  3.366 V
+host: xbutil[1]:   1.2 Volts HBM          :  1.207 V
+host: xbutil[1]:   Vpp 2.5 Volts          :  2.521 V
+host: xbutil[1]: 
+host: xbutil[2]: 
+host: xbutil[2]: ------------------------------------------------
+host: xbutil[2]: [0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+host: xbutil[2]: ------------------------------------------------
+host: xbutil[2]: Electrical
+host: xbutil[2]:   Max Power              : 75 Watts
+host: xbutil[2]:   Power                  : 41.974969 Watts
+host: xbutil[2]:   Power Warning          : false
+host: xbutil[2]: 
+host: xbutil[2]:   Power Rails            : Voltage   Current
+host: xbutil[2]:   12 Volts PCI Express   : 12.227 V,  3.347 A
+host: xbutil[2]:   3.3 Volts PCI Express  :  3.285 V,  0.320 A
+host: xbutil[2]:   Internal FPGA Vcc      :  0.853 V, 31.400 A
+host: xbutil[2]:   Internal FPGA Vcc IO   :  0.850 V,  1.900 A
+host: xbutil[2]:   5.5 Volts System       :  4.979 V
+host: xbutil[2]:   1.8 Volts Top          :  1.811 V
+host: xbutil[2]:   0.9 Volts Vcc          :  0.905 V
+host: xbutil[2]:   Mgt Vtt                :  1.207 V
+host: xbutil[2]:   3.3 Volts Vcc          :  3.367 V
+host: xbutil[2]:   1.2 Volts HBM          :  1.207 V
+host: xbutil[2]:   Vpp 2.5 Volts          :  2.521 V
+host: xbutil[2]: 
+host: set in_x4.bin power loop, 200 batches queued while xbutil ran: 0.009258 s per batch, 1123.38 GCUPS
+host: all sets done

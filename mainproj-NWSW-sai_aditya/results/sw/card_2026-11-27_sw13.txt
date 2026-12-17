@@ -1,0 +1,26 @@
+SW (Smith-Waterman-Gotoh, affine 2/-1/3/1, full traceback) sw13 builds, card results, 2026-11-27
+All numbers measured unless marked. Raw logs, reports and scripts: results/sw13_card_2026-11-27/, link13/, rtl_v13/.
+
+Builds (Vivado/v++ 2025.1, jobs 141594 / 141595, started 15:36, finished 19:59; link_exit 0)
+  A: 136 arrays (128 URAM + 8 BRAM), final WNS -0.210 ns, TNS -92.9, hold +0.009, kernel clock 311 MHz
+     xclbin x311_a136_a.xclbin (md5 002d05c819a1e34cd7418e953750c70f)
+  B: 140 arrays (132 URAM + 8 BRAM), final WNS +0.006 ns, TNS 0.000 (0 failing endpoints), hold +0.009, kernel clock 333 MHz
+     xclbin x333_a140_b.xclbin (md5 725f0fd5e191ddd95efe40c53ad274b3)
+  Both: input mm2s_1.in on HBM[0:1], output s2mm_1.out on HBM[2:3]; extract_reset="no" on xreg and p_o (rtl_v13/sw_pe.v); no post-route re-route; post-route phys_opt AggressiveExplore.
+  B resources (routed): CLB 95.9%, LUT 65.2%, FF 38.1%, BRAM 21.5%, URAM 41.9%.
+
+Card runs (host sw_xrt_host_ov5, 40 batches x 3 runs, ~20:01-20:05)
+  GCUPS, R=1 is 260,000 pairs / 10.4e9 cells per batch (input 37.4 MB, output 33.3 MB); R=4 is 1,040,000 pairs.
+                          kernel only, queued     overlapped end to end (input and output DMA every batch)
+  B 140 arrays, R=1       1,042.12 - 1,045.40     1,015.05 / 1,017.13 / 1,018.73
+  B 140 arrays, R=4       1,046.77 - 1,047.81     1,029.05 / 1,027.81 / 1,028.35
+  A 136 arrays, R=1       1,025.79 - 1,026.40     1,002.77 / 1,003.41 / 1,003.24
+  A 136 arrays, R=4       1,029.66 - 1,029.85     1,010.46 / 1,009.97 / 1,010.29
+  Overlapped is 2.4% (B, R=1) and 1.7% (B, R=4) below kernel-only.
+
+Verification
+  checkbinx (sw_host_tool12 checkbinx 25 256 8 512 v_sim200.txt <out>) on the R=1 outputs of both builds:
+  260,000 records, 65,000 pairs x K=4, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0 -> PASS (A and B).
+  The R=4 outputs (133 MB) were dropped by the card gate and are not verified.
+
+Earlier best for comparison (same design family, measured): overlapped 908.4 / kernel 976.3 (136 arrays, 295.6 MHz, old bank layout, 2026-11-27 morning); 946.9 overlapped (r13 bank layout, 293 MHz).

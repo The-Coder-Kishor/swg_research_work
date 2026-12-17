@@ -1,0 +1,484 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=it]{caption}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.15}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\tikzset{
+  box/.style={draw,rounded corners=2pt,minimum height=7mm,align=center,font=\small,inner sep=3pt},
+  blue/.style={box,fill=blue!8},
+  orange/.style={box,fill=orange!15},
+  >=Stealth
+}
+
+\title{NW and SW on the Alveo U50\\[2pt]\large Exact affine-gap alignment with full traceback, final design}
+\author{Sai Aditya (2023101096) \and Neha Murthy (2023115018)}
+\date{}
+
+\begin{document}
+\maketitle
+
+Needleman-Wunsch (global) and Smith-Waterman (local) alignment with affine gaps and full on-chip traceback, so the alignment itself comes back. A PE (processing element) is a small circuit that computes one cell of the alignment table per clock cycle. An array is a chain of PEs that aligns one pair, and the chip holds many arrays that work on different pairs at the same time. There are two designs, and both are routed on the U50 shell. The NW design has 134 independent arrays of 50 PEs (6,700 PEs) running at 350 MHz. On the card it reaches 2,309 GCUPS (billions of table cells per second) kernel only and 2,211 GCUPS end to end. Kernel only means the pairs are already on the card. End to end also counts copying the pairs in and the results out. The SW design has 140 arrays of 25 PEs (3,500 PEs) running at 333 MHz, and it reaches 1,123 GCUPS kernel only and 1,096.5 GCUPS end to end. Every pair is checked against a C reference. Both designs handle pairs with a query of up to 200 bases and a reference of up to 256, and they are measured on pairs from 100$\times$100 to 200$\times$200.
+
+%==================================================================
+\section{Background}
+The closest FPGA works are these:
+
+\begin{center}\small
+\begin{tabular}{p{3.3cm}p{5.2cm}p{5.8cm}}
+\toprule
+paper & what it is & number (as reported)\\
+\midrule
+DP-HLS (Cao et al.) & global affine with traceback, HLS template, 2,048 PEs, 250 MHz, VU9P & 2.85 M alignments/s, about 187 GCUPS at 256$\times$256 (converted); estimated from co-simulation\\
+FPGASW (Fei et al.\ 2018) & Smith-Waterman, affine, traceback, Virtex-7, aimed at very long sequences & 105.9 GCUPS off-chip, 76.8 on-chip\\
+Ben Abdelhamid, Yamaguchi 2020 & Smith-Waterman on HBM2, systolic array & 429.39 GCUPS\\
+Sarkar et al.\ 2020, 2024 & linear gaps, parallel traceback & 128 GCUPS (computed peak)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+DP-HLS is the closest to NW (global, affine, traceback). FPGASW is a different workload. It aims at very long sequences, which it splits into tiles, so we list its number for background and make no comparison with it. Our designs use a hand-written PE and thousands of PEs, return exact results with full on-chip traceback, and report a rate measured end to end on a real HBM card. They are built for short DNA pairs of up to 200$\times$256.
+
+GCUPS here is full-matrix cells per second, counting $m \times n$ cells per pair, with traceback inside the timed region. A 200$\times$200 pair is 40,000 cells. The scoring is match $+2$, mismatch $-1$, and a gap costs 3 for its first base and 1 for each further base. Sequences are DNA, 2 bits per base.
+
+The rate of a design is $\text{GCUPS} = N \cdot P \cdot f \cdot \eta$, with $N$ arrays of $P$ PEs at clock $f$ and efficiency $\eta$. The final NW design has $N = 134$, $P = 50$ and $f = 350$ MHz. The final SW design has $N = 140$, $P = 25$ and $f = 333$ MHz.
+
+%==================================================================
+\section{Per PE}
+\subsection{Recurrence}
+Here $H(i,j)$ is the best score for aligning the first $i$ query bases with the first $j$ reference bases. $E(i,j)$ is the best score of such an alignment that ends in a gap along the row (a side gap), and $F(i,j)$ is the same for a gap along the column (an up gap). The score $s$ is $+2$ when the two bases are equal and $-1$ when they differ.
+\begin{align*}
+E(i,j) &= \max\big(H(i,j{-}1)-3,\; E(i,j{-}1)-1\big) && \text{best way to end in a gap}\\
+F(i,j) &= \max\big(H(i{-}1,j)-3,\; F(i{-}1,j)-1\big)\\
+H(i,j) &= \max\big(H(i{-}1,j{-}1)+s,\; E(i,j),\; F(i,j)\big)
+\end{align*}
+Every PE works with small differences between neighbouring cells, as the next part shows.
+
+\subsection{Difference form}
+Consider one 2$\times$2 block of the table, with $A = H(i{-}1,j{-}1)$, $B = H(i{-}1,j)$, $C = H(i,j{-}1)$ and $X = H(i,j)$.
+
+\begin{center}
+\begin{tikzpicture}[x=3.6cm,y=1.7cm,every node/.style={font=\small}]
+\node[draw,minimum size=9mm] (A) at (0,1) {$A$};
+\node[draw,minimum size=9mm] (B) at (1,1) {$B$};
+\node[draw,minimum size=9mm] (C) at (0,0) {$C$};
+\node[draw,minimum size=9mm,fill=orange!15] (X) at (1,0) {$X$};
+\draw[->] (A)--(B) node[midway,above]{$B-A = v_U$};
+\draw[->] (A)--(C) node[midway,left]{$C-A = u_L$};
+\draw[->] (B)--(X) node[midway,right]{$X-B = u$};
+\draw[->] (C)--(X) node[midway,below]{$X-C = v$};
+\node[font=\footnotesize,anchor=west] at (1.25,1) {$F(B)-B$ is kept at $B$ (up gap)};
+\node[font=\footnotesize,anchor=west] at (1.25,0) {$E(C)-C$ is kept at $C$ (side gap)};
+\end{tikzpicture}
+\captionof{figure}{Differences between neighbouring cells}
+\end{center}
+
+We measure everything from $A$:
+\begin{align*}
+d = X - A &= \max\big(s,\; E(X)-A,\; F(X)-A\big)\\
+E(X)-C &= \max\big(-3,\; E(C)-C-1\big) \in \{-3,-2,-1\} \quad\text{(we store $+3$ so it fits in two bits)}\\
+E(X)-A &= \big(E(X)-C\big) + (C-A) = x_e + u_L \;\;(\text{call it } t_1)\\
+F(X)-A &= \big(F(X)-B\big) + (B-A) = y_f + v_U \;\;(\text{call it } t_2)\\
+d &= \max(s,\, t_1,\, t_2)
+\end{align*}
+The values passed on to the next cells are $u = d - v_U$ and $v = d - u_L$. The gap states are updated as $x_n = x_e - v - 1$ and $y_n = y_f - u - 1$, and both are clamped at $-3$. This works because the recurrence is translation invariant: adding a constant to every $H$, $E$ and $F$ leaves every choice unchanged, so each value can be kept as a small difference.
+
+\subsection{Bounds for this scoring set}
+\begin{itemize}
+\item $u = X - B \ge -3$ because $X \ge F(X) = \max\big(B-3,\; F(B)-1\big) \ge B-3$. The same argument with $E(X)$ gives $v = X - C \ge -3$.
+\item $u, v \le 5$ because removing query base $i$ (reference base $j$ for $v$) from the best alignment of $(i,j)$ costs at most the match score 2 plus one gap opening 3, so $B \ge X-5$.
+\item $x_e, y_f \in [-3,-1]$ because $x_e = \max\big(-3,\; E(C)-C-1\big)$ and $E(C) \le C$. They are stored as a 2-bit code, the value plus 3.
+\item $t_1 = x_e + u_L$ and $t_2 = y_f + v_U$ lie in $[-6,4]$ by adding the ranges, and $d = \max(s, t_1, t_2) \in [-1,4]$ because $s \ge -1$.
+\item All of these fit in 4-bit signed. Other scoring sets need the ranges derived again, and a $5/4/6/2$ set, for example, needs 5-bit differences.
+\end{itemize}
+
+\subsection{PE datapath}
+Each PE computes the values of the last subsection for its own cell. It also records, for the traceback, which way the best score came (the direction, called dir in the figure).
+\begin{center}
+\begin{tikzpicture}[>=Stealth]
+\node[box] (xc) at (0,1.2) {$x_c$ 2b};
+\node[box] (pu) at (0,0) {$p_U$ 2b};
+\node[box] (ch) at (0,-1.2) {bases 2b+2b};
+\node[blue] (xe) at (3.1,1.2) {$x_e = x_c - 3$};
+\node[blue] (yf) at (3.1,0) {$y_f = p_U - 3$};
+\node[blue] (s) at (3.1,-1.2) {$s = +2$ or $-1$};
+\node[blue] (t1) at (6.5,1.2) {$t_1 = x_e + u_L$};
+\node[blue] (t2) at (6.5,0) {$t_2 = y_f + v_U$};
+\node[orange] (d) at (9.9,0) {$d=\max(s,t_1,t_2)$\\{\footnotesize also gives dir}};
+\node[blue] (u) at (13.4,1.2) {$u = d - v_U$};
+\node[blue] (v) at (13.4,0) {$v = d - u_L$};
+\node[blue] (g) at (13.4,-1.2) {$x_n,\,y_n$ 2b each};
+\draw[->] (xc)--(xe); \draw[->] (pu)--(yf); \draw[->] (ch)--(s);
+\draw[->] (xe)--(t1); \draw[->] (yf)--(t2);
+\draw[->] (t1.east) -| ([xshift=-3mm]d.north);
+\draw[->] (t2)--(d);
+\draw[->] (s.east) -| ([xshift=3mm]d.south);
+\draw[->] (d)--(v); \draw[->] (d.east) -- ++(0.4,0) |- (u.west); \draw[->] (d.east) -- ++(0.4,0) |- (g.west);
+\end{tikzpicture}
+\captionof{figure}{PE datapath}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{llp{7cm}}
+\toprule
+wire & bits & note\\
+\midrule
+$u_L$, $v_U$ in, $u$, $v$ out & 4 signed & range $[-3,5]$\\
+gap codes $x_c$, $p_U$ & 2 & value $+3$\\
+bases, query char & 2 each & the comparison gives $s$\\
+$t_1, t_2$ & 4 signed & range $[-6,4]$, internal to the PE\\
+$d+1$ & 3 & range $[0,5]$, internal to the PE\\
+traceback word out & 4 & $\{f_b, e_b, \text{dir}\}$, goes to the array's wide traceback word\\
+traceback address & 11 (SW), 10 (NW) & counter, $+1$ per cell\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Everything in the PE is a small add, subtract, compare or three-way mux on 2 to 4 bit values. A PE is therefore built from easy LUT-type functions and carry chains.
+
+For NW the score is the last cell of the table, $H(m,n)$. The PEs only hold differences, so the score is rebuilt from them. The cell just before row $m$ starts has $H(m,0) = -(m+2)$, because a gap of $m$ bases costs $3 + (m-1)$. Adding the differences $v$ along row $m$ up to column $n$ then gives $H(m,n)$. The PE of that row passes out one $v$ per column (these values are called taps), and they are added up as they come out of the chain.
+
+\subsection{A short loop}
+The clock speed is set by the slowest trip a value makes from one register, through some logic, to the next register. In a PE, the values stored for one cell (the gap codes and the differences from the neighbours) go through the logic that computes the next cell, and the results must be stored in registers again within one clock cycle. This happens every cycle, one cell after another. We call this trip the loop. The final PE keeps the loop short with four changes. The arithmetic is unchanged, so the results are bit-identical.
+\begin{itemize}
+\item \textbf{Match flag.} Recall that $s = +2$ when the reference base equals the query base and $s = -1$ otherwise. Comparing the two 2-bit bases takes logic. We do the compare one cycle early and store the answer in a register, the match flag. The compare is then no longer in the loop.
+\item \textbf{First column loaded early.} The first column of a stripe does not take its values from a neighbour. It starts from fixed values instead (stripes are explained in the next section). We load these values into the registers one cycle early, so the neighbour inputs need no mux that chooses between the starting value and the neighbour's value.
+\item \textbf{Maximum stored as $d+1$.} Recall $d = \max(s, t_1, t_2)$ from the difference form, with $d \in [-1,4]$. We store $d + 1 \in [0,5]$ instead, which needs only 3 bits. The subtractions that follow are then on small numbers.
+\item \textbf{Gap codes computed from $d$ directly.} Recall $u = d - v_U$, $v = d - u_L$ and $x_n = x_e - v - 1$. Putting $v = d - u_L$ into the last formula gives $x_n = x_e - (d - u_L) - 1 = t_1 - d - 1$, and in the same way $y_n = t_2 - d - 1$. So $u$, $v$, $x_n$ and $y_n$ all depend on $d$ only and are computed in parallel.
+\end{itemize}
+These four changes apply to both the NW and the SW PE. The SW PE has extra parts, which Section~\ref{sec:sw} describes.
+
+Two registers in each PE hold the 2-bit gap codes: \code{xreg}, which holds $x_c$, and \code{p\_o}, which passes the up-gap code on to the next PE as $p_U$. Each flip-flop in the FPGA has two kinds of input. One is the data input, which normally comes from logic built out of LUTs. The other is a reset pin, a dedicated input that forces the flip-flop to a fixed value. The synthesis tool looks for logic of the form ``if this condition holds, store 0, otherwise store the next value''. It moves the condition onto the reset pin, which leaves less logic in front of the data input. That sounds like a saving, but the reset pin is a shared resource.
+
+Flip-flops that sit close together share one reset signal, and the signal must reach the pin by a fixed route. So the condition has to travel to wherever that pin is. On the full chip, about 75\% of the delay on our worst paths was this wire. The attribute \code{extract\_reset = "no"} stops the tool from doing this. The condition stays as ordinary LUT logic in front of the data input, where the router can place and wire it freely. It is set on these two registers in both the NW and the SW PE.
+
+To compare sizes, we routed a chain of 25 PEs on its own with a 3.0 ns clock period. The NW PE chain takes 1,089 LUT and 710 FF (about 44 LUT per PE), and the SW PE chain takes 1,850 LUT and 1,962 FF (about 74 LUT per PE). LUTs and FFs are the logic cells and registers of the FPGA. The SW PE is larger because it also keeps an absolute score and its best cell (Section~\ref{sec:sw}).
+
+Writing the PE by hand in Verilog is what gives this LUT count. The same recurrence in HLS (high-level synthesis, which makes hardware from C++) takes about 500 LUT per PE (557 at 16 bit, 498 with 4-bit differences, 508 with tight widths), so custom bit widths in HLS gave a small saving.
+
+%==================================================================
+\section{Per array}
+Each pair is processed by one array. An NW array has 50 PEs and an SW array has 25. An array has four parts, shown below. The first is the chain of PEs that fills the table. The second is a stripe FIFO, a small queue that carries a row from one stripe to the next (a stripe is a band of $P$ rows, explained next). The third is a traceback RAM that stores the 4 bits per cell that the PEs record. The fourth is a traceback walker that reads that RAM backwards and writes the alignment as a list of operations, called ops. The next subsections explain each part.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth]
+\node[blue,minimum width=1.9cm] (pe0) at (0,0) {PE 0\\row 1};
+\node[blue,minimum width=1.9cm] (pe1) at (2.7,0) {PE 1\\row 2};
+\node[blue,minimum width=1.9cm] (pe2) at (5.4,0) {PE 2\\row 3};
+\node at (7.4,0) {\dots};
+\node[blue,minimum width=1.9cm] (pe24) at (9.4,0) {PE $P{-}1$\\row $P$};
+\draw[->] (pe0)--(pe1); \draw[->] (pe1)--(pe2); \draw[->] (pe2)--(6.9,0); \draw[->] (7.9,0)--(pe24);
+\node[box,minimum width=1.9cm] (d0) at (0,-1.7) {delay $P{-}1$};
+\node[box,minimum width=1.9cm] (d1) at (2.7,-1.7) {delay $P{-}2$};
+\node[box,minimum width=1.9cm] (d2) at (5.4,-1.7) {delay $P{-}3$};
+\node at (7.4,-1.7) {\dots};
+\node[box,minimum width=1.9cm] (d24) at (9.4,-1.7) {delay 0};
+\foreach \p in {0,1,2,24} {\draw[->] (pe\p.south)--(d\p.north);}
+\node[orange,minimum width=11.3cm] (word) at (4.7,-3.2) {one traceback word per column, $4P$ bits (NW 200, SW 100), written together in a URAM array};
+\foreach \p in {0,1,2,24} {\draw[->] (d\p.south)--(d\p.south |- word.north);}
+\node[box,minimum width=11cm] (fifo) at (4.7,1.9) {stripe FIFO (256 entries): last row of stripe $k$ $\to$ first row of stripe $k{+}1$};
+\draw[->] (pe24.north) -- (pe24.north |- fifo.south);
+\draw[->] (pe0.north |- fifo.south) -- (pe0.north);
+\node[orange] (mem) at (1.4,-4.9) {URAM, two banks\\\footnotesize NW 3 URAM, SW 2 URAM};
+\node[box] (tb) at (6.0,-4.9) {traceback walker\\\footnotesize reads one word per column};
+\node[box] (ops) at (10.0,-4.9) {op buffer $\to$ result};
+\draw[->] (word.south -| mem.north) -- (mem.north);
+\draw[->] (mem)--(tb); \draw[->] (tb)--(ops);
+\end{tikzpicture}
+\captionof{figure}{Structure of one array}
+\end{center}
+
+\subsection{Stripes and the wavefront}
+\begin{itemize}
+\item Let $m$ be the query length (rows), $n$ the reference length (columns), $P$ the number of PEs in an array and $S = \lceil m/P \rceil$ the number of stripes. A query of 200 rows is split into tiles, called stripes, of $P$ rows each. SW uses $S = 8$ stripes of 25 rows: rows 1 to 25, then 26 to 50, and so on. NW uses $S = 4$ stripes of 50 rows.
+\item Each PE solves its own row, one cell per cycle. PE $k$ takes the output of PE $k{-}1$ from one cycle earlier and keeps its own previous output in a register, so PE $k$ is always one column behind PE $k{-}1$. This is the wavefront: $P$ cells on one anti-diagonal are computed at the same time.
+\item The stripe FIFO holds the last row of a stripe and feeds it in as the first row of the next. Consecutive stripes start $G = \max(n, P{+}3)$ cycles apart. The last PEs of a stripe finish about $P$ cycles after its first PE, and that wait overlaps with the start of the next stripe.
+\item The last column of the last stripe enters the chain $(S{-}1)\,G + n$ cycles after the pair starts. At 200$\times$200 this is $7 \times 200 + 200 = 1600$ cycles for SW and $3 \times 200 + 200 = 800$ cycles for NW. If the last stripe has fewer than $P$ rows, the unused PEs compute as usual. Values only flow towards later rows, so they cannot change the real rows.
+\item After the last column enters, the SW array waits for the last row to arrive, for the last RAM writes to land and for the best-cell scan (Section~\ref{sec:sw}). This wait is called the drain. An SW pair of 200$\times$200 therefore takes $S \cdot n + 34 = 1{,}634$ cycles. These cycles cost about 2\% at 200$\times$200. An NW array takes about 838 cycles for a pair of 200$\times$195, and it starts the next pair during the drain (Section~\ref{sec:drain}).
+\end{itemize}
+
+\subsection{Traceback RAM: one wide word per column}
+\begin{itemize}
+\item Every PE produces 4 bits per cell of its own row. Together, the $P$ PEs of an array produce $4P$ bits for one column of one stripe, and the walker reads these $4P$ bits as one wide word. Each stripe has its own word for every column, so the address of a word is the stripe number times $n$, plus the column. A URAM is 72 bits wide and 4K deep, so a wide word spans a few URAMs side by side.
+\item In a URAM array the PEs write this word together. The PEs produce the 4 bits of one column at different times: PE $k$ writes column $j$ at cycle $t_0 + j + k$. The 4 bits of PE $k$ are therefore delayed by $D_k = P-1-k$ cycles. Then every PE's 4 bits for column $j$ arrive at cycle $t_0 + j + P - 1$, and one address and one write enable serve the whole word. A BRAM array works differently on the write side (next subsection).
+\item The word is $4P$ bits. For SW it is 100 bits and takes 2 URAM. The 4K lines are 2 banks of 8 stripes $\times$ 256 columns, which fits exactly. For NW it is 200 bits and takes 3 URAM, with 2 banks of 4 stripes $\times$ 256 columns. Pairs up to 200$\times$256 are handled.
+\item The two banks work as ping-pong buffers. A URAM has two ports, so pair $k$ can write one bank while the traceback walker reads the other.
+\end{itemize}
+
+\subsection{Mixing URAM and block RAM arrays}
+\begin{itemize}
+\item A URAM array must sit near a URAM column, and the left column of the upper SLR (one of the two halves of the chip) has no URAM. The memory type is therefore a choice per array. Arrays placed in that column keep their traceback memory in block RAM (the smaller memory blocks of the FPGA), and the rest use URAM.
+\item A block RAM array uses one RAMB18 (a block RAM tile of 18 kbit) per PE. We configure it as 4 bits wide and 4K deep, and every PE writes 4 bits per cell of its own row into its own RAMB18.
+\item In a block RAM array the PEs do not wait for each other. Each PE writes its own 4 bits into its own RAMB18 at its own time, with its own write enable and address, so no delay registers are needed. All the RAMB18 are read at the same address, and their 4-bit outputs together form the same $4P$-bit word that the walker gets from a URAM array.
+\item SW has 132 URAM arrays and 8 block RAM arrays. NW has 128 URAM arrays and 6 block RAM arrays. A placement constraint keeps the block RAM arrays in their region.
+\end{itemize}
+
+\subsection{Four bits per cell}
+The 4-bit word is $\{f_b, e_b, \text{dir}\}$. Two bits give the direction (diagonal, side gap or up gap). The bit $e_b$ says how $E$ was reached, either by extending a side gap from the left or by opening a new one, and $f_b$ says the same for $F$ and up gaps. These bits are needed because $E(i,j)$ can come from $H(i,j{-}1)$ or from $E(i,j{-}1)$, and the traceback needs the stored bit to know which one it was.
+
+\subsection{Traceback FSM}
+\begin{itemize}
+\item The walker is a small state machine (FSM). It walks backward through the table. For NW it starts at $(m,n)$, and for SW it starts at the best cell (Section~\ref{sec:sw}). Its state is $H$, side gap or up gap. In a gap state it ignores dir and keeps stepping while $e_b$ (or $f_b$) says the gap was extended. When the bit says the gap was opened, it goes back to state $H$.
+\item To find a cell it needs the PE, the stripe and the column: PE $= (\text{row}-1) \bmod P$, stripe $= (\text{row}-1) \operatorname{div} P$ and address $= \text{stripe} \times n + (\text{col}-1)$. Row and stripe counters step down and wrap around, which replaces the division.
+\item In the SW walker each step takes 4 cycles: issue the read, wait two cycles for the RAM, then use the word. The walk finishes at row 0 or column 0.
+\item Each step gives a 2-bit op: 00 is diagonal, 01 is a side gap (a reference base with no query base) and 10 is an up gap (a query base with no reference base).
+\item Traceback is hidden behind compute. In SW it takes about 800 to 1100 cycles against about 1600 for compute, and it is double buffered as well.
+\end{itemize}
+
+\subsection{A faster walker for NW}
+An NW array of 50 PEs computes a pair in about 838 cycles. The first walker did one thing after another for every step: send the read address, wait two cycles for the RAM, then use the word. It only sent the address after it had decided the step, so each step took 4 cycles. A walker with 4 cycles per step needs about 820 cycles for the 205 steps of a 200$\times$200 path, which is almost as slow as the array. The NW walker uses the fact that the next cell is always in one of two words: the word of the current column, for a vertical step, or the word of the column before it, for a diagonal or horizontal step.
+\begin{itemize}
+\item Recall that a word holds the 4 bits of every row of the stripe for one column. The walker keeps the word of its current column in a register. It also reads the word of the column before it ahead of time, and that word waits in the RAM's output register. A step then only selects 4 bits from words the walker already holds. A diagonal or horizontal step takes 3 cycles and a vertical step takes 1 cycle.
+\item Why 3: a diagonal or horizontal step moves into the column before, whose word is already waiting. The walker takes its 4 bits and, in the same cycle, sends the address of the column after that. The address takes 1 cycle to load and the RAM takes 2 more to answer, which makes 3 cycles until the next step into a new column. The first walker waited for the RAM before using a word, so it needed a fourth cycle. A vertical step stays in the same column, so it needs no read at all.
+\item When the path crosses into the stripe above, the walker reads the new words, which costs one more read.
+\item Every read carries a tag, made of an epoch bit and the column number plus 1, so a read that is left over from an earlier reload is never used by mistake.
+\item When the path reaches the first row or column, the walker emits the remaining gap operations along the border.
+\end{itemize}
+On a 200$\times$195 pair the walker needs 587 cycles against about 830 cycles of computation. In simulation the walker of an array is busy 73\% of the time and its PEs 96\%.
+
+\subsection{The next pair starts during the drain (NW)}\label{sec:drain}
+After the last column of a pair has entered the chain, the chain needs about $P + 8$ cycles to drain. At 50 PEs this is 6.7\% of the time for a 200$\times$195 pair. The NW array starts the next pair as soon as the last column of the old one has entered. The data of the old pair that is still needed moves along with it: the bank bit of every column that is still being written (it says which of the two traceback banks the column goes to), the size, rows, address and bank of the pair, and a timer of $P + 5$ cycles. When the timer ends, the last tap of the old pair (the last $v$ value that sums into its score, see Section 2) has been added, the score is taken, the accumulator is cleared and the pair goes to the walker. A pair with a single stripe, and a pair that follows one with fewer than $P + 3$ columns, wait for the drain. In simulation (50 PEs, 120 pairs of 200$\times$195) the PEs are busy 97\% of the time, up from 90.5\%.
+
+%==================================================================
+\section{Across arrays}
+The chip holds many arrays. An array together with its two input buffers is called a unit. The host puts the pairs into HBM, the high-bandwidth memory of the card. An input mover reads them and sends them as a stream of beats, where a beat is the data that moves in one clock cycle. A dispatcher decides which unit gets which pair. Finished results travel through groups of units and a collector to an output mover, which writes them to HBM for the host to read.
+\begin{center}
+\begin{tikzpicture}[>=Stealth,x=1cm,y=1cm,scale=0.86,transform shape]
+\node[box] (host) at (0,-2.9) {host};
+\node[blue] (h0) at (2.1,0) {HBM[0:1]\\inputs};
+\node[box] (mm) at (4.5,0) {input\\mover};
+\node[orange,minimum width=3.6cm] (disp) at (8.0,0) {dispatcher\\\footnotesize round robin, 2 credits per unit};
+\draw[->] (host.north) -- (0,0) -- (h0.west); \draw[->] (h0)--(mm); \draw[->] (mm)--(disp);
+\node[blue] (u0) at (5.6,-2.9) {unit 0\\array};
+\node[blue] (u1) at (7.6,-2.9) {unit 1\\array};
+\node at (9.2,-2.9) {\dots};
+\node[blue] (u84) at (10.8,-2.9) {unit $N{-}2$};
+\node[blue] (u85) at (12.8,-2.9) {unit $N{-}1$};
+\draw[->] (disp.south) -- (8.0,-1.5) -- (13.4,-1.5);
+\node[font=\footnotesize,anchor=south west] at (8.2,-1.48) {one register hop per unit};
+\coordinate (bus) at (0,-1.5);
+\foreach \u in {u0,u1,u84,u85} {\draw[->] (\u.north |- bus) -- (\u.north);}
+\draw (5.6,-1.5) -- (8.0,-1.5);
+\node[orange] (g0) at (6.6,-4.6) {group 0\\\footnotesize 8 units, 32-bit bus};
+\node at (9.2,-4.6) {\dots};
+\node[orange] (g10) at (11.8,-4.6) {last group\\\footnotesize 32-bit bus};
+\draw[->] (u0)--(g0); \draw[->] (u1)--(g0); \draw[->] (u84)--(g10); \draw[->] (u85)--(g10);
+\node[orange] (root) at (9.8,-6.5) {collector, 256-bit bus\\\footnotesize a new result every 4 cycles};
+\draw[->] (g0)--(root); \draw[->] (g10)--(root);
+\node[box] (q) at (5.9,-6.5) {output queue\\\footnotesize 16 entries};
+\node[box] (s2) at (3.6,-6.5) {output\\mover};
+\node[blue] (h1) at (1.5,-6.5) {HBM[2:3]\\results};
+\draw[->] (root)--(q); \draw[->] (q)--(s2); \draw[->] (s2)--(h1); \draw[->] (h1.west) -- (0,-6.5) -- (host.south);
+\end{tikzpicture}
+\captionof{figure}{Data flow across the chip}
+\end{center}
+
+\begin{itemize}
+\item Each pair is sent as a packet of beats. The first beat holds the header (query and reference length, a 16-bit tag that names the pair because results can come back in any order, stripe count and rows in the last stripe) and query stripe 0. Each further query beat holds two stripes, and then the reference beats follow. The input stream section below gives the beat counts.
+\item The dispatcher gives pairs to units in round robin order. Each unit has 2 credits, one for each input bank. A credit is spent when a header is sent and returned when the unit reports that it has taken the pair out of its bank.
+\item In round robin the dispatcher goes to the next unit and waits until that unit is free, which is called head-of-line blocking: one slow unit holds up the units behind it.
+\item Beats move one register at a time down the chain of units, and a unit listens when the destination tag equals its own id.
+\item This follows what we learned from an earlier GEMM (matrix multiplication) design, where a signal that drove many places (a wide fanout) limited the clock. So each register drives only the next unit. The cost is latency, since the last unit sees a beat 139 cycles after the first in SW (133 in NW), which is small against 1,634 or 838 cycles per pair. Double buffering, with two input banks per array, prevents idle time.
+\end{itemize}
+
+\subsection{Input stream}
+The SW stream is 128 bits wide and the NW stream is 256 bits wide. Stripe 0 rides in the unused bits of the header, the other stripes go two per beat, and the next header is accepted without a gap. The reference takes 64 bases per beat in SW and 128 in NW.
+
+\begin{center}
+\begin{tikzpicture}[x=1.0cm,y=1cm]
+\newcommand{\beat}[3]{\node[draw,fill=#3,minimum width=0.96cm,minimum height=6mm,inner sep=0pt,font=\scriptsize] at (#1,#2) {};}
+\node[font=\footnotesize,anchor=east] at (-0.6,0) {SW, 128-bit (9 beats)};
+\foreach \i/\c in {0/orange!40,1/blue!15,2/blue!15,3/blue!15,4/blue!15,5/green!25,6/green!25,7/green!25,8/green!25} {\beat{\i}{0}{\c}}
+\node[font=\scriptsize] at (0,0) {H,Q0}; \node[font=\scriptsize] at (1,0) {Q1Q2}; \node[font=\scriptsize] at (2,0) {Q3Q4}; \node[font=\scriptsize] at (3,0) {Q5Q6}; \node[font=\scriptsize] at (4,0) {Q7};
+\foreach \i in {5,...,8} {\pgfmathtruncatemacro{\r}{\i-5}\node[font=\scriptsize] at (\i,0) {R\r};}
+\node[font=\footnotesize,anchor=east] at (-0.6,-1) {NW, 256-bit (5 beats)};
+\foreach \i/\c in {0/orange!40,1/blue!15,2/blue!15,3/green!25,4/green!25} {\beat{\i}{-1}{\c}}
+\node[font=\scriptsize] at (0,-1) {H,Q0}; \node[font=\scriptsize] at (1,-1) {Q1Q2}; \node[font=\scriptsize] at (2,-1) {Q3}; \node[font=\scriptsize] at (3,-1) {R0}; \node[font=\scriptsize] at (4,-1) {R1};
+\end{tikzpicture}
+\captionof{figure}{Input stream beats for one pair}
+\end{center}
+\[
+c_{\text{in,SW}} = 1 + \lfloor S/2 \rfloor + \lceil n/64 \rceil = 9, \qquad
+c_{\text{in,NW}} = 1 + \lfloor S/2 \rfloor + \lceil n/128 \rceil = 5 \qquad (m = n = 200).
+\]
+The stream carries at most one beat per clock, and each array needs a new pair every $c_{\text{arr}}$ cycles, which is the time one array takes per pair (about 1,634 cycles for SW and 838 for NW). With $c_{\text{in}}$ the beats per pair from above, the input keeps up while $N \le c_{\text{arr}} / c_{\text{in}}$: up to 181 SW arrays ($1{,}634/9$) and 167 NW arrays ($838/5$).
+
+\subsection{Result path and collector}
+A result goes from its unit to a group of 8 units, then to the collector at the top, then through an output queue to the output mover.
+\begin{itemize}
+\item On the result side each record is 1,023 bits. Results are rare: an array finishes a pair every 838 or 1,634 cycles. A unit therefore writes the ops of a finished pair into a small LUT memory (memory built from the FPGA's logic cells) and sends the result as 32-bit words to its group of 8 units. The group buffers one result in a LUT memory and passes it on as 4 beats of 256 bits.
+\item Long wires between a unit and its group carry registers (relays), and the control signals that travel with the data are delayed by the same amount. A group remembers that it has answered a unit and does not answer it again until it has seen the unit's request drop, so each result is taken once whatever the delay.
+\item The collector at the top asks a group for a new result every 4 cycles. Each result is exactly 4 beats long, so the beats of consecutive results follow each other on the 256-bit bus without gaps or overlap. A group is never asked twice for the same result, because its ``full'' flag is already low when the next request is allowed.
+\item The queue at the output has 16 entries. The queue tells the collector whether it can take more results with a ``ready'' signal. This signal goes low while 7 entries are still free, before the queue is full. Results that were already on their way when it went low still find room in those 7 entries.
+\item SW has 18 groups and NW has 17. A group needs 45 to 60 cycles to receive one result over its 32-bit bus and serves 8 arrays, so the groups supply results fast enough for the collector.
+\item In simulation with 128 NW arrays and 1,000 pairs of 200$\times$195, a collector that waited for the whole result let one result out every 13.8 cycles. The pipelined collector gives one result every 6.5 cycles, which is the 830 cycles of an array divided by 128 arrays.
+\end{itemize}
+
+Each result record is 1,023 bits and goes out as two 512-bit beats, 128 bytes per pair.
+\begin{center}\small
+\begin{tabular}{llp{9.6cm}}
+\toprule
+field & bits & note\\
+\midrule
+tag & 16 & identifies the pair, since results come back in any order\\
+score & 16 & signed\\
+op count & 13 & how many ops are valid\\
+ops & 960 & 2 bits each. The longest path is query 200 plus reference 256 = 456 steps, which is 912 bits, rounded up to a multiple of 64\\
+end $i$, end $j$ & 9 + 9 & the end cell; for NW it is $(m,n)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Movers, memory banks and host}
+\begin{itemize}
+\item The kernel is all the arrays and the logic around them. Two movers, written in HLS (high-level synthesis, which makes hardware from C++), connect the kernel to HBM. The input mover reads 512-bit words and sends the input stream. The output mover writes the result records. Both use bursts of 64 words with 32 requests in flight.
+\item The input port is on HBM banks 0 and 1, written HBM[0:1], and the output port is on banks 2 and 3, written HBM[2:3]. The host alternates between the two buffers of each, so the copy for the next batch never lands in the bank that the kernel is reading. A copy into the bank the kernel reads from slowed the kernel 1.4 to 1.9 times, and a copy into any other bank cost nothing.
+\item The XRT host has three device buffer sets, so a batch's output can still be copying back while the next two batches run. It submits the next kernel before the current one ends, so the card never waits for the host. It writes the input straight into the device-mapped buffer and moves data by DMA only. The output DMA runs on its own thread, and the input DMA for batch $i+2$ starts as soon as batch $i$ ends.
+\end{itemize}
+
+%==================================================================
+\section{What changes for SW}\label{sec:sw}
+Local alignment changes the recurrence for $H$ to $H(i,j) = \max(0,\; H(i{-}1,j{-}1)+s,\; E,\; F)$, with the first row and column all zero. The 0 acts as a floor: no score goes below 0. The answer is the largest $H$ anywhere in the table. Dispatch, the result path, the stripe FIFO, ping-pong buffering, the wide traceback word and the movers are the same in both designs. The changes are these:
+
+\begin{itemize}
+\item The PE keeps the real score of the previous cell in its row. In difference form the extra term is $-A$, so $d = \max(s,t_1,t_2,-A)$. Since $A$ is non-negative and $d \ge -1$, the new term takes effect when the diagonal cell $A$ is 0 and every other term is $-1$. To detect $A = 0$ the PE needs an absolute score, which is 9 bits wide and updated as $H = H_{\text{left}} + v$ in every cell.
+\item The absolute score follows $v$ one cycle late, outside the loop. The test $H(i,j{-}1) = -v$ is made there, and its result travels to the next PE as a 1-bit flag $z$ next to $v$. In the loop (see ``A short loop'' in Section 2) the floor is only the condition $z$ and $d + 1 = 0$.
+\item When the floor applies, the PE writes direction code 3 into the traceback word, which means stop here.
+\item Best-cell tracking is a cheap compare. Each PE keeps its largest score and the RAM address where it occurred, and the stripe and column are recovered from that address. A 25-step scan during the drain picks the best PE.
+\item The traceback starts at the best cell and stops at code 3 or at row or column 0.
+\item A control signal, \code{mclr}, clears each PE's best score from the previous pair before the next pair starts.
+\item The result record carries the end position as two 9-bit fields.
+\end{itemize}
+
+The location of the answer matters more than the recurrence. NW defines the answer at $(m,n)$, so nothing has to be remembered. SW defines it as the maximum anywhere, so the hardware keeps a position as well as a score.
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{6.0cm}}
+\toprule
+ & NW & SW\\
+\midrule
+state per PE & 4b differences, 2b gap codes & same, plus 9b real score, zero flag and best cell\\
+25-PE chain at 3.0 ns & 1,089 LUT, 710 FF, 214 slices & 1,850 LUT, 1,962 FF, 464 slices\\
+PEs per array, stripes for 200 rows & 50, 4 stripes & 25, 8 stripes\\
+traceback word & 200 bits, 3 URAM & 100 bits, 2 URAM\\
+input stream & 256 bits, 5 beats at 200$\times$200 & 128 bits, 9 beats at 200$\times$200\\
+cycles per pair in one array & about 838 (200$\times$195) & 1,634 (200$\times$200)\\
+traceback start / stop & $(m,n)$ / row or column 0 & best cell / code 3 or row or column 0\\
+walker step & 3 cycles, 1 for a vertical step & 4 cycles\\
+arrays, clock & 134, 350 MHz & 140, 333 MHz\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Cost of the changes}
+\begin{itemize}
+\item The traceback memory stays the same size per cell. The stop code is direction 3, which was the one unused value of the 2-bit direction field, so the traceback word is still 4 bits per cell.
+\item The PE itself grows, in both logic and registers. A 25-PE SW chain has 1,962 flip-flops against 710 for NW, because each SW PE also stores the absolute score and its best cell. The SW PE adds one 9-bit add per cell for the score, a zero test, a clamp and a 9-bit compare for the best cell. A 25-PE SW chain needs 464 slices, and an NW chain needs 214, which is 46\%. The space of the smaller NW PE goes into arrays of 50 PEs, so the chip holds 6,700 NW PEs and 3,500 SW PEs. Both builds fill 97\% of the CLBs.
+\item The clamp changes values rarely and within the same ranges. Over 12,006 test pairs (180 million cells) it fired on 2.44\% of cells, always when the diagonal cell was 0 and $d$ was $-1$. The ranges stayed $u, v \in [-3,5]$ and $d \in [-1,2]$, the absolute score reached at most 400 (so 9 bits are enough for a query of 200), and $H$, $E$, $F$ and the score matched the reference in every cell.
+\item The best-cell scan runs inside the drain of the array, and the 18 extra result bits fit in the same record.
+\end{itemize}
+
+%==================================================================
+\section{Results}
+The measurements are on an Alveo U50, scoring $2/-1/3/1$. A batch is 260,000 pairs, which is a set of 65,000 pairs repeated four times, and a run is 40 batches. Every number is the best of 3 runs. Cycles per pair, shares of peak and data rates are worked out from the measured times. The quoted set is about 200$\times$200 mutated pairs (10.4 billion cells per batch).
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+ & NW & SW\\
+\midrule
+arrays $\times$ PEs & $134 \times 50$ = 6,700 & $140 \times 25$ = 3,500\\
+traceback memory & 128 URAM + 6 BRAM arrays & 132 URAM + 8 BRAM arrays\\
+kernel clock & 350 MHz & 333 MHz\\
+peak, PEs $\times$ clock & 2,345 GCUPS & 1,166 GCUPS\\
+kernel only & \textbf{2,309} (98.5\% of peak) & \textbf{1,123} (96.3\% of peak)\\
+overlapped end to end & \textbf{2,211} & \textbf{1,096.5}\\
+end to end, 520,000 pairs per batch & -- & 1,102.8 (1,104 on the 200$\times$200 set)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item Kernel only covers both movers and the kernel with the data already in HBM. It includes traceback and the result write.
+\item Overlapped end to end includes the host copies in and out with double buffering, taken over the total time of all batches.
+\item The NW numbers are the best of the six runs of the NW bitstream on the quoted set: 2,306.7 to 2,309.1 GCUPS kernel only and 2,199.6 to 2,210.6 end to end.
+\end{itemize}
+
+Throughput depends on pair length. The next table uses 65,000 unrelated pairs of exactly $m \times m$, and a mixed set of mutated pairs with query lengths from 100 to 200, each repeated four times per batch.
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+$m$ & 100 & 150 & 175 & 200 & mixed 100 to 200\\
+\midrule
+NW kernel only & 697 & 1,672 & 2,023 & 2,313 & 1,598\\
+NW end to end & 654 & 1,580 & 1,593 & 2,204 & 1,352\\
+SW kernel only & 649 & 1,049 & 1,115 & 1,124 & 841\\
+SW end to end & 625 & 1,013 & 1,082 & 1,097 & 816\\
+\bottomrule
+\end{tabular}
+\end{center}
+At 200$\times$200 the arrays are the limit. NW delivers a pair every 6.1 cycles and SW every 11.9 cycles, close to 1,634 cycles divided by 140 arrays (11.7). The kernels run at 99\% (NW) and 96\% (SW) of the peak of their PEs. End to end costs 4.7\% for NW and 2.4\% for SW at 200$\times$200.
+
+Against the published works, NW at 2,204 GCUPS end to end (200$\times$200) is about 11.8 times DP-HLS (187 GCUPS estimate). Against the mid report (86 arrays at 300 MHz: 602 kernel only and 523 end to end at 200$\times$200), NW is 3.8 times faster kernel only and 4.2 times faster end to end.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+routed build & NW & SW\\
+\midrule
+CLB & 105,591 (97.0\%) & 106,012 (97.4\%)\\
+LUT & 579,139 (66.5\%) & 561,795 (64.5\%)\\
+FF & 596,760 (34.3\%) & 661,033 (38.0\%)\\
+block RAM tiles & 368.5 (27.4\%) & 318.5 (23.7\%)\\
+URAM & 388 (60.6\%) & 268 (41.9\%)\\
+worst setup slack & $+0.014$ ns at 350 MHz & $+0.008$ ns at a 345 MHz target\\
+failing endpoints & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both designs are routed with timing met. The SW build was placed and routed against a 345 MHz target (2.899 ns) and runs at its 333 MHz board clock (3.003 ns), which leaves about $+0.112$ ns of slack (derived: $+0.008 + 3.003 - 2.899$). During a kernel-only loop of SW at 1,123 GCUPS the board drew 41.9 W, about 26.8 GCUPS per watt.
+
+Scope: one scoring set ($+2/-1$, gap open 3, extend 1), 2-bit DNA, a query of up to 200 and a reference of up to 256, and at most 65,536 different pairs per batch because the tag is 16 bits.
+
+\subsection{Correctness checks}
+Four layers of checking stand behind the results.
+\begin{itemize}
+\item The C reference (Gotoh with traceback) is checked against independent implementations. For NW it is compared on 7,000 pairs. On tiny pairs it is compared with a search over all alignments. On pairs of up to 200$\times$256 it is compared with an independent three-matrix DP. For SW it is compared on 7,000 pairs too. On 4,000 tiny pairs it is compared with NW run on every substring pair. On 3,000 pairs of up to 200$\times$256 it is compared with a separately written textbook SW. Every returned path is rescored and its score equals the reported one.
+\item A C model of the difference recurrence reproduces every score and traceback bit of the reference. For NW this covers 38,672 edge-case pairs, and for SW 12,006 pairs (180 million cells), with $H$, $E$, $F$ and the score matching in every cell.
+\item The final Verilog is bit-exact against the reference in simulation, on score, op string, end position and tag. It passes 100 simulation runs (50 per design) with 204,624 pairs in all, with 4 arrays and at full size (140 and 134 arrays), with and without output back-pressure (the receiver sometimes not ready for results), including the whole 38,672-pair edge-case set.
+\item On the card, a host checker recomputes every pair with the C reference. It compares the score, the number of ops, every op, the tag and the end position. So when two alignments have the same score, the design must pick the same one as the reference. The checker also requires every tag to come back the right number of times.
+\item Both final bitstreams pass on 7 sets each. That is 14 outputs and 2.8 million pair results in all. The sets are the four lengths 100, 150, 175 and 200, the mixed set, the 38,672-pair edge-case set, and 65,536 short pairs that use every tag from 0 to 65,535. The SW bitstream also passes on a 520,000-pair batch.
+\item The edge-case set has lengths 1 to 256. It includes $1 \times 1$, $200 \times 1$, $1 \times 256$ and $200 \times 256$, every stripe boundary, homopolymers (one base repeated), periodic sequences, block repeats and long insertions and deletions.
+\end{itemize}
+
+%==================================================================
+\section{Weaknesses and trade-offs}
+\subsection{Short and mixed pairs}
+Short pairs run below the peak. SW at 100$\times$100 needs 5 input beats per pair and delivers a pair every 5.1 cycles, so its input stream of one beat per clock is the limit, and it runs at 56\% of its peak. NW at 100$\times$100 delivers a pair every 5.0 cycles for 3 beats, close to the one result every 4 cycles of the collector. Its end-to-end run moves 58.3 MB per batch in 3.98 ms, which is 14.7 GB/s, and a host-only test of the PCIe link (the connection between the host computer and the card) moved 14.0 GB/s with both directions running together. At this length NW is at the limit of PCIe.
+
+The dispatcher sends pairs to units in a fixed circle and waits when the next unit has no credit, even if units further round the circle are free. At a fixed pair length this costs little. Every pair takes about the same time, so units become free in the order they were loaded, and the two credits per unit hide the wait for the previous pair to leave the input bank. With mixed lengths a long pair delays the shorter pairs behind it. On the mixed set NW reaches 1,598 GCUPS kernel only and 1,237 to 1,352 GCUPS end to end, and the end-to-end rate varies from run to run. SW reaches 841 and 816.
+
+\subsection{Chip and scope}
+\begin{itemize}
+\item The chip is 97\% full in CLBs for both designs, with 65 to 67\% of the LUTs. The array count is set by how tightly the logic can be packed.
+\item The design has one scoring set. The 4-bit differences follow from its bounds, and another set needs the bounds derived again.
+\item A query is at most 200 bases and a reference at most 256, set by the stripe count and the depth of the traceback memory.
+\item The tag is 16 bits, so a batch holds at most 65,536 different pairs.
+\item The result of a pair is 128 bytes, so a batch of 260,000 pairs returns 33.3 MB. At short lengths the output is larger than the input.
+\item The SW build meets timing at a 345 MHz target and runs at the 333 MHz board clock.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,106 @@
+== an11.py (BRAM columns in its capacity section are undercounted 2x; use cap11.py below)
+units 120, sites 111135
+
+SLR  slices_tot used(%)  unit  kernel_other  shell_only  free | URAM tot/used | RAMB18 tot/used
+SLR0  54960  45908 (83.5%)  31713    879  13316   9052 | 320/132 | 677/6
+SLR1  54000  37281 (69.0%)  27237     58   9986  16719 | 320/112 | 672/0
+
+slices per array: median 593, min 529, max 741, mean 600
+URAM per array: Counter({2: 120})
+slices shared by >1 array: 12245
+SLR0: 64 arrays, median slices/array 602
+SLR1: 56 arrays, median slices/array 584
+non-array kernel slices per array: 7.8
+SLR0: median per-array worst slack -0.008, arrays failing 42, near-critical endpoints 1160
+SLR1: median per-array worst slack -0.005, arrays failing 34, near-critical endpoints 967
+
+CR     slices used%  free | arrays | URAM free | RAMB18 free | median worst slack of its arrays
+X0Y0     1860  83.9   300 |   2 |    0 |    24 | -0.011
+X1Y0     1560  95.5    70 |   2 |    7 |    24 | +0.020
+X2Y0     2280  94.6   124 |   4 |    0 |    36 | -0.014
+X3Y0     1320  96.2    50 |   3 |    2 |    12 | -0.008
+X4Y0     1740  96.7    57 |   4 |    7 |    24 | -0.023
+X5Y0     1800  31.3  1237 |   0 |   16 |    12 | +nan
+X6Y0     1800   0.9  1784 |   0 |   16 |    12 | +nan
+X7Y0     1620  54.4   738 |   0 |    0 |    24 | +nan
+X0Y1     1860  70.6   546 |   3 |    0 |    24 | +0.043
+X1Y1     1560  91.6   131 |   1 |    7 |    24 | +0.000
+X2Y1     2280  95.1   111 |   4 |    0 |    36 | -0.010
+X3Y1     1320  97.0    39 |   3 |    1 |    12 | -0.014
+X4Y1     1740  91.7   144 |   3 |   12 |    24 | -0.014
+X5Y1     1800  56.8   777 |   2 |   10 |    12 | -0.009
+X6Y1     1800  97.3    48 |   0 |   16 |    12 | +nan
+X7Y1     1620  98.5    25 |   0 |    0 |    24 | +nan
+X0Y2     1860  62.2   703 |   3 |    0 |    24 | +0.006
+X1Y2     1560  96.0    63 |   3 |    6 |    24 | +0.015
+X2Y2     2280  96.7    76 |   4 |    0 |    36 | -0.007
+X3Y2     1320  97.8    29 |   3 |    3 |    12 | -0.019
+X4Y2     1740  94.3   100 |   3 |   10 |    24 | -0.007
+X5Y2     1800  79.2   374 |   2 |   12 |    12 | -0.024
+X6Y2     1800  99.2    14 |   0 |   16 |    11 | +nan
+X7Y2     1620  99.6     7 |   0 |    0 |    24 | +nan
+X0Y3     1740  36.8  1099 |   1 |    0 |    24 | +0.042
+X1Y3     1440  95.6    63 |   3 |    9 |    24 | +0.009
+X2Y3     2160  95.4    99 |   3 |    0 |    36 | -0.008
+X3Y3     1200  96.9    37 |   3 |    4 |    12 | -0.009
+X4Y3     1620  95.6    71 |   3 |   10 |    24 | +0.005
+X5Y3     1680  97.2    47 |   2 |   12 |    12 | -0.010
+X6Y3     1680  99.3    12 |   0 |   12 |    12 | +nan
+X7Y3     1500  94.9    77 |   0 |    0 |    24 | +nan
+X0Y4     1740   0.0  1740 |   0 |    0 |    24 | +nan
+X1Y4     1440  54.2   659 |   0 |    6 |    24 | +nan
+X2Y4     2160  95.6    95 |   5 |    0 |    36 | +0.017
+X3Y4     1200  98.2    22 |   3 |    8 |    12 | -0.016
+X4Y4     1620  92.4   123 |   4 |   10 |    24 | -0.009
+X5Y4     1680  97.0    50 |   3 |    8 |    12 | +0.012
+X6Y4     1680  97.4    44 |   0 |   16 |    12 | +nan
+X7Y4     1500  94.0    90 |   0 |    0 |    24 | +nan
+X0Y5     1860   0.0  1860 |   0 |    0 |    24 | +nan
+X1Y5     1560  60.0   624 |   2 |    8 |    24 | +0.020
+X2Y5     2280  94.7   121 |   4 |    0 |    36 | +0.015
+X3Y5     1320  98.9    15 |   3 |    8 |    12 | -0.025
+X4Y5     1740  96.4    62 |   3 |   10 |    24 | -0.016
+X5Y5     1800  94.4   101 |   3 |   10 |    12 | +0.018
+X6Y5     1800  91.8   147 |   0 |   16 |    12 | +nan
+X7Y5     1620  85.9   229 |   0 |    0 |    24 | +nan
+X0Y6     1860   0.0  1860 |   0 |    0 |    24 | +nan
+X1Y6     1560  59.9   625 |   1 |   10 |    24 | +0.063
+X2Y6     2280  94.3   130 |   4 |    0 |    36 | -0.004
+X3Y6     1320  99.5     7 |   3 |    4 |    12 | -0.014
+X4Y6     1740  95.1    85 |   4 |    8 |    24 | -0.019
+X5Y6     1800  75.4   443 |   3 |   10 |    12 | -0.017
+X6Y6     1800  96.3    67 |   0 |   16 |    12 | +nan
+X7Y6     1620  97.5    40 |   0 |    0 |    24 | +nan
+X0Y7     1740   0.0  1740 |   0 |    0 |    24 | +nan
+X1Y7     1440  18.1  1179 |   0 |   10 |    24 | +nan
+X2Y7     2160  89.5   226 |   4 |    0 |    36 | +0.006
+X3Y7     1200  87.4   151 |   3 |   10 |    12 | -0.007
+X4Y7     1620  81.5   299 |   2 |   12 |    24 | -0.007
+X5Y7     1680  58.0   705 |   2 |   12 |    12 | +0.005
+X6Y7     1680   0.0  1680 |   0 |   16 |    12 | +nan
+X7Y7     1500   0.0  1500 |   0 |    0 |    24 | +nan
+
+per extra array: 601 slices (median array + its share of non-array kernel logic)
+cap 80%: +6 arrays (6 URAM, 0 BRAM) -> 126 total | X5Y0:1U+0B X6Y0:2U+0B X0Y3:0U+0B X0Y4:0U+0B X0Y5:0U+0B X0Y6:0U+0B X0Y7:0U+0B X1Y7:1U+0B X6Y7:2U+0B X7Y7:0U+0B
+cap 83%: +6 arrays (6 URAM, 0 BRAM) -> 126 total | X5Y0:1U+0B X6Y0:2U+0B X0Y3:0U+0B X0Y4:0U+0B X0Y5:0U+0B X0Y6:0U+0B X0Y7:0U+0B X1Y7:1U+0B X6Y7:2U+0B X7Y7:0U+0B
+cap 86%: +6 arrays (6 URAM, 0 BRAM) -> 126 total | X5Y0:1U+0B X6Y0:2U+0B X0Y3:0U+0B X0Y4:0U+0B X0Y5:0U+0B X0Y6:0U+0B X0Y7:0U+0B X1Y7:1U+0B X6Y7:2U+0B X7Y7:0U+0B
+cap 88%: +6 arrays (6 URAM, 0 BRAM) -> 126 total | X5Y0:1U+0B X6Y0:2U+0B X0Y3:0U+0B X0Y4:0U+0B X0Y5:0U+0B X0Y6:0U+0B X0Y7:0U+0B X1Y7:1U+0B X6Y7:2U+0B X7Y7:0U+0B
+cap 90%: +6 arrays (6 URAM, 0 BRAM) -> 126 total | X5Y0:1U+0B X6Y0:2U+0B X0Y3:0U+0B X0Y4:0U+0B X0Y5:0U+0B X0Y6:0U+0B X0Y7:0U+0B X1Y7:1U+0B X6Y7:2U+0B X7Y7:0U+0B
+
+== cap11.py
+fill 90%: SLR0 +3U +1B (slices for 0 more w/o local mem), SLR1 +3U +5B (+5 w/o local mem) => +12 arrays with local memory -> 132
+    X5Y0:1U/0B X6Y0:2U/0B X0Y3:0U/1B X0Y4:0U/1B/1noMem X0Y5:0U/1B/1noMem X0Y6:0U/1B/1noMem X0Y7:0U/1B/1noMem X1Y7:1U/0B X6Y7:2U/0B X7Y7:0U/1B/1noMem
+fill 93%: SLR0 +4U +2B (slices for 0 more w/o local mem), SLR1 +3U +5B (+5 w/o local mem) => +14 arrays with local memory -> 134
+    X5Y0:1U/0B X6Y0:2U/0B X7Y0:0U/1B X5Y1:1U/0B X0Y3:0U/1B X0Y4:0U/1B/1noMem X0Y5:0U/1B/1noMem X0Y6:0U/1B/1noMem X0Y7:0U/1B/1noMem X1Y7:1U/0B X6Y7:2U/0B X7Y7:0U/1B/1noMem
+fill 95%: SLR0 +4U +3B (slices for 0 more w/o local mem), SLR1 +4U +5B (+5 w/o local mem) => +16 arrays with local memory -> 136
+    X5Y0:1U/0B X6Y0:2U/0B X7Y0:0U/1B X5Y1:1U/0B X0Y2:0U/1B X0Y3:0U/1B X0Y4:0U/1B/1noMem X0Y5:0U/1B/1noMem X0Y6:0U/1B/1noMem X0Y7:0U/1B/1noMem X1Y7:1U/0B X5Y7:1U/0B X6Y7:2U/0B X7Y7:0U/1B/1noMem
+
+No per-CR rounding: room at a per-CR fill cap (slices/601), free URAM/2, free RAMB18/25, by SLR and column
+fill 93% SLR0: slice room 10.8 arrays | URAM for 94 | BRAM for 53.7
+    X0: room 3.6 U 0 B 7.7  X1: room 0.0 U 14 B 7.7  X2: room 0.0 U 0 B 11.5  X3: room 0.0 U 5 B 3.8  X4: room 0.0 U 20 B 7.7  X5: room 3.3 U 25 B 3.8  X6: room 2.8 U 30 B 3.8  X7: room 1.0 U 0 B 7.7
+fill 93% SLR1: slice room 22.8 arrays | URAM for 104 | BRAM for 53.8
+    X0: room 11.1 U 0 B 7.7  X1: room 4.4 U 17 B 7.7  X2: room 0.1 U 0 B 11.5  X3: room 0.1 U 15 B 3.8  X4: room 0.3 U 20 B 7.7  X5: room 1.5 U 20 B 3.8  X6: room 2.6 U 32 B 3.8  X7: room 2.5 U 0 B 7.7
+fill 95% SLR0: slice room 11.5 arrays | URAM for 94 | BRAM for 53.7
+    X0: room 3.8 U 0 B 7.7  X1: room 0.1 U 14 B 7.7  X2: room 0.0 U 0 B 11.5  X3: room 0.0 U 5 B 3.8  X4: room 0.1 U 20 B 7.7  X5: room 3.5 U 25 B 3.8  X6: room 2.8 U 30 B 3.8  X7: room 1.1 U 0 B 7.7
+fill 95% SLR1: slice room 23.9 arrays | URAM for 104 | BRAM for 53.8
+    X0: room 11.4 U 0 B 7.7  X1: room 4.6 U 17 B 7.7  X2: room 0.2 U 0 B 11.5  X3: room 0.2 U 15 B 3.8  X4: room 0.4 U 20 B 7.7  X5: room 1.6 U 20 B 3.8  X6: room 2.8 U 32 B 3.8  X7: room 2.6 U 0 B 7.7

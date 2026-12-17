@@ -1,0 +1,310 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\idea}[1]{\textbf{Idea.} #1}
+\newcommand{\res}[1]{\textbf{Result.} #1}
+
+\title{Test and profile of the final designs\\[2pt]\large Correctness, rate, resources, timing and where the time goes, for the NW and SW accelerators on the Alveo U50}
+\author{Sai Aditya (2023101096) \and Neha Murthy (2023115018)}
+\date{2026-11-28}
+
+\begin{document}
+\maketitle
+
+This report records how the two final designs were tested against the C reference, on the final RTL in simulation and with the two final bitstreams on the card, and how they were profiled. Sections 1 to 4 list every test set, what each set is meant to break, the result of every run, and the rates of all three runs of every set. Sections 5 to 8 give the profile: resources and timing of the two routed builds, the area and busy time of the PE and the array, where the time of a batch goes at each pair length, and the numbers of the result path, the memory banks and the host. Part 1 (SW) and Part 2 (NW) describe the designs; the summary of the numbers is in \code{RESULTS.md}.
+
+Scope exercised in every test: query length 1 to 200, reference length 1 to 256, match $+2$, mismatch $-1$, gap open 3, gap extend 1, 2-bit DNA, and up to 65,536 different pairs in one batch (16-bit tag).
+
+%==================================================================
+\section{What a test checks}
+Every test compares the output of the design with the C reference (\code{sw\_core.h}, \code{nw\_core.h}) pair by pair. A pair passes only when all of these are equal: the score, the number of operations, every operation of the path (so equal-scoring paths must break ties exactly as the reference does), the end cell, and the tag. The checker also requires every tag to come back exactly as many times as the batch repeats the set, so a lost, doubled or foreign result fails the run.
+
+The C reference itself was tested first. The SW reference is compared with two independent implementations on 7,000 pairs (4,000 pairs of up to 7 bases against brute force over all substrings and against a plain Smith-Waterman DP; 3,000 pairs of up to $200 \times 256$ against the plain DP), and every returned path is replayed and re-scored. The NW reference (\code{NW/test/nw\_selftest.c}) is compared on 7,000 pairs against an exhaustive enumeration of all alignments (4,000 pairs of up to 6 bases) and against an independent three-matrix DP (3,000 pairs of up to $200 \times 256$), with every path replayed and re-scored. \res{0 mismatches in both.}
+
+%==================================================================
+\section{Test sets}
+All sets are written by deterministic generators (the same command always writes the same file), and the answer of every pair comes from the C reference.
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{10.3cm}}
+\toprule
+set & pairs & what it contains and what it is meant to break\\
+\midrule
+$m \times m$, $m = 100, 150, 175, 200$ & 128 in simulation, 65,000 on the card & unrelated random pairs of exactly $m \times m$ bases. The four lengths named in the project objective. For SW (25 PEs per array) all four are multiples of the stripe height; for NW (50 PEs) 100, 150 and 200 are, and 175 is not.\\
+mixed 100 to 200 & 400 in simulation, 65,000 on the card & mutated copies, query length uniform from 100 to 200, reference length close to it. Pairs of different sizes back to back in one batch, every stripe count from 4 to 8 (SW) and 2 to 4 (NW), so the dispatcher and the walkers see pairs that finish at different times.\\
+edge grid & 38,672 & query length $m$ = 1, 2, 3, 24, 25, 26, 49, 50, 51, 100, 150, 199 or 200 against reference length $n$ = 1, 2, 3, 24, 25, 26, 27, 50, 100, 150, 200, 201, 255 or 256, each with 7 kinds of query and 7 kinds of reference (all one base, a second single base, alternating, runs of three, runs of seventeen, cyclic, random) and 4 phases, plus 3,000 pairs with a deleted block and an inserted block. It contains $1 \times 1$, $200 \times 1$, $1 \times 256$ and $200 \times 256$, one size either side of every stripe boundary at 25 and 50, references shorter than the array, and many equally good paths (homopolymers, periodic sequences), which tests the tie rule of the walker.\\
+short pairs & 65,536 on the card & query length uniform from 1 to 99, reference up to 256, mixed kinds. It uses every tag from 0 to 65,535, so the 16-bit tag limit is tested at its edge, and it feeds very short pairs back to back, which tests the overlap of consecutive pairs.\\
+standard sets & 60 / 400 / 120 & \code{v\_small} (sizes 1 to 80 for NW, 1 to 200 for SW), \code{v\_mix} (sizes 1 to 200), \code{v\_200} ($m = 200$): the sets of the earlier simulation runs.\\
+the quoted set & 260,000 & the batch of about $200 \times 200$ mutated pairs of all earlier card results (\code{in\_x4.bin} for SW, \code{in\_nw\_x4.bin} for NW), re-run for the rates only.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%==================================================================
+\section{Simulation of the final RTL}
+The simulated RTL is the repository RTL, which is byte for byte the RTL of the two bitstreams. The testbench drives the top module with the packed input stream and compares every returned record with the C reference. Two output-stall modes are used: \code{stall}, in which the consumer is ready in 75\% of the cycles, and \code{hstall}, in which it is ready in about 19\% of them. Each run was done for both designs, with $NA = 4$ arrays and with the full array count (SW 140 arrays, 8 of them BRAM; NW 134 arrays, 6 of them BRAM).
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{2.4cm}cc}
+\toprule
+sets & arrays & stall modes & runs per design & mismatches\\
+\midrule
+\code{v\_small}, \code{v\_mix}, \code{v\_200}, $m \times m$ for 4 lengths, mixed 100 to 200 & 4 (and 2 for \code{v\_small}) & none, \code{stall}, \code{hstall} & 15 & 0\\
+$m \times m$ for 4 lengths, mixed 100 to 200, \code{v\_mix}, \code{v\_small} & full (140 / 134) & none, \code{stall}, \code{hstall} & 9 & 0\\
+edge grid, 10 chunks of up to 4,096 pairs & 4 & none & 10 & 0\\
+edge grid, 10 chunks & full (140 / 134) & none & 10 & 0\\
+edge grid, chunks 4, 7 and 9 & 4 & \code{stall} and \code{hstall} & 6 & 0\\
+\midrule
+\multicolumn{3}{l}{total} & 50 per design, 100 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The 100 runs check 204,624 pairs in total, with 0 score, 0 path and 0 tag mismatches and 0 pairs skipped. The whole edge grid (all 38,672 pairs) was checked with 4 arrays and at full size, and three of its ten chunks (10,000 pairs) also with both stall modes.
+
+%==================================================================
+\section{Card runs}
+Each card job runs several sets one after the other with the same measurement as the earlier results: 40 batches per run, 3 runs, kernel-only runs (queued, no transfer between batches) and overlapped runs (input and output transfer of every batch included). A batch of 260,000 pairs is the 65,000-pair set repeated four times; the edge grid and the short set are one copy per batch. After the last overlapped run, the results of its last batch are saved and compared with the C reference.
+
+\subsection{Correctness on the card}
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+set & records checked & NW result & SW result & mismatches (score / path / tag)\\
+\midrule
+$100 \times 100$ & 260,000 & PASS & PASS & 0 / 0 / 0\\
+$150 \times 150$ & 260,000 & PASS & PASS & 0 / 0 / 0\\
+$175 \times 175$ & 260,000 & PASS & PASS & 0 / 0 / 0\\
+$200 \times 200$ & 260,000 & PASS & PASS & 0 / 0 / 0\\
+mixed 100 to 200 & 260,000 (SW 260,004) & PASS & PASS & 0 / 0 / 0\\
+edge grid & 38,672 & PASS & PASS & 0 / 0 / 0\\
+short pairs, 65,536 tags & 65,536 & PASS & PASS & 0 / 0 / 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+That is 14 checked outputs, 2.8 million pair results in all, plus the 520,000-record output of the SW bitstream (Section~8.3), and every tag came back the right number of times in each of them.
+
+\subsection{Rates of all three runs}
+GCUPS counts every cell of the $m \times n$ matrix. The ranges are the lowest and highest of the 3 runs.
+
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+set & cells per batch & \multicolumn{2}{c}{NW} & \multicolumn{2}{c}{SW}\\
+ & & kernel only & overlapped & kernel only & overlapped\\
+\midrule
+$100 \times 100$ & $2.60 \cdot 10^9$ & 696 - 697 & 652 - 654 & 648 - 649 & 623 - 625\\
+$150 \times 150$ & $5.85 \cdot 10^9$ & 1,668 - 1,672 & 1,576 - 1,580 & 1,048 - 1,049 & 1,013\\
+$175 \times 175$ & $7.96 \cdot 10^9$ & 2,020 - 2,023 & 1,456 - 1,593 & 1,114 - 1,115 & 1,081 - 1,082\\
+$200 \times 200$ & $10.4 \cdot 10^9$ & 2,308 - 2,313 & 2,201 - 2,204 & 1,123 - 1,124 & 1,096 - 1,097\\
+mixed 100 to 200 & $6.07 \cdot 10^9$ & 1,597 - 1,598 & 1,237 - 1,352 & 840 - 841 & 815 - 816\\
+quoted set & $10.4 \cdot 10^9$ & 2,307 - 2,309 & 2,200 - 2,203 & 1,122 - 1,123 & 1,096 - 1,097\\
+\midrule
+edge grid, one copy & $0.29 \cdot 10^9$ & 498 - 504 & 424 - 431 & 392 - 396 & 335 - 346\\
+short pairs, one copy & $0.29 \cdot 10^9$ & 316 - 317 & 286 - 288 & 290 - 292 & 231 - 275\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Best of three, the rates are NW $697 / 1{,}672 / 2{,}023 / 2{,}313$ GCUPS kernel only and $654 / 1{,}580 / 1{,}593 / 2{,}204$ GCUPS end to end at $100 / 150 / 175 / 200$, and SW $649 / 1{,}049 / 1{,}115 / 1{,}124$ and $625 / 1{,}013 / 1{,}082 / 1{,}097$. All of them are above the 500 GCUPS of the project objective, and the quoted set gives the rates of the first NW card runs to within 0.5\% (2,307 to 2,309 kernel only against 2,307, and 2,200 to 2,203 end to end against 2,209 to 2,211). The kernel-only rates repeat to within 0.3\% from run to run. The end-to-end rates of SW on the 260,000-pair batches repeat to within 0.4\%. The end-to-end rates of NW at $175 \times 175$ and on the mixed set vary more from run to run (1,456 to 1,593 and 1,237 to 1,352 GCUPS).
+
+The two one-copy sets are single batches of about 0.6 to 1 ms, so the start of each batch is a large part of their time; the 260,000-pair batches above are the ones that show the rate of the arrays.
+
+\subsection{Board power}
+During a kernel-only loop of SW at 1,123 GCUPS, \code{xbutil examine} read 41.87 W, 41.87 W and 41.97 W (12 V rail 12.23 V at 3.34 A, FPGA core 0.853 V at 31.4 A; board limit 75 W). That is about 26.8 GCUPS per watt.
+
+%==================================================================
+\section{Resources and timing of the final builds}
+All three released builds were routed for the Alveo U50 (XCU50, platform \code{xilinx\_u50\_gen3x16\_\allowbreak xdma\_5\_202210\_1}) with Vivado 2025.1. The numbers are from the routed reports of the builds.
+
+\begin{center}\small
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{4.1cm}}
+\toprule
+ & SW build B (first build over 1 TCUPS) & SW collector build (final SW) & NW nw14a (final NW)\\
+\midrule
+arrays $\times$ PEs & $140 \times 25$ = 3,500 PEs & $140 \times 25$ = 3,500 PEs & $134 \times 50$ = 6,700 PEs\\
+traceback memory & 132 URAM + 8 BRAM arrays & 132 URAM + 8 BRAM arrays & 128 URAM + 6 BRAM arrays\\
+kernel clock & 333 MHz & 333 MHz & 350 MHz\\
+worst setup slack, TNS & $+0.006$ ns, 0 ns (0 failing endpoints) & $+0.112$ ns at 333 MHz ($+0.008$ ns at the 345 MHz target it was routed to), 0 ns (0 of 1,650,864 endpoints) & $+0.014$ ns, 0 ns (0 of 1,652,404 endpoints)\\
+worst hold slack & $+0.009$ ns & $+0.009$ ns & $+0.009$ ns\\
+CLBs & 104,421 (95.94\%) & 106,012 (97.40\%) & 105,591 (97.01\%)\\
+CLB LUTs (as memory) & 567,919 (65.22\%), 63,875 & 561,795 (64.52\%), 63,317 & 579,139 (66.51\%), 102,111\\
+CLB registers & 662,602 (38.05\%) & 661,033 (37.96\%) & 596,760 (34.27\%)\\
+block RAM tiles & 289 (21.50\%) & 318.5 (23.70\%) & 368.5 (27.42\%)\\
+URAM & 268 (41.88\%) & 268 (41.88\%) & 388 (60.63\%)\\
+DSP & 4 & 4 & 4\\
+build time (link and route) & 3 h 40 min & 2 h 46 min & 2 h 55 min\\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{center}
+The chip is full in CLBs (96 to 97\%) with 65\% of the LUTs, so the number of arrays is limited by how tightly the logic can be packed and not by LUTs, registers or memory. The final SW (collector) build has a board clock of 333 MHz (period 3.003 ns) and was placed and routed against a tighter target of 345 MHz (period 2.899 ns). It meets that target with a worst slack of $+0.008$ ns and no failing endpoint, which leaves about $+0.112$ ns at the board clock (derived: $+0.008$ ns plus the 0.104 ns between the two periods). None of the three builds has a failing endpoint.
+
+\subsection{Clock against the number of arrays}
+\begin{center}\small
+\begin{tabular}{llccc}
+\toprule
+design & build & arrays & clock & worst slack\\
+\midrule
+SW & 120 arrays & 120 & 329 MHz & $-0.038$ ns\\
+SW & bank split (r13) & 136 & 293 MHz & $-0.373$ ns\\
+SW & build A & 136 & 311 MHz & $-0.210$ ns\\
+SW & build B & 140 & 333 MHz & $+0.006$ ns\\
+SW & collector build (final) & 140 & 333 MHz & $+0.112$ ns$^{*}$\\
+\midrule
+NW & nw128 & 128 & 303 MHz & $-0.467$ ns\\
+NW & nw134, first build & 134 & 291 MHz & $-0.574$ ns\\
+NW & nw14a (final) & 134 & 350 MHz & $+0.014$ ns\\
+\bottomrule
+\end{tabular}
+\end{center}
+$^{*}$ At the 333 MHz board clock. The build was placed and routed against a 345 MHz target, where its worst slack is $+0.008$ ns.
+
+Going from 120 to 136 SW arrays the logic of an array stays the same (7,051 against 7,239 logic cells) but the placer spreads it over more of the chip: slices per array 593 $\to$ 736, LUTs per slice 6.0 $\to$ 5.0, wire delay on the worst PE paths 1.81 $\to$ 2.20 ns, median worst slack $-0.007 \to -0.248$ ns.
+
+%==================================================================
+\section{The PE and the array}
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}}
+\toprule
+ & SW & NW\\
+\midrule
+25-PE chain, routed alone at 3.0 ns: LUTs / flip-flops / slices & 1,850 / 1,962 / 464 & 1,089 / 710 / 214\\
+LUTs per PE & 74 & 44\\
+slack of that chain at 3.0 ns & $+0.538$ ns & $+0.886$ ns\\
+one complete array (PEs, stripe FIFO, traceback RAM, walker) routed alone: LUTs / flip-flops / URAM & 2,831 / 2,680 / 2 (25 PEs) & 2,589 / 1,590 / 3 (50 PEs)\\
+stripes for a 200-base query & 8 of 25 rows & 4 of 50 rows\\
+cycles per pair of $200 \times 195$ in one array & about 1,593 to 1,634 & about 838 (830 in simulation)\\
+time the PEs are busy (simulation) & 98\% & 96 to 97\%\\
+time the traceback walker is busy & -- & 73\% (587 cycles per $200 \times 195$ pair)\\
+\bottomrule
+\end{tabular}
+\end{center}
+The NW chain needs 46\% of the slices of the SW chain. The NW array computes a pair in about half the cycles because it has twice the rows per stripe. The traceback of an NW pair takes 587 cycles against about 830 cycles of computation, and the two traceback banks let the walker of one pair run while the array computes the next.
+
+%==================================================================
+\section{Where the time goes in a batch}
+Per pair, a design needs a number of input beats (128 bits for SW, 256 bits for NW), one beat per clock at most, and delivers two 64-byte result beats. The collector can take one result every 4 cycles. The tables give, for the best run of each set of Section~4, the time of a batch of 260,000 pairs, the cycles per pair at the kernel clock, the rate as a share of the peak of all PEs ($\text{PEs} \times f$: NW 2,345 GCUPS, SW 1,166 GCUPS), and the bandwidth that the overlapped run needed over the link. Cycles per pair, share of peak and bandwidth are derived from the measured times.
+
+\begin{center}\footnotesize
+NW, 134 arrays, 350 MHz\\[3pt]
+\begin{tabular}{lrrrrrrr}
+\toprule
+set & beats/pair & kernel ms & cycles/pair & of peak & overlapped ms & in GB/s & out GB/s\\
+\midrule
+$100 \times 100$ & 3.0 & 3.73 & 5.0 & 30\% & 3.98 & 6.3 & 8.4\\
+$150 \times 150$ & 4.0 & 3.50 & 4.7 & 71\% & 3.70 & 9.0 & 9.0\\
+$175 \times 175$ & 5.0 & 3.94 & 5.3 & 86\% & 5.00 & 8.3 & 6.7\\
+$200 \times 200$ & 5.0 & 4.50 & 6.1 & 99\% & 4.72 & 8.8 & 7.1\\
+mixed 100 to 200 & 4.2 & 3.80 & 5.1 & 68\% & 4.49 & 7.8 & 7.4\\
+\bottomrule
+\end{tabular}
+
+\vspace{8pt}
+SW, 140 arrays, 333 MHz\\[3pt]
+\begin{tabular}{lrrrrrrr}
+\toprule
+set & beats/pair & kernel ms & cycles/pair & of peak & overlapped ms & in GB/s & out GB/s\\
+\midrule
+$100 \times 100$ & 5.0 & 4.01 & 5.1 & 56\% & 4.16 & 5.0 & 8.0\\
+$150 \times 150$ & 7.0 & 5.57 & 7.1 & 90\% & 5.77 & 5.0 & 5.8\\
+$175 \times 175$ & 7.0 & 7.14 & 9.2 & 96\% & 7.36 & 4.0 & 4.5\\
+$200 \times 200$ & 9.0 & 9.26 & 11.9 & 96\% & 9.48 & 3.9 & 3.5\\
+mixed 100 to 200 & 6.8 & 7.22 & 9.3 & 72\% & 7.44 & 3.8 & 4.5\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At $200 \times 200$ the arrays are the limit. An NW pair every 6.1 cycles is the 838 cycles of an array divided by 134 arrays (6.3). An SW pair every 11.9 cycles is about 1,634 cycles divided by 140 arrays (11.7). The kernels run at 99\% and 96\% of the peak of their PEs.
+
+At shorter pairs the arrays are not the limit any more. SW at $100 \times 100$ and $150 \times 150$ needs 5 and 7 input beats per pair and delivers a pair every 5.1 and 7.1 cycles. So the input stream of one beat per clock is the limit. NW delivers a pair every 4.7 to 5.3 cycles for 3 to 5 beats. The result collector can take one result every 4 cycles.
+
+At $100 \times 100$ the overlapped NW run moves 58.3 MB in 3.98 ms, which is 14.7 GB/s over the link. The host-only test of the PCIe link moved 14.0 GB/s with both directions running together. So at this length the overlapped rate is at the limit of the link.
+
+\subsection{Overlapped against kernel-only}
+Overlapped is the end-to-end rate with the input and output of every batch moved over PCIe. At $200 \times 200$ the overlap costs 4.7\% for NW and 2.4\% for SW, at $100 \times 100$ 6.2\% and 3.7\%. The NW run at $200 \times 200$ needs 8.8 GB/s in and 7.1 GB/s out, and the host-only PCIe test measured 10.1 GB/s in and 9.2 GB/s out when each direction runs alone.
+
+%==================================================================
+\section{Result path, memory banks and the host}
+\subsection{The result collector}
+In simulation with 128 NW arrays and 1,000 pairs of $200 \times 195$, the first collector let one result leave every 13.8 cycles for any number of arrays (first 100 results after 2,841 cycles, the 1,000th after 15,332). After the change (a new request every 4 cycles, a 16-entry output queue) the run ends after 8,178 cycles and each pair takes 6.5 cycles, the 830 cycles of an array divided by 128 arrays. On the card the NW design went from about 970 GCUPS kernel only (291 MHz, 134 arrays) to 2,307 GCUPS (350 MHz) with this change and the timing changes, and SW went from 1,045.4 to 1,123.1 GCUPS kernel only (+7.4\%) at the same 333 MHz.
+
+\subsection{HBM banks and the overlap}
+Measured on the SW card design with 136 arrays (260,000 pairs per batch, 20 iterations):
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule
+case & ms per batch\\
+\midrule
+kernel alone, best (969.5 GCUPS) & 10.73\\
+kernels queued two ahead, no copies (976.4 GCUPS) & 10.65\\
+input copy to the card alone (37.4 MB) & 3.49\\
+output copy from the card alone (33.3 MB) & 2.75\\
+both copies at the same time & 3.38\\
+kernel while input is copied into its own bank (HBM[0]) & 15.0 to 20.0\\
+kernel while input is copied into the other bank (HBM[1]) & 10.72 to 10.74\\
+kernel while output is copied out of either bank & 10.74 to 10.76\\
+\bottomrule
+\end{tabular}
+\end{center}
+A copy into the bank that the kernel reads its input from slows the kernel 1.4 to 1.9 times, a copy into any other bank costs nothing. With the input split over two banks (HBM[0:1], ping-pong) and the output over two others (HBM[2:3]), the gap between kernel-only and overlapped fell from 7 to 20\% to 2.1\% (SW at 293 MHz: 960.3 GCUPS kernel only, 940.5 overlapped). The host changes alone (three buffer sets, kernels submitted ahead, DMA on its own thread, no host copy) took the overlapped rate of the 136-array build from 804.7 to 908.4 GCUPS.
+
+\subsection{Larger batches}
+More pairs per batch spread the fixed cost of a run. Final SW build, quoted set with 260,000 and 520,000 pairs per batch: kernel only 1,123.1 and 1,126.8, overlapped 1,096.5 and 1,102.8 GCUPS. The 200 $\times$ 200 set (65,000 pairs) repeated 8 times in a batch of 520,000 pairs gives 1,127.5 kernel only and 1,104.2 overlapped (best of 3 runs; 1,104.1 to 1,104.2 end to end), and its 520,000-record output equals the C reference (0 score, 0 path, 0 tag mismatches, every tag back 8 times). Final NW build with four times the batch (1,040,000 pairs): 2,330.0 kernel only and 2,242.5 overlapped. The card's gate drops outputs of more than about 70 MB, so only the outputs of the 260,000-pair batches (and the 520,000-pair batch of SW) were checked.
+
+%==================================================================
+\section{Summary}
+\begin{itemize}
+\item Both C references agree with independent implementations (14,000 pairs, 0 mismatches).
+\item The final RTL passes 100 simulation runs of 204,624 pairs on both designs, with 4 arrays and at full size, with and without output stalls, including the whole 38,672-pair edge grid with 4 arrays and at full size.
+\item Both final bitstreams return exact results on the card for 14 test outputs: the four lengths of the objective, mixed lengths, the corners $1 \times 1$, $200 \times 1$, $1 \times 256$ and $200 \times 256$, all stripe boundaries of the grid, and a batch that uses all 65,536 tags. There is no mismatch in score, path, end cell or tag in any of them.
+\item Measured end to end, NW runs at 654 to 2,204 GCUPS and SW at 625 to 1,097 GCUPS for pair lengths 100 to 200, above the 500 GCUPS objective for every length and both designs. On batches of 520,000 pairs SW reaches 1,104 GCUPS end to end (1,128 kernel only), with the output checked.
+\item At $200 \times 200$ the kernels run at 99\% (NW) and 96\% (SW) of the peak of all their PEs; the chip is 96 to 97\% full in CLBs. NW uses 6,700 PEs at 350 MHz in 134 arrays, SW 3,500 PEs at 333 MHz in 140 arrays. SW draws 41.9 W under load.
+\end{itemize}
+
+\section*{The three released bitstreams}
+\begin{center}\scriptsize
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.3cm}lllp{3.3cm}}
+\toprule
+bitstream & arrays $\times$ PEs & clock & md5 & measured\\
+\midrule
+\code{NW\_134x50\_350MHz\_2210GCUPS} (NW) & $134 \times 50$ & 350 MHz & \code{27a3df58\ldots} & 2026-11-28 (this report)\\
+\code{SW\_140x25\_333MHz\_1096GCUPS\_collector} (SW) & $140 \times 25$ & 333 MHz & \code{9073bb49\ldots} & 2026-11-28 (this report)\\
+\code{SW\_140x25\_333MHz\_1019GCUPS\_buildB} (SW, first build over 1 TCUPS) & $140 \times 25$ & 333 MHz & \code{725f0fd5\ldots} & 2026-11-27 (260,000 pairs of about $200 \times 200$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Build B was first measured on 2026-11-27 with the same host and batch as the earlier results: kernel only 1,042.1 to 1,045.4 GCUPS, overlapped 1,015.1 to 1,018.7 GCUPS (3 runs), and its 260,000-record output equals the C reference. On 2026-11-28 it was run on the same seven sets as the other two bitstreams (the same jobs, 40 batches, 3 runs). All seven outputs equal the C reference (0 score, 0 path, 0 tag mismatches):
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+SW build B (140 arrays, 333 MHz) & kernel only & overlapped\\
+\midrule
+$100 \times 100$ & 258.3 & 254.3 - 254.5\\
+$150 \times 150$ & 536.3 - 536.7 & 527.7 - 528.0\\
+$175 \times 175$ & 682.9 - 683.7 & 670.7 - 671.2\\
+$200 \times 200$ & 1,024.9 - 1,026.1 & 1,001.2 - 1,004.8\\
+mixed 100 to 200 & 547.7 - 548.5 & 537.2 - 539.7\\
+edge grid, one copy & 193.4 - 193.9 & 183.2 - 185.9\\
+short pairs, one copy & 114.7 - 114.8 & 110.5 - 111.1\\
+quoted set & 1,042.0 - 1,043.5 & 1,018.0 - 1,023.4\\
+\bottomrule
+\end{tabular}
+\end{center}
+Build B has the original result collector, which takes one result every 12.7 cycles, so for short pairs it is limited to about $f / 12.7$ pairs per second; the collector build removes this limit (Section~8), and at $100 \times 100$ the collector build does 625 GCUPS against 254 for build B. Board power during a kernel-only loop of build B at 1,042 GCUPS: 41.8 W.
+
+\end{document}

@@ -1,0 +1,26 @@
+SW final bitstream (SW_140x25_333MHz_1096GCUPS_collector, md5 9073bb49dcc0f7cee90b9dd2eb1cb48a) verification on the card, 2026-11-28
+Host: SW/host/sw_xrt_host_multi.cpp (same measurement as host_ov5), 40 batches x 3 runs per set, raw output in card_2026-11-28_verify/J1..J4_stdout.txt
+A batch is the 65,000-pair set repeated 4 times (260,000 pairs; mixed set 65,001 x 4 = 260,004) except edge and low (one copy) and the 520,000-pair batches (J4).
+All outputs checked with sw_host_tool checkbinx against the C reference: 0 score, 0 path, 0 tag mismatches, 0 tags with wrong count (card_2026-11-28_verify_checkx.txt).
+
+Build (job 142858, link_exit 0, 2 h 46 min): 140 arrays (132 URAM + 8 BRAM), board clock 333 MHz, placed and routed against a 345 MHz target (KMUL=69 KDIV=20 in
+  SW/link/kclk.tcl, SW/link/job_c2.sh). Routed worst slack +0.008 ns at the 345 MHz target (period 2.899 ns), TNS 0, 0 of 1,650,864 failing endpoints, hold +0.009 ns;
+  at the 333.3 MHz board clock (3.003 ns) about +0.112 ns (derived). 106,012 CLBs (97.40%), 561,795 LUTs (64.52%), 661,033 registers (37.96%), 318.5 BRAM tiles, 268 URAM.
+
+set                         kernel only (3 runs)        overlapped end to end (3 runs)     check
+100 x 100 (unrelated)       648.4 - 649.1               623.0 - 625.2                      PASS
+150 x 150 (unrelated)       1048.0 - 1049.4             1012.8 - 1013.1                    PASS
+175 x 175 (unrelated)       1114.4 - 1115.1             1081.4 - 1082.0                    PASS
+200 x 200 (unrelated)       1123.4 - 1123.5             1095.7 - 1096.9                    PASS
+mixed m 100..200 (mutated)  840.2 - 841.0               815.0 - 815.8                      PASS
+edge grid (38,672 pairs: m 1..200, n 1..256, 1x1, 200x1, 1x256, 200x256)  one copy   kernel 391.6 - 396.4, overlapped 335.4 - 346.4 (small batch)   PASS
+m 1..99, n 1..256 (65,536 pairs, tags 0..65535)                                one copy   kernel 290.4 - 292.2, overlapped 230.8 - 275.0 (small batch)   PASS
+original quoted set in_x4.bin (about 200 x 200)   1122.0 - 1123.1   1095.8 - 1096.5   (output not saved)
+
+520,000-pair batches (J4, 40 batches x 3 runs, output 66.6 MB):
+200 x 200 set, 65,000 pairs 8 times:   kernel 1127.3 - 1127.5   overlapped 1104.1 - 1104.2   output checked: 520,000 records, K=8, PASS
+quoted set in_x4.bin 2 times:          kernel 1126.6 - 1126.8   overlapped 1102.8             (output not saved)
+
+Board power while the card ran the original set at 1,123 GCUPS kernel only (xbutil examine -d 0000:02:00.1 -r electrical, three readings):
+  41.87 W, 41.87 W, 41.97 W (12 V PCIe 12.23 V x 3.34 A; internal FPGA Vcc 0.853 V x 31.4 A); max power 75 W.
+  -> about 26.8 GCUPS per watt kernel only (26.2 at the 1,096.5 GCUPS overlapped rate).

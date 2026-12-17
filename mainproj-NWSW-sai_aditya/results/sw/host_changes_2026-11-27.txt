@@ -1,0 +1,33 @@
+Host-side changes, 2026-11-27: 804.7 -> 908.4 GCUPS overlapped end to end (SW with full traceback, 136 arrays, 295.6 MHz, U50)
+No FPGA rebuild. Same xclbin (x296_a136), same RTL. Only the host program changed.
+
+Results (measured on the card, 260,000 pairs ~200x200 per batch, every output verified with checkbinx: 0 mismatches)
+                                        before (ov2 host)   now (new hosts)
+  kernel only                           968.7 GCUPS         976.3 GCUPS (queued, 3 runs: 975.9-976.3)
+  overlapped end to end                 804.7 GCUPS         908.4 GCUPS (pipelined, 256 KB paced copies; same pipeline 874-900 in other runs)
+
+Changes
+1. Three device buffer sets instead of two.
+   A batch's output can still be copying back while the next two batches use the other sets.
+2. Queue-ahead launch.
+   The next kernel is submitted before the current one finishes, so the card never waits
+   for the host to wake up between batches. Kernel-only time per batch: 10.73 -> 10.65 ms.
+3. No per-batch host memcpy.
+   The old host copied every batch's input (37 MB) into the device buffer and every output
+   (33 MB) out of it in software, on top of the DMA. The new host writes the input straight
+   into the device-mapped buffers and moves data with DMA only. Measured cost of those
+   memcpys: 9.9 ms per batch on one thread.
+4. Output DMA on its own thread, input DMA for batch i+2 issued as soon as batch i ends.
+
+What limits it now (measured)
+  Input DMA into HBM[0] while the kernel reads its input from HBM[0] slows the kernel
+  1.4-1.9x while the copy runs. Input DMA into HBM[1], and output DMA from either bank,
+  cause no slowdown. This is the remaining ~1 ms per batch between kernel-only (10.65 ms)
+  and overlapped (11.5-11.9 ms).
+
+Files
+  sw_uram/rtl_v12/host/sw_xrt_host_ov4.cpp    final host
+  sw_uram/rtl_v12/host/sw_xrt_host_diag.cpp   diagnostic: kernel, DMA, memcpy, contention, pipeline variants
+  sw_uram/rtl_v12/host/sw_xrt_host_chunk.cpp  diagnostic: chunked / paced copies
+  sw_uram/rtl_v12/host/sw_xrt_host_bank.cpp   diagnostic: which bank and direction causes the slowdown
+  sw_uram/results/card_2026-11-27_overlap_diag.txt   raw card output for all runs

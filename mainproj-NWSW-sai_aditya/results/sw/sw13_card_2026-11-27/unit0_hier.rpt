@@ -1,0 +1,59 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Fri Nov 27 21:40:51 2026
+| Host         : node06.local running 64-bit Rocky Linux release 8.9 (Green Obsidian)
+| Command      : report_utilization -cells [get_cells {level0_i/ulp/sw_kernel_1/inst/core/core/units[0].u}] -hierarchical -hierarchical_depth 6 -file unit0_hier.rpt
+| Design       : level0_wrapper
+| Device       : xcu50-fsvh2104-2-e
+| Speed File   : -2
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------+---------------------------------+----------------+--------------+------------+------------+---------+------+------+--------+--------+------+------------+
+|         Instance         |              Module             |  PR Attribute  | Total PPLOCs | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++--------------------------+---------------------------------+----------------+--------------+------------+------------+---------+------+------+--------+--------+------+------------+
+| units[0].u               |       ulp_sw_kernel_1_0_sw_unit |                |            - |       3078 |       2720 |     264 |   94 | 3185 |      0 |      0 |    2 |          0 |
+|   units[0].u             |       ulp_sw_kernel_1_0_sw_unit | Reconfigurable |            - |       3078 |       2720 |     264 |   94 | 3185 |      0 |      0 |    2 |          0 |
+|     (units[0].u)         |       ulp_sw_kernel_1_0_sw_unit | Reconfigurable |            - |        180 |        137 |      42 |    1 |  505 |      0 |      0 |    0 |          0 |
+|     arr                  | ulp_sw_kernel_1_0_sw_array_3766 | Reconfigurable |            - |       2898 |       2583 |     222 |   93 | 2680 |      0 |      0 |    2 |          0 |
+|       (arr)              | ulp_sw_kernel_1_0_sw_array_3766 | Reconfigurable |            - |        732 |        418 |     222 |   92 |  520 |      0 |      0 |    2 |          0 |
+|       chain              | ulp_sw_kernel_1_0_sw_chain_3767 | Reconfigurable |            - |       2166 |       2165 |       0 |    1 | 2160 |      0 |      0 |    0 |          0 |
+|         g[9].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3792 | Reconfigurable |            - |         90 |         90 |       0 |    0 |   86 |      0 |      0 |    0 |          0 |
+|         g[0].first_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3768 | Reconfigurable |            - |         99 |         98 |       0 |    1 |   85 |      0 |      0 |    0 |          0 |
+|         g[10].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3769 | Reconfigurable |            - |         84 |         84 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[11].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3770 | Reconfigurable |            - |        121 |        121 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[12].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3771 | Reconfigurable |            - |         88 |         88 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[13].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3772 | Reconfigurable |            - |         85 |         85 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[14].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3773 | Reconfigurable |            - |         85 |         85 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[15].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3774 | Reconfigurable |            - |         98 |         98 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[16].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3775 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[17].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3776 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[18].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3777 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[19].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3778 | Reconfigurable |            - |        100 |        100 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[1].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3779 | Reconfigurable |            - |         83 |         83 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[20].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3780 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[21].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3781 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[22].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3782 | Reconfigurable |            - |         82 |         82 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[23].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3783 | Reconfigurable |            - |        112 |        112 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[24].next_pe.pe |    ulp_sw_kernel_1_0_sw_pe_3784 | Reconfigurable |            - |         81 |         81 |       0 |    0 |   84 |      0 |      0 |    0 |          0 |
+|         g[2].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3785 | Reconfigurable |            - |         87 |         87 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[3].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3786 | Reconfigurable |            - |        105 |        105 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[4].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3787 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[5].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3788 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[6].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3789 | Reconfigurable |            - |         80 |         80 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[7].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3790 | Reconfigurable |            - |        101 |        101 |       0 |    0 |   85 |      0 |      0 |    0 |          0 |
+|         g[8].next_pe.pe  |    ulp_sw_kernel_1_0_sw_pe_3791 | Reconfigurable |            - |         84 |         84 |       0 |    0 |   84 |      0 |      0 |    0 |          0 |
++--------------------------+---------------------------------+----------------+--------------+------------+------------+---------+------+------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,17 @@
+NW final bitstream (NW_134x50_350MHz_2210GCUPS, md5 27a3df58...) verification on the card, 2026-11-28
+Host: NW/host/nw_xrt_host_multi.cpp (same measurement as host_ov5), 40 batches x 3 runs per set, raw output in card_2026-11-28_verify/J1..J3_stdout.txt
+Every pair set is 65,000 (or 65,536 / 38,672) distinct pairs; a batch is the set repeated 4 times (260,000 pairs) except edge and low (R=1).
+All outputs checked with nw_host_tool checkbinx against the C reference: 0 score, 0 path, 0 tag mismatches, 0 tags with wrong count.
+
+set                         pairs/batch   cells/batch   kernel only (3 runs)      overlapped end to end (3 runs)      check
+100 x 100 (unrelated)       260,000       2.60e9        696.4 / 696.8 / 697.3     652.1 / 653.7 / 653.4               PASS
+150 x 150 (unrelated)                 260,000       5.85e9        1668 - 1672               1576.2 / 1580.4 / 1579.7            PASS
+175 x 175 (unrelated)                 260,000       7.96e9        2020 - 2023               1456 / 1462 / 1593                  PASS
+200 x 200 (unrelated)                 260,000       10.4e9        2308 - 2313               2201 - 2204                         PASS
+mixed m 100..200 (mutated)  260,000       6.07e9        1597 - 1598               1237 / 1352 / 1347                  PASS
+edge grid (m 1..200, n 1..256, 38,672 pairs incl. 1x1, 200x1, 1x256, 200x256)   R=1    kernel 498 - 504, overlapped 424 - 431 (small batch)   PASS
+m 1..99, n 1..256 (65,536 pairs, tags 0..65535)                                  R=1    kernel 316 - 317, overlapped 286 - 288 (small batch)    PASS
+original quoted set in_nw_x4.bin (about 200 x 200)       2307.4 / 2307.7 / 2309.1  2199.6 / 2199.9 / 2202.8   (output not saved; quoted run: 2306.65 - 2307.00 / 2208.63 - 2210.55)
+The power reading (xbutil) did not work in this run (needs --device 0000:02:00.1); fixed in the host source for the next job.
+Power for NW was not measured (the reading only worked in the SW jobs; the card hour was used up).
+Note: the 175 x 175 and mixed overlapped runs are not stable (175: 1,456 / 1,462 / 1,593; mixed: 1,237 / 1,352 / 1,347); kernel only is stable. The original 200 x 200 set is stable (2,200 - 2,203).

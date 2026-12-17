@@ -1,0 +1,58 @@
+Overlap-gap diagnostic, 2026-11-27 (U50, 136-array xclbin x296_a136, 260,000-pair batch, 20 iterations, MEASURED)
+Host: sw_uram/rtl_v12/host/sw_xrt_host_diag.cpp. Per-batch times in ms; 1 TCUPS at 260k pairs needs <= 10.40 ms/batch.
+Pipelined outputs (T6c, device buffer and host copy) verified with checkbinx vs v_sim200.txt: 260000 records, K=4, 0 mismatches -> PASS (both).
+diag: 260000 pairs, in 37.4 MB, out 33.3 MB, 20 iterations
+RESULT T1 kernel alone, best                                        10.727 ms/batch    969.5 GCUPS-equiv
+RESULT T1 kernel alone, mean                                        10.792 ms/batch    963.7 GCUPS-equiv
+RESULT T2 kernels queued 2 ahead, no copies                         10.652 ms/batch    976.4 GCUPS-equiv
+RESULT T3a H2D DMA only (input size)                                 3.485 ms/batch   2984.5 GCUPS-equiv
+RESULT T3b D2H DMA only (output size)                                2.750 ms/batch   3782.1 GCUPS-equiv
+RESULT T3c H2D and D2H DMA at the same time                          3.377 ms/batch   3079.7 GCUPS-equiv
+RESULT T4 host memcpy in+out, 1 thread(s)                            9.917 ms/batch   1048.7 GCUPS-equiv
+RESULT T4 host memcpy in+out, 4 thread(s)                            5.477 ms/batch   1898.8 GCUPS-equiv
+RESULT T5 kernel under background H2D+D2H DMA, best                 22.288 ms/batch    466.6 GCUPS-equiv
+RESULT T5 kernel under background H2D+D2H DMA, mean                 22.558 ms/batch    461.0 GCUPS-equiv
+RESULT T6a pipelined, DMA only (no host memcpy)                     12.837 ms/batch    810.2 GCUPS-equiv
+RESULT T6b pipelined, host memcpy 1 thread                          13.368 ms/batch    778.0 GCUPS-equiv
+RESULT T6c pipelined, host memcpy 4 threads                         13.111 ms/batch    793.2 GCUPS-equiv
+
+Reading (measured numbers above, interpretation derived):
+- Kernel alone 10.73 (969.5); queued back to back with no copies 10.65 (976.4). Even with zero copy cost the kernel is below 1 TCUPS.
+- Host memcpy is not the gap: pipelined with no host memcpy (T6a) is 12.84 ms; with 1 or 4 memcpy threads 13.37 / 13.11.
+- Copies alone cost 3.5 ms in, 2.75 ms out, 3.4 ms both at once, so ideal overlap would hide them under the 10.7 ms kernel. Measured 12.84 means DMA traffic slows the kernel.
+- Kernel under continuous background DMA to the same HBM banks: 22.3 ms (2.1x slower), so DMA and kernel contend (HBM pseudo-channel / AXI path).
+
+Chunked/paced copy test, 2026-11-27 (same xclbin and 260k batch, 20 iterations, MEASURED; host sw_uram/rtl_v12/host/sw_xrt_host_chunk.cpp)
+Pipelined loop, 3 buffer sets, DMA only (no host memcpy), copies split into chunks and spread over the stated time. Output of the 1 MB / 8 ms run verified with checkbinx: 260000 records, K=4, 0 mismatches -> PASS.
+RESULT chunk       0 KB spread  0.0 ms:   11.559 ms/batch    899.8 GCUPS
+RESULT chunk    4096 KB spread  8.0 ms:   12.213 ms/batch    851.5 GCUPS
+RESULT chunk    1024 KB spread  8.0 ms:   12.103 ms/batch    859.3 GCUPS
+RESULT chunk     256 KB spread  8.0 ms:   11.449 ms/batch    908.4 GCUPS
+RESULT chunk    1024 KB spread  5.0 ms:   11.759 ms/batch    884.4 GCUPS
+RESULT chunk    1024 KB spread 10.0 ms:   12.314 ms/batch    844.6 GCUPS
+Reading: chunking/pacing does not help (best 11.45 ms vs 11.56 ms unchunked, within run-to-run noise; the unchunked baseline here is 11.56 ms vs 12.84 ms in the diag run, so run-to-run spread is about 1 ms).
+Best pipelined, no host memcpy: 11.45-11.56 ms/batch = about 900-908 GCUPS. Kernel-only queued 10.65 ms (976). 1 TCUPS needs 10.40 ms.
+
+HBM bank test, 2026-11-27 (same xclbin, 260k batch, 20 kernel runs per case, MEASURED; host sw_uram/rtl_v12/host/sw_xrt_host_bank.cpp)
+Kernel timed while a background thread loops DMA on a spare buffer. Memory groups: 0 = HBM[0] (mm2s input bank), 1 = HBM[1] (s2mm output bank); other banks cannot be allocated from this xclbin (bad_alloc), and the kernel input buffer cannot be in group 1 (link-time binding).
+group ids: mm2s.in 0, s2mm.out 1
+RESULT no background DMA                                    kernel best  10.740 ms, mean  10.761 ms
+RESULT bg H2D=on(grp 0) D2H=off(grp 1)                      kernel best  15.534 ms, mean  17.172 ms
+RESULT bg H2D=on(grp 1) D2H=off(grp 1)                      kernel best  10.737 ms, mean  10.783 ms
+RESULT bg H2D=on(grp 1) D2H=on(grp 0)                       kernel best  10.762 ms, mean  10.784 ms
+RESULT bg H2D=on(grp 0) D2H=off(grp 0)                      kernel best  20.005 ms, mean  20.164 ms
+RESULT bg H2D=on(grp 0) D2H=off(grp 1)                      kernel best  20.003 ms, mean  20.140 ms
+RESULT bg H2D=on(grp 1) D2H=off(grp 1)                      kernel best  10.719 ms, mean  10.765 ms
+RESULT bg H2D=on(grp 0) D2H=off(grp 0)                      kernel best  15.000 ms, mean  17.142 ms
+RESULT kernel with input in group 1 failed: No host side buffer in destination buffer: Invalid argument
+Reading: H2D into HBM[0] (the kernel's input bank) slows the kernel 1.4-1.9x (15.0-20.0 ms vs 10.74); H2D into HBM[1] leaves the kernel at 10.72-10.74 ms (no slowdown); D2H on either bank never slows it. The contention is H2D writes vs the kernel's input reads on the same bank. A link change that lets mm2s.in live in two banks (e.g. sp=mm2s_1.in:HBM[0:1]) with ping-pong input buffers should remove it (derived, not yet built).
+
+Final host check, 2026-11-27 (host sw_uram/rtl_v12/host/sw_xrt_host_ov4.cpp, same xclbin, 260k batch, 40 batches x 3 runs, MEASURED)
+Output of the last overlapped run verified with checkbinx vs v_sim200.txt: 260000 records, K=4, 0 mismatches -> PASS.
+host: 260000 pairs, 10399998400 cells, 40 batches per run, 3 runs
+host: run 0 kernel only, queued: 0.010653 s per batch, 976.27 GCUPS
+host: run 1 kernel only, queued: 0.010653 s per batch, 976.25 GCUPS
+host: run 2 kernel only, queued: 0.010657 s per batch, 975.88 GCUPS
+host: run 0 overlapped end to end (input and output DMA every batch): 0.011666 s per batch, 891.49 GCUPS
+host: run 1 overlapped end to end (input and output DMA every batch): 0.011782 s per batch, 882.70 GCUPS
+host: run 2 overlapped end to end (input and output DMA every batch): 0.011900 s per batch, 873.97 GCUPS

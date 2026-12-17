@@ -1,0 +1,31 @@
+r13 build card results, 2026-11-27 (MEASURED)
+Build: same rtl_v12 136-array RTL as x296_a136; link13.cfg sp=mm2s_1.in:HBM[0:1], sp=s2mm_1.out:HBM[2:3].
+Job 141250, link 15,984 s, WNS -0.373 (final), kernel clock 293 MHz. xclbin ~/uram/card5/x293_a136b.xclbin (md5 2501f829...).
+Host sw_uram/rtl_v12/host/sw_xrt_host_ov5.cpp: input ping-pong HBM[0]/HBM[1], output HBM[2]/HBM[3], queue-ahead, DMA only.
+260k run output: checkbinx vs v_sim200.txt 260000 records, K=4, 0 mismatches -> PASS.
+1.04M run (in_x4 x4 in host memory): output 133 MB was dropped by the card gate (too big), so not checked; same host and kernel as the PASS run.
+
+host: group ids mm2s.in 39, s2mm.out 40
+host: set 0 input HBM[0] addr 0x0, output HBM[2] addr 0x20000000
+host: set 1 input HBM[1] addr 0x10000000, output HBM[3] addr 0x30000000
+host: 260000 pairs, 10399998400 cells, input 37.4 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: run 0 kernel only, queued: 0.010840 s per batch, 959.44 GCUPS
+host: run 1 kernel only, queued: 0.010831 s per batch, 960.18 GCUPS
+host: run 2 kernel only, queued: 0.010830 s per batch, 960.29 GCUPS
+host: run 0 overlapped end to end (input and output DMA every batch): 0.011074 s per batch, 939.15 GCUPS
+host: run 1 overlapped end to end (input and output DMA every batch): 0.011058 s per batch, 940.54 GCUPS
+host: run 2 overlapped end to end (input and output DMA every batch): 0.011061 s per batch, 940.22 GCUPS
+---
+host: group ids mm2s.in 39, s2mm.out 40
+host: set 0 input HBM[0] addr 0x0, output HBM[2] addr 0x20000000
+host: set 1 input HBM[1] addr 0x10000000, output HBM[3] addr 0x30000000
+host: 1040000 pairs, 41599993600 cells, input 149.5 MB, output 133.1 MB, 40 batches per run, 3 runs
+host: run 0 kernel only, queued: 0.043172 s per batch, 963.59 GCUPS
+host: run 1 kernel only, queued: 0.043171 s per batch, 963.61 GCUPS
+host: run 2 kernel only, queued: 0.043165 s per batch, 963.74 GCUPS
+host: run 0 overlapped end to end (input and output DMA every batch): 0.043954 s per batch, 946.43 GCUPS
+host: run 1 overlapped end to end (input and output DMA every batch): 0.043947 s per batch, 946.59 GCUPS
+host: run 2 overlapped end to end (input and output DMA every batch): 0.043933 s per batch, 946.89 GCUPS
+
+Summary: overlapped end to end 940.5 (260k) / 946.9 (1.04M) GCUPS; kernel-only queued 960.3 / 963.7.
+Overlap gap 2.1% / 1.7% (was 7-20% on the single-bank build). Clock 293 vs 295.6 MHz costs about 0.9% on kernel-only.

@@ -1,0 +1,11 @@
+== completed exit 0
+host: 65000 pairs, 2600000000 cells, 845000 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.003516 s, mean 0.003581 s, 739.48 GCUPS best, 726.02 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.005711 s, mean 0.005801 s, 455.30 GCUPS best, 448.17 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.174722 s, 0.004368 s per batch, 595.23 GCUPS
+host: queued overlapped end to end (next kernel submitted before the current one ends, 40 batches): total 0.172213 s, 0.004305 s per batch, 603.90 GCUPS
+out_ov3.bin: PASS
+out_ov3.bin.ov: PASS
+out_ov3.bin.q: PASS
+fpga-results-20261119-215511-31a158fb9660309305c89a11cfd63142
+DONE

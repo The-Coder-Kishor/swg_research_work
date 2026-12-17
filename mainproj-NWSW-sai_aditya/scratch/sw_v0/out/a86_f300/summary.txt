@@ -1,0 +1,11 @@
+link_exit: 0
+link_s: 9129
+NA: 86
+freq_mhz: 300
+wns_tns_whs: 0.000 0.000 0.009
+                           CLOCK_FREQ_TOPOLOGY, BUILD_METADATA, 
+Scalable Clocks
+   Frequency: 450 MHz
+   Frequency: 500 MHz
+   Frequency: 300 MHz
+System Clocks

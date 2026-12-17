@@ -1,0 +1,12 @@
+pre-flight checks:
+  OK   host is a 64-bit x86-64 ELF
+  OK   host's glibc/libstdc++ are within node08's
+  OK   design.xclbin is a hardware build
+  OK   design.xclbin targets the U50 (xilinx_u50_gen3x16_xdma_5_202210_1)
+submitted e1513d36bbaad8fe8dd9d35683aaa5c0 (28M)
+waiting for result e1513d36bbaad8fe8dd9d35683aaa5c0 ...
+  queue=0 card=idle 
+  queue=0 card=busy 
+  queue=0 card=idle 
+result in fpga-results-20261128-064909-e1513d36bbaad8fe8dd9d35683aaa5c0/
+status: completed

@@ -1,0 +1,3 @@
+pcie rep 0: H2D alone 10.10 GB/s, D2H alone 9.19 GB/s, both at once: in+out 14.01 GB/s total (in 7.78, out 6.23 if each took the whole time)
+pcie rep 1: H2D alone 10.14 GB/s, D2H alone 9.19 GB/s, both at once: in+out 14.01 GB/s total (in 7.78, out 6.23 if each took the whole time)
+pcie rep 2: H2D alone 10.13 GB/s, D2H alone 9.17 GB/s, both at once: in+out 14.12 GB/s total (in 7.84, out 6.27 if each took the whole time)

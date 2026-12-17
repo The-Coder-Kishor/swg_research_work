@@ -1,0 +1,21 @@
+== buildB sq100: sw_host_tool checkbinx 25 256 8 512 s_sq100.txt outB_sq100.bin
+checkx: 260000 records, 65000 pairs x K=4, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS
+== buildB sq150: sw_host_tool checkbinx 25 256 8 512 s_sq150.txt outB_sq150.bin
+checkx: 260000 records, 65000 pairs x K=4, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS
+== buildB sq175: sw_host_tool checkbinx 25 256 8 512 s_sq175.txt outB_sq175.bin
+checkx: 260000 records, 65000 pairs x K=4, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS
+== buildB sq200: sw_host_tool checkbinx 25 256 8 512 s_sq200.txt outB_sq200.bin
+checkx: 260000 records, 65000 pairs x K=4, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS
+== buildB mix: sw_host_tool checkbinx 25 256 8 512 s_mix.txt outB_mix.bin
+checkx: 260004 records, 65001 pairs x K=4, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS
+== buildB edge: sw_host_tool checkbinx 25 256 8 512 s_edge.txt outB_edge.bin
+checkx: 38672 records, 38672 pairs x K=1, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS
+== buildB low: sw_host_tool checkbinx 25 256 8 512 s_low.txt outB_low.bin
+checkx: 65536 records, 65536 pairs x K=1, score mismatches 0, path mismatches 0, tag errors 0, tags with wrong count 0
+PASS

@@ -1,0 +1,16 @@
+Literature check, 2026-11-27 (after sw13 B: 1,018.7 GCUPS overlapped end to end, 140 arrays, 333 MHz, SW with full traceback, checkbinx PASS)
+
+Question: is there a published or public FPGA Smith-Waterman (or NW) design with traceback at or above ~1 TCUPS, measured?
+
+Searches (3, extended web search): FPGA SW traceback GCUPS HBM Alveo; FPGA NW TCUPS traceback U50/U280/U250; FPGA pairwise alignment with traceback 2023-2025 (DP-HLS, GenDP, GACT/Darwin, SALoBa).
+
+Found:
+- No published or public FPGA design with traceback reporting 1 TCUPS or more, measured or estimated.
+- Public U50 NW repo (github.com/logicthread/needleman-wunsch-u50-dna-wavefront-systolic, unreviewed): 3,968 PEs, linear gap, 803.4 GCUPS with on-card traceback, 878.6 GCUPS at 246.5 MHz with host traceback; both kernel-only, self-reported.
+- DP-HLS (arXiv 2411.03398): HLS framework, traceback configurable, throughput from co-simulation cycle counts (the 105.9 GCUPS baseline).
+- Older FPGA SW: Virtex-6 465 GCUPS (score only), Virtex-7 79.5 GCUPS at 155 MHz; Intel OpenCL SW 214 GCUPS theoretical (TU Delft).
+- HBM2 block-based systolic array (Abdelhamid et al.): DNA alignment on HBM2 FPGA; exact numbers not confirmed from the snippet.
+- Darwin/GACT: 40 GACT arrays on Arria 10 at 150 MHz; no GCUPS figure found.
+- GPUs (from HANDOFF.md, earlier check): AnySeq 1.7 TCUPS GV100, 3.3 A100 (half precision), 3.8 MI100; abstract does not state traceback.
+
+Conclusion: within these searches, our 1,018.7 GCUPS (SW, full traceback, end to end, measured on a U50, verified) is the highest FPGA result with traceback found, and the only one at or above 1 TCUPS. Not an exhaustive survey (FPL/FCCM/FPGA proceedings not searched individually).

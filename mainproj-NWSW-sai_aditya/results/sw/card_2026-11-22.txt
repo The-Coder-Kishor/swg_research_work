@@ -1,0 +1,17 @@
+Card results 2026-11-22: SW URAM, 100 arrays x 25 PEs, relay/register-tree RTL (sw_uram/rtl_v10), kernel clock 333.3 MHz
+Build: ~/uram/sw10/out/a100_f350_r10 (job 133134, 350 MHz target, tool scaled to 333.3 MHz), xclbin card5/x333.xclbin
+Host: host_ov2, 65,000 pairs of about 200x200, 40 iterations, checkbin PASS on every output (.bin and .bin.ov)
+
+sim200 (fpga-results-20261122-192411-846c8ed154a3f98a2f6ce7693453e72e)
+  kernel only:         best 0.003356 s = 774.64 GCUPS, mean 754.77
+  end to end serial:   best 0.005648 s = 460.30 GCUPS, mean 446.79
+  overlapped:          0.004274 s per batch = 608.30 GCUPS
+
+unrel200 (fpga-results-20261122-192607-8a0f26a32ad0ca53390769e16255f284)
+  kernel only:         best 0.003369 s = 771.75 GCUPS, mean 756.00
+  end to end serial:   best 0.005826 s = 446.28 GCUPS, mean 435.77
+  overlapped:          0.004224 s per batch = 615.53 GCUPS
+
+Previous build (317 MHz, results/card_2026-11-19.txt), same host and sets:
+  sim200:   kernel 742.8, serial 446.5, overlapped 586.5
+  unrel200: kernel 742.4, serial 463.0, overlapped 598.3

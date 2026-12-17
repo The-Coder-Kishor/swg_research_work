@@ -1,0 +1,45 @@
+host: set n_mix.bin: 260000 pairs, 6072256164 cells, input 35.0 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: set n_mix.bin run 0 kernel only, queued: 0.003803 s per batch, 1596.56 GCUPS
+host: set n_mix.bin run 1 kernel only, queued: 0.003800 s per batch, 1597.79 GCUPS
+host: set n_mix.bin run 2 kernel only, queued: 0.003799 s per batch, 1598.21 GCUPS
+host: set n_mix.bin run 0 overlapped end to end (input and output DMA every batch): 0.004910 s per batch, 1236.67 GCUPS
+host: set n_mix.bin run 1 overlapped end to end (input and output DMA every batch): 0.004492 s per batch, 1351.94 GCUPS
+host: set n_mix.bin run 2 overlapped end to end (input and output DMA every batch): 0.004507 s per batch, 1347.37 GCUPS
+host: set n_mix.bin: wrote out_mix.bin (33.3 MB)
+host: set n_edge.bin: 38672 pairs, 290634470 cells, input 3.7 MB, output 5.0 MB, 40 batches per run, 3 runs
+host: set n_edge.bin run 0 kernel only, queued: 0.000583 s per batch, 498.43 GCUPS
+host: set n_edge.bin run 1 kernel only, queued: 0.000580 s per batch, 500.75 GCUPS
+host: set n_edge.bin run 2 kernel only, queued: 0.000576 s per batch, 504.30 GCUPS
+host: set n_edge.bin run 0 overlapped end to end (input and output DMA every batch): 0.000685 s per batch, 424.47 GCUPS
+host: set n_edge.bin run 1 overlapped end to end (input and output DMA every batch): 0.000678 s per batch, 428.52 GCUPS
+host: set n_edge.bin run 2 overlapped end to end (input and output DMA every batch): 0.000674 s per batch, 431.40 GCUPS
+host: set n_edge.bin: wrote out_edge.bin (5.0 MB)
+host: set n_low.bin: 65536 pairs, 285377056 cells, input 5.6 MB, output 8.4 MB, 40 batches per run, 3 runs
+host: set n_low.bin run 0 kernel only, queued: 0.000903 s per batch, 315.93 GCUPS
+host: set n_low.bin run 1 kernel only, queued: 0.000901 s per batch, 316.84 GCUPS
+host: set n_low.bin run 2 kernel only, queued: 0.000901 s per batch, 316.89 GCUPS
+host: set n_low.bin run 0 overlapped end to end (input and output DMA every batch): 0.000997 s per batch, 286.36 GCUPS
+host: set n_low.bin run 1 overlapped end to end (input and output DMA every batch): 0.000994 s per batch, 287.13 GCUPS
+host: set n_low.bin run 2 overlapped end to end (input and output DMA every batch): 0.000991 s per batch, 287.96 GCUPS
+host: set n_low.bin: wrote out_low.bin (8.4 MB)
+host: set in_nw_x4.bin: 260000 pairs, 10399998400 cells, input 41.6 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: set in_nw_x4.bin run 0 kernel only, queued: 0.004507 s per batch, 2307.65 GCUPS
+host: set in_nw_x4.bin run 1 kernel only, queued: 0.004507 s per batch, 2307.37 GCUPS
+host: set in_nw_x4.bin run 2 kernel only, queued: 0.004504 s per batch, 2309.11 GCUPS
+host: set in_nw_x4.bin run 0 overlapped end to end (input and output DMA every batch): 0.004721 s per batch, 2202.80 GCUPS
+host: set in_nw_x4.bin run 1 overlapped end to end (input and output DMA every batch): 0.004728 s per batch, 2199.85 GCUPS
+host: set in_nw_x4.bin run 2 overlapped end to end (input and output DMA every batch): 0.004728 s per batch, 2199.59 GCUPS
+host: xbutil[0]: ERROR: Please specify a device using --device option
+host: xbutil[0]:  Available devices:
+host: xbutil[0]:   [0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+host: xbutil[0]: 
+host: xbutil[1]: ERROR: Please specify a device using --device option
+host: xbutil[1]:  Available devices:
+host: xbutil[1]:   [0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+host: xbutil[1]: 
+host: xbutil[2]: ERROR: Please specify a device using --device option
+host: xbutil[2]:  Available devices:
+host: xbutil[2]:   [0000:02:00.1] : xilinx_u50_gen3x16_xdma_base_5
+host: xbutil[2]: 
+host: set in_nw_x4.bin power loop, 400 batches queued while xbutil ran: 0.004505 s per batch, 2308.79 GCUPS
+host: all sets done

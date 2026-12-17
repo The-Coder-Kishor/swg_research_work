@@ -1,0 +1,30 @@
+NW (global affine, full traceback) nw13 builds, card results, 2026-11-28
+All numbers measured unless marked. Raw logs/reports: card_2026-11-28_nw13/.
+
+Builds (jobs 142524 / 142525, link_exit 0; P = 50, 256-bit input, 6 BRAM arrays, 350 MHz target)
+  nw134: 134 arrays, WNS -0.574 ns, kernel clock 291 MHz, xclbin md5 1805d5406fe37c9ab6485b66a7046619
+  nw128: 128 arrays, WNS -0.467 ns, kernel clock 303 MHz, xclbin md5 244bff1871848d9c6fd33a859d78ce7f
+
+Card runs (host_ov5, in_nw_x4.bin, 40 batches x 3 runs; R=1 = 260,000 pairs / 10.4e9 cells)
+                          kernel only, queued     overlapped end to end
+  nw134 291 MHz, R=1      969.8 - 970.7           947.2 / 947.4 / 948.8
+  nw134 291 MHz, R=4      974.4 - 974.8           956.2 / 956.4 / 956.5
+  nw128 303 MHz, R=1      915.4 - 916.5           896.4 / 897.1 / 897.2
+  nw128 303 MHz, R=4      919.5 - 919.9           903.3 / 903.4 / 903.7
+
+Verification: checkbinx (nw_host_tool checkbinx 50 256 4 512 256 v_sim200.txt) on both R=1 outputs:
+  260,000 records, score mismatches 0, path mismatches 0, tag errors 0 -> PASS (both).
+
+Analysis
+  Per array about 1,650 cycles per 200 x 195 pair on the card vs about 830 in simulation (96% busy):
+  the kernel is starved of input, not compute bound. Input rate: nw128 3.66 GB/s, SW B (2026-11-27) 3.75 GB/s;
+  both are about 58-61 M 512-bit words/s with the same mover AXI setting (bursts of 16, 4 reads outstanding),
+  so the read side is latency/outstanding bound (also likely the SW 8% kernel loss). The faster nw134 at a
+  lower clock fits this (input bound, placement dependent).
+  Timing: worst paths are in the fast walker (URAM out -> b, cw enable) and PE xreg/p_o reset pins.
+
+Next (rtl4 + new mover)
+  rtl4: walker URAM output register (read latency 2), tags column+1, krow-1 register, short cw enable;
+  extract_reset="no" on PE xreg/p_o. 19/19 P=50 sims PASS. OOC unit at 2.857 ns: URAM +0.262 -> +0.525 ns,
+  BRAM +0.144 -> +0.228 ns.
+  Mover movers_256o32.cpp: bursts of 64, 32 reads outstanding.

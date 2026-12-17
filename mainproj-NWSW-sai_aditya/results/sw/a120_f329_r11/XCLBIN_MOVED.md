@@ -1,0 +1,1 @@
+The 120-array SW bitstream of 2026-11-24 (sw_a120_f333.xclbin, 44.9 MB, md5 168ec78ddc105ce832279d983465c154, kernel clock 329.1 MHz, 883.4 / 897.1 GCUPS kernel only) was removed from the repo to keep it small. A copy is on the cluster at `~/uram/sw11/out/a120_f333_r11/sw_a120_f333.xclbin`. Result record: `results/sw/card_2026-11-24.txt`.

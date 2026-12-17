@@ -1,0 +1,226 @@
+#!/bin/bash
+# fpga-submit — submit an FPGA job to the node08 gate over the NFS drop-box.
+#
+#   fpga-submit <design.xclbin> <host> [opts] [-- ARG...]
+#   fpga-submit --check <design.xclbin> <host> [opts]   run the gate's checks locally, don't submit
+#   fpga-submit --status <id>
+#   fpga-submit --wait <id>
+#
+# opts:  --input FILE   add an input file (repeatable; they arrive in inputs/)
+#        --lib FILE     add a shared library (.so) your host needs (repeatable; inputs/lib)
+#        --xrt-ini FILE use this xrt.ini for the run
+#        --env K=V      set an allowed env var (repeatable: OMP_NUM_THREADS, MALLOC_ARENA_MAX, ...)
+#
+# It bundles your files, drops them in the gate's spool, waits for the result, and
+# unpacks it safely into ./fpga-results-<timestamp>/. There is no login to node08:
+# the gate reads your drop file, and the file's owner (you) is your identity.
+#
+# Env: FPGA_GATE_SPOOL (default /home/sricharan.v/fpga-gate/spool), FPGA_POLL (2 s),
+#      FPGA_TIMEOUT (result wait, default 3600 s), FPGA_MAX_UPLOAD (256 MiB).
+set -euo pipefail
+
+SPOOL="${FPGA_GATE_SPOOL:-/home/sricharan.v/fpga-gate/spool}"
+POLL="${FPGA_POLL:-2}"
+WAIT_TIMEOUT="${FPGA_TIMEOUT:-3600}"
+MAX_UPLOAD="${FPGA_MAX_UPLOAD:-268435456}"
+VBNV_PREFIX="${FPGA_VBNV_PREFIX:-xilinx_u50_}"
+die() { echo "fpga-submit: $*" >&2; exit 1; }
+new_id() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n'; }
+
+# Safe extraction: regular files only, no absolute paths, no '..', into out-dir.
+extract_result() {   # extract_result <tar> <out-dir>
+    python3 -I - "$1" "$2" <<'PYEOF'
+import os, sys, tarfile
+tar_path, out = sys.argv[1], sys.argv[2]
+os.makedirs(out, mode=0o700, exist_ok=False)
+with tarfile.open(tar_path) as t:
+    for m in t:
+        if not m.isfile():
+            continue
+        name = m.name.lstrip('/')
+        if not name or name.startswith('..') or '/../' in name or os.path.isabs(m.name):
+            continue
+        parts = [p for p in name.split('/') if p not in ('', '.', '..')]
+        if not parts:
+            continue
+        dest = os.path.join(out, *parts)
+        os.makedirs(os.path.dirname(dest), mode=0o700, exist_ok=True)
+        src = t.extractfile(m)
+        if src is None:
+            continue
+        with open(os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as f:
+            while True:
+                chunk = src.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+print(out)
+PYEOF
+}
+
+# Local pre-flight: the same mistakes the gate rejects, caught in seconds here.
+# Reads the staged bundle dir; prints OK/WARN/FAIL lines; exits non-zero on any FAIL.
+local_checks() {   # local_checks <stage-dir>
+    python3 -I - "$1" "$VBNV_PREFIX" <<'PYEOF'
+import os, re, struct, subprocess, sys
+stage, vbnv_prefix = sys.argv[1], sys.argv[2]
+fails = 0
+def ok(m): print("  OK   " + m)
+def warn(m): print("  WARN " + m)
+def fail(m):
+    global fails; fails += 1; print("  FAIL " + m)
+
+host = os.path.join(stage, "host")
+with open(host, "rb") as f:
+    head = f.read(20)
+if len(head) < 20 or head[:4] != b"\x7fELF" or head[4] != 2 or struct.unpack_from("<H", head, 18)[0] != 0x3e:
+    fail("host is not a 64-bit x86-64 ELF executable")
+else:
+    ok("host is a 64-bit x86-64 ELF")
+    rd = None
+    try:
+        rd = subprocess.run(["readelf", "-V", "-W", host], stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, timeout=30).stdout.decode("utf-8", "replace")
+    except Exception:
+        warn("readelf not available — cannot check glibc version here")
+    if rd is not None:
+        def top(tag):
+            vs = [tuple(int(x) for x in v.split(".")) for v in re.findall(tag + r"_([0-9.]+)", rd)]
+            return max(vs) if vs else (0,)
+        if top("GLIBC") > (2, 31):
+            fail("host needs glibc > 2.31 — build on an RCE compute node")
+        elif top("GLIBCXX") > (3, 4, 28):
+            fail("host needs libstdc++ newer than node08's")
+        else:
+            ok("host's glibc/libstdc++ are within node08's")
+
+xclbin = os.path.join(stage, "design.xclbin")
+with open(xclbin, "rb") as f:
+    xh = f.read(512)
+if xh[:7] != b"xclbin2":
+    fail("design.xclbin is not an xclbin (bad magic)")
+elif len(xh) < 416:
+    fail("design.xclbin is truncated (not a real bitstream)")
+else:
+    mode = struct.unpack_from("<H", xh, 332)[0]
+    if mode in (4, 5, 6):
+        fail("design.xclbin is an emulation (hw_emu/sw_emu) image — build with 'make hw'")
+    else:
+        ok("design.xclbin is a hardware build")
+    v = xh[352:416].split(b"\0", 1)[0].decode("ascii", "replace")
+    if not v.startswith(vbnv_prefix):
+        fail("design.xclbin targets %r, not the U50 (%s...)" % (v, vbnv_prefix))
+    else:
+        ok("design.xclbin targets the U50 (%s)" % v)
+
+for sub in ("inputs", "lib"):
+    d = os.path.join(stage, sub)
+    if os.path.isdir(d):
+        n = sum(len(fs) for _, _, fs in os.walk(d))
+        ok("%d file(s) in %s/" % (n, sub))
+sys.exit(1 if fails else 0)
+PYEOF
+}
+
+show_status() {   # show_status <id>
+    local s="$SPOOL/status"
+    [ -r "$s" ] && grep -E '^(queue|card)=' "$s" | tr '\n' ' ' && echo || true
+}
+
+wait_for() {   # wait_for <id> — block until the result appears, then extract it
+    local id=$1; local res="$SPOOL/out/$id.result.tar" waited=0 shown=""
+    echo "waiting for result $id ..."
+    while [ ! -e "$res" ]; do
+        sleep "$POLL"
+        waited=$((waited + POLL))
+        [ "$waited" -ge "$WAIT_TIMEOUT" ] && die "timed out after ${WAIT_TIMEOUT}s waiting for $id"
+        local now; now=$(show_status "$id")
+        [ "$now" != "$shown" ] && { printf '  %s\n' "$now"; shown="$now"; }
+    done
+    local out="fpga-results-$(date +%Y%m%d-%H%M%S)-$id"
+    extract_result "$res" "$out" >/dev/null
+    echo "result in $out/"
+    [ -f "$out/meta/status" ] && echo "status: $(cat "$out/meta/status")" || true
+    [ -f "$out/meta/reason" ] && echo "reason: $(cat "$out/meta/reason")" || true
+    [ -f "$out/meta/outputs_dropped" ] && { echo "note: some outputs were dropped (too big or bad names):"; sed 's/^/  - /' "$out/meta/outputs_dropped"; } || true
+    return 0
+}
+
+# ---- parse the submit/check forms ----
+MODE=submit
+case "${1:-}" in
+    --status) [ $# -eq 2 ] || die "usage: fpga-submit --status <id>"; show_status "$2"; exit 0 ;;
+    --wait)   [ $# -eq 2 ] || die "usage: fpga-submit --wait <id>"; wait_for "$2"; exit 0 ;;
+    --check)  MODE=check; shift ;;
+    -h|--help|"") sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+[ $# -ge 2 ] || die "usage: fpga-submit [--check] <design.xclbin> <host> [opts] [-- ARG...]"
+XCLBIN=$1; HOST=$2; shift 2
+[ -f "$XCLBIN" ] || die "no such xclbin: $XCLBIN"
+[ -f "$HOST" ] || die "no such host program: $HOST"
+
+INPUTS=(); LIBS=(); ENVS=(); ARGS=(); XRT_INI=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --input)   [ $# -ge 2 ] || die "--input needs a file"; [ -f "$2" ] || die "no such input: $2"; INPUTS+=("$2"); shift 2 ;;
+        --lib)     [ $# -ge 2 ] || die "--lib needs a file"; [ -f "$2" ] || die "no such lib: $2"; LIBS+=("$2"); shift 2 ;;
+        --xrt-ini) [ $# -ge 2 ] || die "--xrt-ini needs a file"; [ -f "$2" ] || die "no such xrt.ini: $2"; XRT_INI="$2"; shift 2 ;;
+        --env)     [ $# -ge 2 ] || die "--env needs KEY=VALUE"; case "$2" in *=*) ENVS+=("$2");; *) die "--env wants KEY=VALUE, got $2";; esac; shift 2 ;;
+        --)        shift; ARGS=("$@"); break ;;
+        *)         die "unexpected argument: $1" ;;
+    esac
+done
+
+# ---- stage the bundle (with dedup + size guards) ----
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/fpga-submit.XXXXXX")
+trap 'rm -rf "$STAGE"' EXIT
+cp -- "$HOST" "$STAGE/host"; chmod 0755 "$STAGE/host"
+cp -- "$XCLBIN" "$STAGE/design.xclbin"; chmod 0644 "$STAGE/design.xclbin"
+tar_members=(host design.xclbin)
+
+stage_set() {   # stage_set <subdir> <file>...  — copy into STAGE/<subdir>, reject duplicate basenames
+    local sub=$1; shift
+    [ $# -gt 0 ] || return 0
+    mkdir -p "$STAGE/$sub"
+    local f b
+    for f in "$@"; do
+        b=$(basename "$f")
+        [ -e "$STAGE/$sub/$b" ] && die "two files named '$b' in $sub/ — rename one (names must be unique)"
+        cp -- "$f" "$STAGE/$sub/$b"
+    done
+    tar_members+=("$sub")
+}
+stage_set inputs "${INPUTS[@]}"
+stage_set lib "${LIBS[@]}"
+[ -n "$XRT_INI" ] && { cp -- "$XRT_INI" "$STAGE/xrt.ini"; chmod 0644 "$STAGE/xrt.ini"; tar_members+=(xrt.ini); }
+if [ "${#ENVS[@]}" -gt 0 ]; then
+    : >"$STAGE/env"; for kv in "${ENVS[@]}"; do printf '%s\n' "$kv" >>"$STAGE/env"; done; tar_members+=(env)
+fi
+if [ "${#ARGS[@]}" -gt 0 ]; then
+    : >"$STAGE/args"; for a in "${ARGS[@]}"; do printf '%s\0' "$a" >>"$STAGE/args"; done; tar_members+=(args)
+fi
+
+# total size guard (client-side; the gate enforces the real cap)
+total=$(du -sb "$STAGE" | cut -f1)
+[ "$total" -le "$MAX_UPLOAD" ] || die "bundle is $total bytes, over the ${MAX_UPLOAD}-byte limit — trim inputs"
+
+# ---- local checks ----
+echo "pre-flight checks:"
+rc=0; local_checks "$STAGE" || rc=$?
+if [ "$MODE" = check ]; then
+    [ "$rc" = 0 ] && echo "all checks passed — this bundle should be accepted." || echo "fix the FAIL lines above before submitting."
+    exit "$rc"
+fi
+[ "$rc" = 0 ] || die "pre-flight failed (see FAIL lines above); fix and resubmit, or use --check to iterate"
+
+# ---- submit ----
+[ -d "$SPOOL/in" ] || die "drop-box $SPOOL/in not found (is the NFS mount up?)"
+ID=$(new_id)
+BUNDLE="$STAGE/bundle.tgz"
+tar -C "$STAGE" --owner=0 --group=0 --mode='u+rw,go-w' -czf "$BUNDLE" "${tar_members[@]}"
+TMP="$SPOOL/in/$ID.tmp"
+( umask 022; set -C; cat "$BUNDLE" >"$TMP" ) || die "could not write to the drop-box (quota? permissions?)"
+mv -n -- "$TMP" "$SPOOL/in/$ID.job" || { rm -f "$TMP"; die "drop id collided; try again"; }
+echo "submitted $ID ($(du -h "$BUNDLE" | cut -f1))"
+wait_for "$ID"

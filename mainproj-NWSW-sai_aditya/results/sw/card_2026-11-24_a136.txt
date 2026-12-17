@@ -1,0 +1,46 @@
+SW URAM, 136 arrays (128 URAM + 8 BRAM), rtl_v12 (packed input), U50 card run 2026-11-24
+Build: job 136507, target 333 MHz, auto-scaled to 295.6 MHz
+  WNS pre re-route -0.411 (TNS -611.081, 4,530 failing), post re-route -0.382 (TNS -402.509, 3,192 failing), WHS +0.009
+  CLB use SLR0 98.54% / SLR1 89.94%
+  xclbin: ~/uram/sw12/out/a136_f333_r12/sw_a136_f333.xclbin (md5 888e633a9c57b9634c8261bba6fb8b83), card copy ~/uram/card5/x296_a136.xclbin
+Inputs: packed format (rtl_v12/host/sw_host.h), made with ~/uram/host12/sw_host_tool12 genbin from v_sim200.txt / v_unrel200.txt
+Run: ~/uram/card5/runall296.sh (same as runall333.sh), host_ov2, 40 iterations, log ~/uram/card5/runall296.log
+
+== x296_a136 sim200p completed
+host: 65000 pairs, 2599999600 cells, 584006 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.002827 s, mean 0.002875 s, 919.65 GCUPS best, 904.47 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.004583 s, mean 0.004793 s, 567.34 GCUPS best, 542.40 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.136236 s, 0.003406 s per batch, 763.38 GCUPS
+out_x296_a136_sim200p.bin: PASS
+out_x296_a136_sim200p.bin.ov: PASS
+folder fpga-results-20261124-171610-424d77a39e29f3871f787ae3fcbd4408
+== x296_a136 unrel200p completed
+host: 65000 pairs, 2600000000 cells, 585000 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.002831 s, mean 0.002864 s, 918.47 GCUPS best, 907.97 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.004865 s, mean 0.004959 s, 534.40 GCUPS best, 524.26 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.131968 s, 0.003299 s per batch, 788.07 GCUPS
+out_x296_a136_unrel200p.bin: PASS
+out_x296_a136_unrel200p.bin.ov: PASS
+folder fpga-results-20261124-171807-cc1e503dc0c936a91eb31aff33cf7d01
+ALLDONE
+
+== Timing-only run, same xclbin, 4x input (in_sim200p.bin body repeated 4 times, 260,000 pairs; tags repeat, so no checkbin) ==
+Run: ~/uram/card5/runx4.sh, log ~/uram/card5/log_x296_a136_x4.txt
+host: 260000 pairs, 10399998400 cells, 2336024 input beats, 520000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.010736 s, mean 0.010767 s, 968.68 GCUPS best, 965.91 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.018033 s, mean 0.018551 s, 576.71 GCUPS best, 560.60 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.516950 s, 0.012924 s per batch, 804.72 GCUPS
+folder fpga-results-20261124-193808-9ddb6d9aa9db5e3b556610068ef83105
+
+Derived from the 65k and 260k best times: per pair (0.010736 - 0.002827) / 195000 = 40.56 ns = 11.99 cycles at 295.6 MHz
+-> steady-state kernel throughput 986 GCUPS; fixed cost per kernel run 0.002827 - 65000 x 40.56 ns = 191 us.
+Simulation of 136 arrays (rtl_prof, 1,000 v_sim200 pairs): 1,635 cycles per pair per array = 12.02 cycles per pair; input starvation 0.
+
+== Verification of the 4x run (done after the run on its saved outputs) ==
+Tool: ~/uram/host12/sw_host_tool12 checkbinx (source sw_uram/rtl_v12/host/sw_host_tool.c): every record fully verified
+(score, path, end point) against a software Smith-Waterman; every tag must appear exactly K times.
+control  normal 65k run (out_x296_a136_sim200p.bin):      65000 records, K=1, 0 mismatches -> PASS
+negative 4x output vs WRONG vectors (v_unrel200.txt):     260000 records, 260000 score mismatches -> FAIL (checker can fail)
+4x serial output     out_x4.bin    vs v_sim200.txt:       260000 records, K=4, score 0, path 0, tag 0, count 0 -> PASS
+4x overlapped output out_x4.bin.ov vs v_sim200.txt:       260000 records, K=4, score 0, path 0, tag 0, count 0 -> PASS
+=> 968.68 GCUPS kernel-only, 576.71 serial end-to-end, 804.72 overlapped end-to-end (sim200 x4) are verified results.

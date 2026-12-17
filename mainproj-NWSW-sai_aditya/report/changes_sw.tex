@@ -1,0 +1,446 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\idea}[1]{\textbf{Idea.} #1}
+\newcommand{\prob}[1]{\textbf{Problem.} #1}
+\newcommand{\res}[1]{\textbf{Result.} #1}
+\tikzset{
+  box/.style={draw,rounded corners=2pt,minimum height=7mm,align=center,font=\small,inner sep=3pt},
+  blue/.style={box,fill=blue!8},
+  orange/.style={box,fill=orange!15},
+  green/.style={box,fill=green!12},
+  red/.style={box,fill=red!10},
+  grey/.style={box,fill=black!6},
+  reg/.style={draw,fill=blue!8,minimum width=4mm,minimum height=6mm,inner sep=0pt},
+  st/.style={box,font=\scriptsize,text width=1.75cm,minimum height=10mm},
+  >=Stealth
+}
+
+\title{SW on the Alveo U50: from 86 arrays to 1 TCUPS\\[2pt]\large Part 1: the ideas that took it from 615 to 1,096 GCUPS}
+\author{Sai Aditya (2023101096) \and Neha Murthy (2023115018)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+build & arrays & clock & kernel only & overlapped end to end\\
+\midrule
+last report (BRAM) & 86 & 300 MHz & 605 / 615 & 523 / 527\\
+URAM traceback memory & 100 & 317 MHz & 742.8 / 742.4 & 586.5 / 598.3\\
++ relays and fan-out trees & 100 & 333.3 MHz & 774.6 / 771.8 & 608.3 / 615.5\\
++ narrow result path & 120 & 329.1 MHz & 883.4 / 897.1 & 666.5 / 673.8\\
++ packed input, URAM/BRAM mix & 136 & 295.6 MHz & 919.7 / 918.5 & 763.4 / 788.1\\
+same build, 260,000 pairs per run & 136 & 295.6 MHz & 968.7 & 804.7\\
++ host: queue-ahead, no host copies & 136 & 295.6 MHz & 976.3 & 908.4\\
++ input and output in separate HBM banks & 136 & 293 MHz & 960.3 & 940.5\\
++ reset pins fixed, post-route cleanup & 136 & 311 MHz & 1,026.4 & 1,003.4\\
++ 140 arrays & 140 & 333 MHz & 1,045.4 & 1,018.7\\
++ pipelined result collector & 140 & 333 MHz & \textbf{1,123.1} & \textbf{1,096.5}\\
+\bottomrule
+\end{tabular}
+\end{center}
+GCUPS, best of 40 runs, mutated / unrelated 200$\times$200 pairs, 65,000 pairs per run, up to the 136-array row. From the ``260,000 pairs per run'' row on, every run is 260,000 pairs, 40 batches, best of 3 runs. Every saved output is checked pair by pair against the C reference (score, every op, end position, tag) and passes. Throughput is
+\[
+\text{GCUPS} = N \cdot P \cdot f \cdot \eta ,
+\]
+with $N$ arrays of $P = 25$ PEs at clock $f$ and efficiency $\eta$. There are only two ways up: more arrays ($N$) or a faster clock ($f$). Every idea below serves one of them, or stops one from costing the other. A PE computes one cell of the alignment table per cycle; Section~\ref{sec:pe} describes it and Appendix~A how we changed it.
+
+%==================================================================
+\section{URAM: one wide word for 25 PEs}
+\prob{Block RAM limited the last design to 86 arrays (2,150 of 2,232 RAMB18), while all 640 URAMs were unused. A URAM is 72 bits wide and 4K deep, so all 25 PEs of an array would have to write one wide word together. But they do not write at the same time: the wavefront puts each PE one column behind the one before it.}
+\[
+t_k(j) = t_0 + j + k \qquad \text{(PE $k$ writes column $j$)}
+\]
+\idea{Delay PE $k$'s 4-bit word by $D_k = P - 1 - k$ cycles. Then every PE's word for column $j$ arrives at the same time, $t_k(j) + D_k = t_0 + j + P - 1$, and one address and one write enable serve the whole $4P = 100$-bit word.}
+
+\begin{center}
+\begin{tikzpicture}[x=0.55cm,y=0.42cm]
+\node[font=\footnotesize] at (3.5,5.9) {written by the PEs};
+\node[font=\footnotesize] at (16.5,5.9) {after the delays};
+\foreach \k/\l in {0/0,1/1,2/2,4/24} {
+  \node[font=\footnotesize,anchor=east] at (-0.3,4-\k) {PE \l};
+  \node[font=\footnotesize,anchor=east] at (12.7,4-\k) {PE \l};
+}
+\node[font=\footnotesize] at (-1.0,1.1) {$\vdots$}; \node[font=\footnotesize] at (12.0,1.1) {$\vdots$};
+\foreach \k in {0,1,2,4} { \fill[orange!70] (\k+0.1,4-\k-0.35) rectangle (\k+0.9,4-\k+0.35); }
+\foreach \k in {0,1,2,4} { \fill[orange!70] (17.1,4-\k-0.35) rectangle (17.9,4-\k+0.35); }
+\draw[->] (0,-1.2)--(7.5,-1.2) node[right,font=\footnotesize] {time};
+\draw[->] (13,-1.2)--(20.5,-1.2) node[right,font=\footnotesize] {time};
+\draw[->,thick] (8.2,2)--(11.0,2) node[midway,above,font=\footnotesize] {delay $D_k$};
+\draw[decorate,decoration={brace,amplitude=4pt}] (18.2,4.5)--(18.2,-0.5) node[midway,right=5pt,font=\footnotesize,align=left] {one 100-bit word\\$\to$ 2 URAMs};
+\end{tikzpicture}
+\end{center}
+\res{An array uses 2 URAM ($2 \times 72$ bits wide, 4K deep $= 2$ banks $\times$ 8 stripes $\times$ 256 columns) instead of 25 RAMB18, so block RAM no longer caps the array count. 100 arrays run at 317 MHz: 742.8 GCUPS.}
+
+%==================================================================
+\section{Relays and fan-out trees}
+\prob{At 100 arrays the failing paths outside the PEs had almost no logic (0 to 2 levels) but 2.5 ns of wire. They were long-distance signals and signals with hundreds of loads.}
+
+\idea{A wire that is too long for one cycle can take two. Put registers along long wires (relays) and split big fanouts into trees of copies.}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[font=\footnotesize\bfseries] at (1.6,1.4) {before};
+\node[reg] (a) at (0,0) {};
+\foreach \i in {-1.0,-0.6,-0.2,0.2,0.6,1.0} { \draw[->] (a.east) -- (3.2,\i); }
+\node[font=\footnotesize,anchor=west] at (3.3,0) {500 loads};
+\node[font=\footnotesize\bfseries] at (9.0,1.4) {after};
+\node[reg] (b) at (6.4,0) {};
+\foreach \i/\y in {1/0.9,2/0.3,3/-0.3,4/-0.9} { \node[reg] (c\i) at (8.0,\y) {}; \draw[->] (b.east)--(c\i.west); }
+\foreach \i/\y in {1/0.9,2/0.3,3/-0.3,4/-0.9} { \foreach \d in {-0.12,0,0.12} { \draw[->] (c\i.east)--(9.6,\y+\d*1.3); } }
+\node[font=\footnotesize,anchor=west,align=left] at (9.7,0) {one copy per PE,\\about 20 loads each};
+\node[font=\footnotesize\bfseries] at (1.6,-1.9) {long wire};
+\node[grey] (u) at (0,-2.8) {unit}; \node[grey] (g) at (11.6,-2.8) {group};
+\draw[->] (u) -- node[above,font=\footnotesize]{2.5 ns in one cycle: fails} (g);
+\node[grey] (u2) at (0,-4.0) {unit}; \node[grey] (g2) at (11.6,-4.0) {group};
+\node[reg] (r1) at (3.9,-4.0) {}; \node[reg] (r2) at (7.8,-4.0) {};
+\draw[->] (u2)--(r1); \draw[->] (r1)--(r2); \draw[->] (r2)--(g2);
+\node[font=\footnotesize] at (5.85,-4.5) {relays: one hop per cycle};
+\end{tikzpicture}
+\end{center}
+A relay adds a cycle of delay, and the control signals that travel with the data are delayed by the same amount. One place needs care: the result path, where a unit and its group talk to each other. A unit with a finished pair raises ``I have a result'' and the group answers with a one-cycle ``go ahead''. With relays on both signals, the group can still see ``I have a result'' for a few cycles after it has answered, and it could answer again and take the same result twice. So the group remembers that it has answered a unit and does not answer it again until it has seen ``I have a result'' drop. The design is then correct whatever the delay, instead of relying on timing margin.
+
+\res{100 arrays close at 333.3 MHz (was 317 MHz): 774.6 GCUPS. Simulation is bit-exact.}
+
+%==================================================================
+\section{Re-routing the near-critical nets}
+\prob{After routing, a few hundred to a few thousand paths miss by a little, and the tool stops improving them.}
+
+\idea{A hook after routing rips up the nets of every kernel path with less than 0.15 ns of slack and routes them again with timing cleanup on, starting from a nearly finished design.}
+
+\res{In the 120-array build the worst slack went from $-0.155$ to $-0.038$ ns, which is 317 MHz $\to$ 329 MHz.}
+
+%==================================================================
+\section{A narrow result path}
+\prob{Each unit kept its finished result (1,023 bits: tag, score, up to 480 ops, end position) in flip-flops, and two levels of selectors picked whole records. At 120 arrays this was about 176k flip-flops and 35k LUTs spread over the chip, and the 120-array build closed at only 165 MHz. To be sure this was the cause, we built a timing-only version without the path: it closed 120 arrays at 333 MHz.}
+
+\idea{Results are rare. An array finishes a pair about every 1,700 cycles, and sending its record over a 32-bit bus takes about 30 cycles. So the result does not need a 1,023-bit bus. Store it in small LUT memories and move it a word at a time.}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[font=\footnotesize\bfseries,anchor=west] at (-1.4,0.9) {before};
+\node[orange] (u) at (0.6,0) {unit\\\footnotesize 1,023-bit FF record};
+\node[orange] (g) at (5.2,0) {group selector\\\footnotesize $8 \times 1{,}023$ bits};
+\node[orange] (t) at (9.8,0) {root selector\\\footnotesize 1,023 bits};
+\draw[->,line width=2.2pt] (u)--node[above,font=\footnotesize]{1,023}(g); \draw[->,line width=2.2pt] (g)--node[above,font=\footnotesize]{1,023}(t);
+\node[font=\footnotesize\bfseries,anchor=west] at (-1.4,-1.1) {after};
+\node[green] (u2) at (0.6,-2.0) {unit\\\footnotesize ops in LUT memory};
+\node[green] (g2) at (5.2,-2.0) {group\\\footnotesize LUT memory};
+\node[green] (t2) at (9.8,-2.0) {top\\\footnotesize builds 1,023-bit record};
+\draw[->,thin] (u2)--node[above,font=\footnotesize]{32}(g2); \draw[->] (g2)--node[above,font=\footnotesize]{256}(t2);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item A unit writes its ops into a LUT memory of 16 lanes $\times$ 2 bits $\times$ 32 words, not a 960-bit shift register.
+\item It sends the record as 32-bit words to its group of 8, which buffers it in a LUT memory and passes it on as 256-bit words.
+\item The full record is built once, at the top. Its format is unchanged, so the host is unchanged.
+\end{itemize}
+\res{Flip-flops at 16 arrays (synthesis) fall from 76,360 to 56,346, and simulation needs only 0.03\% to 0.78\% more cycles. 120 arrays close at 329.1 MHz: 897.1 GCUPS.}
+
+%==================================================================
+\section{Packed input}
+\prob{A 200$\times$200 pair took 14 cycles to send: a header beat, one 128-bit beat per 25-row query stripe of which only 50 bits were used, one beat per 64 reference bases, and a dead cycle before the next header. Each array needs a new pair every $c_{\text{arr}}/N$ cycles, so once $N$ is large the input becomes the limit.}
+
+\idea{Fill the beats. Stripe 0 rides in the unused bits of the header, the other stripes go two per beat, and the next header is accepted without a gap.}
+
+\begin{center}
+\begin{tikzpicture}[x=1.0cm,y=1cm]
+\newcommand{\beat}[3]{\node[draw,fill=#3,minimum width=0.96cm,minimum height=6mm,inner sep=0pt,font=\scriptsize] at (#1,#2) {};}
+\node[font=\footnotesize,anchor=east] at (-0.6,0) {before (14)};
+\foreach \i/\c in {0/orange!40,1/blue!15,2/blue!15,3/blue!15,4/blue!15,5/blue!15,6/blue!15,7/blue!15,8/blue!15,9/green!25,10/green!25,11/green!25,12/green!25,13/white} {\beat{\i}{0}{\c}}
+\node[font=\scriptsize] at (0,0) {H}; \foreach \i in {1,...,8} {\pgfmathtruncatemacro{\s}{\i-1}\node[font=\scriptsize] at (\i,0) {Q\s};}
+\foreach \i in {9,...,12} {\pgfmathtruncatemacro{\r}{\i-9}\node[font=\scriptsize] at (\i,0) {R\r};} \node[font=\scriptsize] at (13,0) {--};
+\node[font=\footnotesize,anchor=east] at (-0.6,-1) {after (9)};
+\foreach \i/\c in {0/orange!40,1/blue!15,2/blue!15,3/blue!15,4/blue!15,5/green!25,6/green!25,7/green!25,8/green!25} {\beat{\i}{-1}{\c}}
+\node[font=\scriptsize] at (0,-1) {H,Q0}; \node[font=\scriptsize] at (1,-1) {Q1Q2}; \node[font=\scriptsize] at (2,-1) {Q3Q4}; \node[font=\scriptsize] at (3,-1) {Q5Q6}; \node[font=\scriptsize] at (4,-1) {Q7};
+\foreach \i in {5,...,8} {\pgfmathtruncatemacro{\r}{\i-5}\node[font=\scriptsize] at (\i,-1) {R\r};}
+\end{tikzpicture}
+\end{center}
+\[
+c_{\text{in,old}} = 1 + S + \lceil n/64 \rceil + 1 = 14, \qquad
+c_{\text{in,new}} = 1 + \lfloor S/2 \rfloor + \lceil n/64 \rceil = 9 \qquad (S=8,\ n=200).
+\]
+An array needs $c_{\text{arr}} = S \cdot n + 34 = 1{,}634$ cycles per pair (8 stripes of 200 columns, plus the drain), so the input stops being the limit while
+\[
+c_{\text{in}} \le \frac{c_{\text{arr}}}{N} \quad\Rightarrow\quad N \le 116 \text{ arrays (old)}, \qquad N \le 181 \text{ arrays (new)} .
+\]
+The array keeps even and odd query stripes in two small memories, so it can store two stripes in one cycle. The host packer is changed to match. \res{The input limit moves from 116 to 181 arrays. Without this, more than 120 arrays would not have run any faster.}
+
+%==================================================================
+\section{Mixing URAM and BRAM arrays}
+\prob{A URAM array must sit near a URAM column. We looked at where the routed 120-array build had left room, and found that the largest free block on the chip, the left column of the upper SLR, has no URAM at all.}
+
+\idea{Make the memory type a per-array choice. Arrays that sit in that column use 25 block RAMs (one per PE, as in the original design), the rest use 2 URAMs.}
+
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=0.42cm]
+\foreach \x in {0,...,7} { \foreach \y in {0,...,7} { \draw[black!35] (\x,\y) rectangle (\x+1,\y+1); } \node[font=\scriptsize] at (\x+0.5,-0.5) {X\x}; }
+\foreach \y in {0,...,7} { \node[font=\scriptsize,anchor=east] at (-0.1,\y+0.5) {Y\y}; }
+\foreach \x in {1,3,4,5,6} { \fill[blue!25] (\x+0.82,0) rectangle (\x+0.95,8); }
+\fill[orange!45] (0.05,4.05) rectangle (1.95,7.95);
+\node[font=\scriptsize,align=center] at (1,6) {8 BRAM\\arrays};
+\draw[very thick] (0,4)--(8,4);
+\node[font=\footnotesize,anchor=west] at (8.2,6) {SLR1};
+\node[font=\footnotesize,anchor=west] at (8.2,2) {SLR0};
+\fill[blue!25] (8.25,-1.1) rectangle (8.45,-0.6); \node[font=\scriptsize,anchor=west] at (8.5,-0.85) {clock-region columns with URAM};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item A placement constraint keeps the 8 BRAM arrays in columns X0 and X1 of the upper SLR. They need $8 \times 25 = 200$ RAMB18, and column X0 alone has 192, so the region takes in X1 as well (384).
+\item One BRAM array placed alone at 3.0 ns has $+0.43$ ns of slack (a URAM array $+0.40$), and its memory paths $+0.69$ ns, so the 25-way address fanout and read mux are not a risk. In the full build the BRAM arrays had the best slack of all.
+\end{itemize}
+\res{136 arrays (128 URAM + 8 BRAM) at 295.6 MHz: 919.7 GCUPS on 65,000 pairs.}
+
+%==================================================================
+\section{The fixed cost of a run}
+\prob{The measured rate (919.7) is lower than the kernel's rate per pair predicts.}
+
+\idea{Time the same build at two batch sizes. A run costs a fixed start and finish time $T_0$ plus a time per pair $c_p$.}
+
+\begin{center}
+\begin{tikzpicture}[x=0.032cm,y=0.3cm]
+\draw[->] (0,0)--(285,0) node[right,font=\footnotesize] {pairs per run (thousands)};
+\draw[->] (0,0)--(0,12) node[above,font=\footnotesize] {ms};
+\foreach \x in {0,65,130,195,260} { \draw (\x,0)--(\x,-0.2) node[below,font=\scriptsize] {\x}; }
+\foreach \y in {0,4,8} { \draw (0,\y)--(-4,\y) node[left,font=\scriptsize] {\y}; }
+\draw[thick,blue!60!black] (0,0.191)--(260,10.736);
+\fill (65,2.827) circle (2.5pt) node[below right,font=\scriptsize] {2.827 ms};
+\fill (260,10.736) circle (2.5pt) node[above left,font=\scriptsize] {10.736 ms};
+\draw[<-] (2,0.4)--(70,6.0) node[above,font=\scriptsize] {$T_0 = 191\ \mu$s (intercept)};
+\end{tikzpicture}
+\end{center}
+\begin{gather*}
+t(B) = T_0 + B \cdot c_p, \qquad c_p = \frac{10.736 - 2.827\ \text{ms}}{260{,}000 - 65{,}000} = 40.56\ \text{ns}, \qquad T_0 = 191\ \mu\text{s},\\
+\text{steady state} = \frac{40{,}000\ \text{cells}}{40.56\ \text{ns}} = 986\ \text{GCUPS}.
+\end{gather*}
+$c_p$ is 11.99 cycles per pair, and a simulation of all 136 arrays gives 12.02, so the kernel itself loses almost nothing. $T_0$ costs 6.8\% of a 65,000-pair run and 1.8\% of a 260,000-pair run.
+
+\res{968.7 GCUPS measured on 260,000 pairs (the 65,000-pair set four times, every result checked, each tag back exactly four times). The kernel runs at 986 GCUPS in steady state.}
+
+%==================================================================
+\section{A host that does not get in the way}\label{sec:host}
+\prob{On the 136-array build the kernel alone ran at 968.7 GCUPS, but with the input and output copies of every batch only 804.7. For about 17\% of the time the card had nothing to do.}
+
+\idea{Time each part of a batch alone, then take the gap apart. The measured costs for one 260,000-pair batch were:}
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule
+part & time per batch\\
+\midrule
+kernel alone & 10.7 ms\\
+input DMA (37 MB) / output DMA (33 MB) & 3.5 ms / 2.75 ms\\
+host copy of input and output, one thread & 9.9 ms\\
+\bottomrule
+\end{tabular}
+\end{center}
+The old host copied every batch's input into the device buffer and every output out of it in software, on top of the DMA, and it submitted the next kernel only after the host noticed that the last one was done. The new host:
+\begin{enumerate}
+\item has three device buffer sets, so a batch's output can still be copying back while the next two batches run;
+\item submits the next kernel before the current one ends, so the card never waits for the host to wake up;
+\item writes the input straight into the device-mapped buffer and moves data by DMA only, with no host copy;
+\item runs the output DMA on its own thread and starts the input DMA for batch $i+2$ as soon as batch $i$ ends.
+\end{enumerate}
+\res{Same xclbin, only the host changed. Overlapped end to end 804.7 $\to$ 908.4 GCUPS, kernel-only (queued) 968.7 $\to$ 976.3. Every output is checked.}
+
+%==================================================================
+\section{Separate banks for input and output}\label{sec:banks}
+\prob{The 908.4 was still 7\% below the kernel-only number. We timed the kernel while a second thread copied data to the card. A copy into HBM bank 0, the bank the kernel reads its input from, slowed the kernel 1.4 to 1.9 times (10.74 ms $\to$ 15.0 to 20.0 ms). A copy into bank 1, and copies out of either bank, cost nothing.}
+
+\idea{Give the kernel's input two banks and ping-pong between them, so the copy for the next batch never lands in the bank the kernel is reading. The output has its own two banks. In the link file the input port is on HBM[0:1] and the output port on HBM[2:3]; the host alternates between the two buffers of each.}
+
+\res{The gap between kernel-only and overlapped falls from 7 to 20\% to 2.1\% (260,000 pairs per run) and 1.7\% (1,040,000 pairs): 940.5 and 946.9 GCUPS at 293 MHz. The 260,000-pair output is checked and passes.}
+
+%==================================================================
+\section{Closing 333 MHz again with 140 arrays}
+\prob{The 136-array build with the new banks closed only 293 MHz (worst slack $-0.373$ ns). All of the 40 worst paths ended at the reset pin of one of two registers in each PE (\code{xreg} and \code{p\_o}), and about 75\% of their delay was wire. A third of the PE flip-flops used their reset pin to carry data. The chip was 94\% full in CLBs but only 64\% in LUTs and 37\% in flip-flops, so how tightly the logic could be packed was the limit.}
+
+\idea{The synthesis tool had put the next-state logic of these two registers on their reset pins. The attribute \code{extract\_reset = "no"} keeps that logic in the LUTs in front of each register. The PE logic and its depth stay the same. On a 25-PE chain this gave $+0.12$ to $+0.14$ ns of slack with the same LUTs and 2 to 3\% more slices. We also removed the post-route re-route of near-critical nets, which made the worst path of this build worse ($-0.373 \to -0.406$ ns), and run a post-route \code{phys\_opt} (AggressiveExplore) instead.}
+
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+build & arrays & clock & worst slack & kernel only & overlapped\\
+\midrule
+bank split only (r13) & 136 & 293 MHz & $-0.373$ ns & 960.3 & 940.5\\
+A & 136 & 311 MHz & $-0.210$ ns & 1,026.4 & 1,003.4\\
+B & 140 (132 URAM + 8 BRAM) & 333 MHz & $+0.006$ ns & 1,045.4 & 1,018.7\\
+\bottomrule
+\end{tabular}
+\end{center}
+Build B has no failing endpoint (TNS 0, hold slack $+0.009$ ns). Routed, it uses 95.9\% of the CLBs, 65.2\% of the LUTs, 38.1\% of the flip-flops, 21.5\% of the block RAM and 41.9\% of the URAM.
+
+\res{140 arrays close 333 MHz: 1,045.4 GCUPS kernel-only and 1,018.7 end to end on 260,000 pairs per run. The R=1 outputs of builds A and B (260,000 records, 65,000 pairs four times) are checked against the C reference: 0 score mismatches, 0 path mismatches, 0 tag errors. Output of the four-times larger batches (133 MB) is dropped by the card's gate and was not checked; its rates (1,027.8 to 1,029.1 overlapped on B) are listed for completeness.}
+
+%==================================================================
+\section{Why more arrays cost clock}\label{sec:limit136}
+Going from 120 to 136 arrays the clock fell from 329 to 296 MHz. The analysis of both routed builds shows a uniform effect, not a local one:
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+per array & 120 arrays & 136 arrays\\
+\midrule
+logic cells & 7,051 & 7,239\\
+slices used & 593 & 736\\
+LUTs per slice & 6.0 & 5.0\\
+wire delay on the worst PE paths & 1.81 ns & 2.20 ns\\
+worst slack (median) & $-0.007$ ns & $-0.248$ ns\\
+\bottomrule
+\end{tabular}
+\end{center}
+The logic is the same, but the placer spread every array over more of the chip, so the PE wires got longer everywhere.
+
+%==================================================================
+\section{The result collector}\label{sec:limit}
+\prob{The 140-array build runs the kernel alone at 1,045 GCUPS. That is 89.7\% of $3{,}500 \text{ PEs} \times 333$ MHz, while one array alone is busy 98\% of the time on 200$\times$200 pairs. About eight points are lost between the arrays and the output.}
+
+\idea{140 arrays, each needing about 1,634 cycles per pair, ask for one result every 11.7 cycles. The card delivers one every 12.7 cycles (38.3 ns per pair). The unit at the top that collects the results handles one result at a time and stays busy until all 1,023 bits of the record have been passed on, which takes about 12 to 13 cycles. This limits the kernel to $f / 12.7$ pairs per second, about 1.05 TCUPS at 333 MHz for 200$\times$200 pairs, and the measured rate is at this limit.
+
+A record is 4 beats of 256 bits on a shared bus, so the collector can ask for a new result every 4 cycles. The beats of consecutive results then follow each other without gaps or overlap. The queue that receives the results at the output has 16 entries instead of 8, and its ``ready'' signal, which tells the collector it can send more, now goes low while 7 entries are still free instead of 3. Results that were already on their way when it went low still find room. We found this limit while building the NW design (Part 2), where the same change took the result rate from 13.8 to 6.5 cycles per pair in simulation. We also gave both memory movers bursts of 64 words with 32 requests in flight (before: 16 and 4).}
+
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+140 arrays, 333 MHz, 260,000 pairs per run & kernel only & overlapped & output checked\\
+\midrule
+build B & 1,045.4 & 1,018.7 & yes\\
+with the pipelined collector & \textbf{1,123.1} & \textbf{1,096.5} & 7 test sets\\
+same build, 520,000 pairs per run & 1,126.8 & 1,102.8 & 200$\times$200 set\\
+\bottomrule
+\end{tabular}
+\end{center}
+\res{The kernel alone gains 7.4\%, and the end-to-end rate 7.6\%, to 1,096.5 GCUPS. The kernel reaches 96.3\% of $3{,}500 \times 333$ MHz. A batch of 520,000 pairs spreads the fixed cost of a run over more pairs and gives 1,102.8 GCUPS (1,104 on a set of 200$\times$200 pairs); the outputs of this build are checked against the C reference on seven test sets of up to 260,004 records and on the 520,000-record batch of 200$\times$200 pairs (0 score mismatches, 0 path mismatches, 0 tag errors). More PEs do not fit on the chip: the SW PE keeps a 9-bit absolute score and its best cell, so it needs about twice the area of an NW PE, and the chip is 97\% full in CLBs.}
+
+%==================================================================
+\section{The PE}\label{sec:pe}
+Every array is a chain of 25 PEs. A PE owns one row of the alignment table and computes one cell per cycle. To stay small it passes small differences between neighbouring cells (4 bits, range $[-3,5]$) and 2-bit gap codes, not scores. With $u_L$, $v_U$ the differences coming from the left and from above, $x_e = x_c - 3$ and $y_f = p_U - 3$ the stored gap terms and $s = +2$ or $-1$ the match score:
+\begin{gather*}
+t_1 = x_e + u_L,\qquad t_2 = y_f + v_U,\qquad d = \max(s,\, t_1,\, t_2),\\
+u = d - v_U,\qquad v = d - u_L,\qquad x_n = x_e - v - 1,\qquad y_n = y_f - u - 1 .
+\end{gather*}
+SW floors the score at 0: if the diagonal cell is 0 and $d = -1$, then $d = 0$ and the traceback word gets a stop code. For this a PE also keeps a 9-bit absolute score, and it remembers its best cell.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.88,transform shape]
+\node[blue,text width=3cm] (in) at (0,0) {$u_L,\ v_U,\ x_c,\ p_U$\\\footnotesize from the neighbours};
+\node[blue] (t) at (4.1,0.7) {$t_1 = x_e + u_L$\\$t_2 = y_f + v_U$};
+\node[blue] (s) at (4.1,-0.9) {$s = +2$ or $-1$};
+\node[orange] (d) at (7.7,0) {$d = \max(s,t_1,t_2)$};
+\node[orange,text width=2.7cm] (c) at (11.0,0) {SW floor\\\footnotesize $d{=}0$ if diagonal${=}0$ and $d{=}{-}1$};
+\node[blue,text width=2.9cm] (o) at (14.4,0) {$u,\ v,\ x_n,\ y_n$\\\footnotesize to the registers};
+\draw[->] (in)--(t.west); \draw[->] (in)--(s.west);
+\draw[->] (t.east)--(d); \draw[->] (s.east)--(d); \draw[->] (d)--(c); \draw[->] (c)--(o);
+\end{tikzpicture}
+\end{center}
+The PE logic is the same in every build in this report. A 25-PE chain takes about 2,000 LUTs and 1,900 flip-flops. We rewrote the loop once, early on, to shorten the path from one PE's registers through the next PE's logic. Appendix~A shows how, and what it measured: about 25\% fewer LUTs for the same chain clock. What moved the numbers in this report is everything around the PE: memory, wiring, input and placement.
+
+%==================================================================
+\clearpage
+\appendix
+\section{How the PE loop changed}
+A PE's values leave its registers, go through the next PE's logic and must be back in registers within one clock, so that logic sets the speed. The original SW PE put seven steps in series on that path:
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.93,transform shape]
+\node[font=\footnotesize\bfseries,anchor=east] at (-0.3,0.2) {before};
+\node[red,st] (a1) at (1.0,0) {first column?\\$0$ or register};
+\node[red,st] (a2) at (3.2,0) {match test\\\footnotesize ref $=$ query};
+\node[blue,st] (a3) at (5.4,0) {$t_1,\, t_2$\\\footnotesize adds};
+\node[blue,st] (a4) at (7.6,0) {$d = \max$\\\footnotesize 3-way};
+\node[red,st] (a5) at (9.8,0) {9-bit $H = u_L$?\\clamp};
+\node[blue,st] (a6) at (12.0,0) {$u,\, v$\\\footnotesize subtract};
+\node[red,st] (a7) at (14.2,0) {$x_n,\, y_n$\\\footnotesize subtract again};
+\foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,a6/a7} {\draw[->] (\i)--(\j);}
+\node[font=\footnotesize,anchor=south west] at (9.2,0.75) {$H \mathrel{+}= v$ (9-bit add) also in the loop};
+\node[font=\footnotesize\bfseries,anchor=east] at (-0.3,-2.4) {after};
+\node[blue,st] (b3) at (5.4,-2.4) {$t_1,\, t_2$\\\footnotesize adds};
+\node[blue,st] (b4) at (7.6,-2.4) {$d' = d{+}1$\\\footnotesize 3 bits};
+\node[blue,st] (b5) at (9.8,-2.4) {clamp\\\footnotesize $z \wedge (d'{=}0)$};
+\node[blue,st] (b6) at (12.0,-2.4) {$u,\, v,\, x_n,\, y_n$\\\footnotesize in parallel};
+\foreach \i/\j in {b3/b4,b4/b5,b5/b6} {\draw[->] (\i)--(\j);}
+\node[font=\footnotesize\bfseries,anchor=east] at (-0.3,-4.6) {outside};
+\node[green,st] (c1) at (1.0,-4.6) {first column\\\footnotesize one cycle early};
+\node[green,st] (c2) at (3.2,-4.6) {match flag\\\footnotesize one cycle early};
+\node[green,text width=5.6cm,minimum height=10mm,font=\scriptsize] (c3) at (8.2,-4.6) {$H$ follows $v$ one cycle late; the zero test is made there and sent on as a 1-bit flag $z$};
+\draw[->,dashed] (c1.north) -- (b3.south west); \draw[->,dashed] (c2.north) -- (b3.south); \draw[->,dashed] (c3.north) -- (b5.south);
+\end{tikzpicture}
+\end{center}
+Red steps were removed, the green ones are what replaced them. The arithmetic is unchanged, so results are bit-identical to the old PE. The changes, in the order of the figure:
+\begin{enumerate}
+\item \textbf{First column one cycle early.} The flag that marks the first column of a stripe arrives one cycle ahead, so the registers for $u$, $x$ and the traceback address are loaded with their first-column values at the end of the previous cycle. The \code{first ? 0 : register} muxes on the loop inputs are gone.
+\item \textbf{Match flag registered.} $s = [\text{ref base} = \text{query base}]$ is computed one cycle early and stored, so the 2-bit compare leaves the loop.
+\item \textbf{Shifted maximum.} The maximum is kept as $d' = d + 1 \in [0,5]$, which is 3 bits instead of 6 signed bits, so the subtractions after it are on 3 to 4 bits.
+\item \textbf{Gap updates from $t$, not from $v$.} The old PE computed $v = d - u_L$ and then $x_n = x_e - v - 1$, one subtraction after the other. Substituting $v$ and using $t_1 = x_e + u_L$,
+\[
+x_n = x_e - (d - u_L) - 1 = t_1 - d - 1, \qquad y_n = t_2 - d - 1 ,
+\]
+so $u$, $v$, $x_n$ and $y_n$ all depend on $d$ only and are computed in parallel.
+\item \textbf{Zero diagonal as a flag.} The old PE kept the 9-bit absolute score $H$ in the loop ($H \mathrel{+}= v$) and compared it with $u_L$ in every cell to see whether the diagonal cell is 0. Now $H$ follows $v$ one cycle late, outside the loop, and the test
+\[
+H(i,j) = 0 \iff H(i,j{-}1) + v = 0 \iff H(i,j{-}1) = -v
+\]
+is made there. Its result travels to the next PE as one bit $z$ next to $v$ and $p$. In the loop the floor is only $\text{clamp} = z \wedge (d' = 0)$.
+\item \textbf{No enable in the loop.} The old PE forwarded the values from the PE above when disabled (\code{v\_o <= en ? v : vU\_in}). Disabled PEs (rows below the last query row) now compute as usual. Values only flow towards later rows, so they cannot affect real rows, and the enable only gates the best-score update.
+\end{enumerate}
+
+\textbf{What it measured.} The same 25-PE chain, routed alone with one clock constraint (same script for all three, so the numbers are comparable):
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & original PE & short-loop PE & control\\
+\midrule
+slack at 2.2 ns & $+0.012$ & $+0.012$ & $0.000$\\
+slack at 2.0 ns (failing endpoints) & $-0.088$ (63) & $-0.090$ (75) & $-0.126$ (122)\\
+LUTs / flip-flops (2.0 ns run) & 2,692 / 1,622 & 2,043 / 1,942 & 2,691 / 1,697\\
+worst path at 2.0 ns: logic / wire & 0.95 / 1.12 ns & 0.76 / 1.21 ns & 0.82 / 1.29 ns\\
+\bottomrule
+\end{tabular}
+\end{center}
+The control is the original PE with a local copy of two control signals, a change outside the loop. It differs from the original by 0.04 ns, which shows how much the flow varies by itself.
+
+The short-loop PE uses about 25\% fewer LUTs and 19\% more flip-flops, but closes the same clock. Moving logic out of the loop cut the logic part of the worst path (0.95 to 0.76 ns) and the wire part grew (1.12 to 1.21 ns), so the loop stayed equally slow. In the full chip the PE loop is still what fails, with about 70\% of its delay in wire (Section~\ref{sec:limit136}), which is why further PE variants (Appendix~B) did not help either.
+
+%==================================================================
+\section{What we tried that did not work}
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.3cm}>{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+idea & what we did & result\\
+\midrule
+URAM with the old PE & 96, 100, 105, 110 arrays at 300 MHz & all missed by 0.65 to 0.8 ns; 105 did not route. Most likely the unregistered URAM read mux and URAM-column wiring; the PE alone does not explain it (Appendix~A)\\
+ROM-table PE (v7) & PE functions written as ROM tables & more logic levels, no gain\\
+Parallel-clamp PE (v6) & compute both outcomes of the SW floor and select at the end & 286 MHz, below the 317 MHz PE\\
+Retimed PE (v9) & move the two adders across the loop registers & 8 to 9 levels instead of 6 to 8, 0.04 ns gain on one chain; dropped\\
+Duplicated PE outputs (v8) & second copies of the high-fanout PE outputs, kept with \code{dont\_touch} & no gain on one chain ($-0.017$ vs $+0.012$ ns); full build with directives 312 MHz\\
+Tool directives & ExtraTimingOpt, AggressiveExplore, NoTimingRelaxation & 306 and 312 MHz, both below the default 317 MHz\\
+Post-route phys\_opt & critical-cell optimisation on the routed design & $-0.145 \to -0.143$ ns\\
+Per-array placement boxes & one $24 \times 28$ slice box per array, 100 arrays & $-0.348$ ns, worse than $-0.145$ without boxes\\
+Stamping (one placed array, copied) & search the chip for copies of the column pattern under one array & not possible on the U50: the pattern occurs at no other horizontal offset, and the few vertical shifts are all taken\\
+350 MHz at 100 arrays & relay build at a 350 MHz target & $-0.143$ ns, 736 failing endpoints; we moved to more arrays instead\\
+120 arrays, wide result path & relay build, 120 arrays & 165 MHz ($-3.06$ ns); led to the narrow result path\\
+Queue-ahead host loop (alone) & submit the next run before the current one ends & overlapped 595 $\to$ 604 GCUPS only; the gap is not launch time (it was the host copies and the shared input bank, Sections~\ref{sec:host} and~\ref{sec:banks})\\
+Chunked or paced copies & split the 37 MB and 33 MB copies into 256 KB to 4 MB pieces spread over 5 to 10 ms & 11.45 ms per batch at best, against 11.56 ms unchunked; no gain\\
+Re-route of near-critical nets (140-array flow) & kept from the 120-array build & worst slack $-0.373 \to -0.406$ ns; replaced by post-route \code{phys\_opt}\\
+Incremental checkpoint reuse & reuse the earlier placement in the next build & the checkpoint could not be opened in this flow\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two lessons came out of these. First, logic depth was not the limit: 4 arrays close the same PE at 400 MHz, and removing logic from the loop did not change the chain clock, so the loss comes from wire as arrays are added. Second, the failing paths outside the PE were distance and fanout problems, which registers fixed (Sections~2 and 4) where tool settings did not.
+
+\end{document}

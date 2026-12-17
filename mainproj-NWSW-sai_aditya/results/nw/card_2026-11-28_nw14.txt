@@ -1,0 +1,17 @@
+NW (global affine, full traceback) nw14a build, card results, 2026-11-28
+All numbers measured unless marked. Raw logs: card_2026-11-28_nw14/.
+
+Build (job 142701, link_exit 0, 2 h 55 min): 134 arrays (128 URAM + 6 BRAM), P = 50, 256-bit input, kernel clock 350 MHz,
+  WNS +0.014 ns, TNS 0, hold +0.009. xclbin nw_a134_f350.xclbin md5 27a3df582a7e47096877bf6c1ae4ebb0.
+  Changes vs nw13 (291 MHz, 970 / 948.8 GCUPS): pipelined result collector (one take per 4 cycles; sw_top.v, FIFO depth 16 in sw_axis.v),
+  walker timing fixes and extract_reset attributes (nw_array.v, nw_pe.v), mm2s/s2mm movers with 64-beat bursts / 32 outstanding.
+
+Card runs (host_ov5, in_nw_x4.bin, 40 batches x 3 runs; R=1 = 260,000 pairs / 10.4e9 cells, input 41.6 MB, output 33.3 MB)
+                      kernel only, queued     overlapped end to end
+  R=1                 2306.65 - 2307.00       2208.63 / 2208.97 / 2210.55
+  R=4                 2329.21 - 2330.00       2241.63 / 2242.44 / 2242.49
+
+Verification: checkbinx (nw_host_tool checkbinx 50 256 4 512 256 v_sim200.txt) on the R=1 output:
+  260,000 records, score mismatches 0, path mismatches 0, tag errors 0 -> PASS. (R=4 output 133 MB is dropped by the card gate, not verified.)
+
+Progress on NW: 948.8 (nw134 first build) -> 2,209 overlapped (R=1, verified), 2.33x.

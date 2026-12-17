@@ -1,0 +1,226 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\idea}[1]{\textbf{Idea.} #1}
+\newcommand{\prob}[1]{\textbf{Problem.} #1}
+\newcommand{\res}[1]{\textbf{Result.} #1}
+\tikzset{
+  box/.style={draw,rounded corners=2pt,minimum height=7mm,align=center,font=\small,inner sep=3pt},
+  blue/.style={box,fill=blue!8},
+  orange/.style={box,fill=orange!15},
+  green/.style={box,fill=green!12},
+  red/.style={box,fill=red!10},
+  grey/.style={box,fill=black!6},
+  reg/.style={draw,fill=blue!8,minimum width=4mm,minimum height=6mm,inner sep=0pt},
+  st/.style={box,font=\scriptsize,text width=1.75cm,minimum height=10mm},
+  >=Stealth
+}
+
+\title{NW on the Alveo U50: from the SW design to 2.2 TCUPS\\[2pt]\large Part 2: what we changed after SW reached 1 TCUPS}
+\author{Sai Aditya (2023101096) \and Neha Murthy (2023115018)}
+\date{}
+
+\begin{document}
+\maketitle
+
+Needleman-Wunsch (NW) is global alignment with affine gaps and full traceback. It runs on the same chip, card and framework as the SW design of Part 1: arrays of PEs, one wide traceback word per column, a traceback walker, an input stream and a result stream. The NW design is built on the SW design, and its speed comes from three changes: a smaller PE, a pipelined result collector and a faster clock.
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+build & arrays & clock & kernel only & overlapped end to end\\
+\midrule
+mid report (BRAM, 25 PEs per array) & 86 & 300 MHz & 605 / 615 & 523 / 527\\
+NW, first build (50 PEs per array) & 128 & 303 MHz & 916.5 & 897.2\\
+NW, first build (50 PEs per array) & 134 & 291 MHz & 970.7 & 948.8\\
+NW, final & 134 & 350 MHz & \textbf{2,309} & \textbf{2,211}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=0.0017cm]
+\foreach \x/\v/\c/\l in {0/615/black!30/{mid report}, 2.6/970.7/orange!45/{first NW build}, 5.2/2309/blue!35/{final NW}} {
+  \draw[fill=\c] (\x,0) rectangle (\x+1.6,\v);
+  \node[font=\footnotesize,above] at (\x+0.8,\v) {\v};
+  \node[font=\footnotesize,below] at (\x+0.8,0) {\l};
+}
+\draw[->] (-0.3,0)--(-0.3,2600) node[above,font=\footnotesize] {GCUPS, kernel only};
+\end{tikzpicture}
+\end{center}
+GCUPS, 260,000 pairs of about 200$\times$200 bases per run (10.4$\times 10^9$ cells), 40 batches per run, best of 3 runs for the NW rows; the three overlapped runs of the last row are 2,208.6, 2,209.0 and 2,210.6. The mid report row is from Part 1. The output of the 260,000-pair run is compared with the C reference for every pair and passes. As in Part 1,
+\[
+\text{GCUPS} = N \cdot P \cdot f \cdot \eta ,
+\]
+with $N$ arrays of $P$ PEs at clock $f$ and efficiency $\eta$. The final design has $N = 134$ and $P = 50$: 6,700 PEs at 350 MHz.
+
+%==================================================================
+\section{The NW PE}
+\prob{A SW PE floors every score at 0 and keeps a 9-bit absolute score and the best cell seen so far. This is about half of the PE. Global alignment does not need it, because the score is read once, at the corner of the table.}
+
+\idea{Take the short-loop SW PE of Part 1 (Appendix~A) and remove the floor, the zero flag $z$, the absolute score and the best-cell address. The arithmetic on differences stays as it was: 4-bit differences and 2-bit gap codes, with $s = +2$ or $-1$, gap open 3 and gap extend 1.}
+\begin{gather*}
+t_1 = x_e + u_L,\qquad t_2 = y_f + v_U,\qquad d = \max(s,\, t_1,\, t_2),\\
+u = d - v_U,\qquad v = d - u_L,\qquad x_n = t_1 - d - 1,\qquad y_n = t_2 - d - 1 .
+\end{gather*}
+Each cell stores 4 bits for the traceback: a 2-bit direction (diagonal or one of the two gap directions) and the two gap-extension bits. The first column and the top row hold the boundary values of the C reference. The score is the sum of the tap values of the last stripe minus $m + 2$, where $m$ is the query length.
+
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+25-PE chain, 3.0 ns, same flow & LUTs & flip-flops & slices\\
+\midrule
+SW PE (Part 1) & 1,850 & 1,962 & 464\\
+NW PE & 1,089 & 710 & 214\\
+\bottomrule
+\end{tabular}
+\end{center}
+\res{An NW chain needs 46\% of the slices of a SW chain (214 against 464) and has more slack at 3.0 ns ($+0.886$ against $+0.538$ ns). In simulation its results are bit-identical to the C reference.}
+
+%==================================================================
+\section{Fifty PEs per array}
+\prob{The space freed by the smaller PE would be wasted by arrays of 25 PEs.}
+
+\idea{Each array has 50 PEs. A query of up to 200 bases then takes 4 stripes of 50 rows (SW used 8 stripes of 25), and an array finishes a pair in about 838 cycles instead of 1,593. A traceback word is $4P = 200$ bits per column and takes 3 URAMs (SW: 2). Six of the 134 arrays keep their traceback memory in block RAM, one RAMB18 per PE, with the placement region of Part 1.}
+
+\res{134 arrays of 50 PEs are 6,700 PEs, against 3,500 in the SW build. The routed design uses 97.0\% of the CLBs (105,591), 66.5\% of the LUTs, 34.3\% of the flip-flops, 27.4\% of the block RAM and 60.6\% of the URAM.}
+
+%==================================================================
+\section{The traceback walker}
+\prob{After a pair is computed, a walker reads the stored directions from the corner $(m, n)$ back to the start. The first walker needed 4 cycles per step (issue the read, wait twice, use the word). A 200$\times$200 pair has about 205 steps, so about 820 cycles. An array of 50 PEs computes a pair in 838 cycles, so this walker was almost as slow as the array.}
+
+\idea{The next cell is always in one of two words: the word of the current column, for a vertical step, or the word of the column before it, for a diagonal or horizontal step. The walker keeps the current word in a register and reads the previous column ahead of time, so a step only selects 4 bits from words it already holds. A diagonal or horizontal step takes 3 cycles and a vertical step 1 cycle. When the path crosses into the stripe above, the walker reads the new words, which costs one more read. Every read carries a tag, made of an epoch bit and the column number, so a read that is left over from an earlier reload is never used by mistake. When the path reaches the first row or column, the walker emits the remaining gap operations along the border.}
+
+\res{On a 200$\times$195 pair the walker needs 587 cycles against about 830 cycles of computation. The traceback memory has two banks, so the walker of one pair runs while the array computes the next. In simulation the walker of an array is busy 73\% of the time and its PEs 96\%.}
+
+%==================================================================
+\section{The next pair starts during the drain}
+\prob{When the last column of a pair has entered the chain, the chain needs about $P + 8$ cycles to drain before the next pair could start. At 50 PEs this is 6.7\% of the time for a 200$\times$195 pair.}
+
+\idea{The next pair starts as soon as the last column of the old one has entered. The data of the old pair that is still needed moves along with it: the bank bit of every column that is still being written (a shift register next to the PE writes), the size, rows, address and bank of the pair (snapshot registers), and a timer of $P + 5$ cycles, after which the last tap of the old pair has been added. When the timer ends, the score is taken, the accumulator is cleared and the pair goes to the walker. A pair with a single stripe, and a pair that follows one with fewer than $P + 3$ columns, wait for the drain, because their taps would arrive before the old taps are collected.}
+
+\res{In simulation (50 PEs, 120 pairs of 200$\times$195) the PEs are busy 97\% of the time, up from 90.5\%.}
+
+%==================================================================
+\section{256-bit input}
+\prob{A query stripe is now 100 bits, and the header beat of the 128-bit stream has only 60 free bits, so a pair takes 9 beats. The arrays need a new pair about every 6 cycles, so 9 beats would limit the whole kernel to 1.48 TCUPS.}
+
+\idea{The stream is 256 bits wide. The header (68 bits) is followed by stripe 0 in the same beat, then every beat carries two stripes, and the reference runs at 128 bases per beat. The host packer and the input mover are changed to match.}
+
+\begin{center}
+\begin{tikzpicture}[x=1.0cm,y=1cm]
+\newcommand{\beat}[3]{\node[draw,fill=#3,minimum width=0.96cm,minimum height=6mm,inner sep=0pt,font=\scriptsize] at (#1,#2) {};}
+\node[font=\footnotesize,anchor=east] at (-0.6,0) {128-bit (9 beats)};
+\foreach \i/\c in {0/orange!40,1/blue!15,2/blue!15,3/blue!15,4/blue!15,5/green!25,6/green!25,7/green!25,8/green!25} {\beat{\i}{0}{\c}}
+\node[font=\scriptsize] at (0,0) {H}; \foreach \i/\n in {1/Q0,2/Q1,3/Q2,4/Q3} {\node[font=\scriptsize] at (\i,0) {\n};}
+\foreach \i in {5,...,8} {\pgfmathtruncatemacro{\r}{\i-5}\node[font=\scriptsize] at (\i,0) {R\r};}
+\node[font=\footnotesize,anchor=east] at (-0.6,-1) {256-bit (5 beats)};
+\foreach \i/\c in {0/orange!40,1/blue!15,2/blue!15,3/green!25,4/green!25} {\beat{\i}{-1}{\c}}
+\node[font=\scriptsize] at (0,-1) {H,Q0}; \node[font=\scriptsize] at (1,-1) {Q1Q2}; \node[font=\scriptsize] at (2,-1) {Q3}; \node[font=\scriptsize] at (3,-1) {R0}; \node[font=\scriptsize] at (4,-1) {R1};
+\end{tikzpicture}
+\end{center}
+\res{A 200$\times$195 pair takes 5 beats instead of 9, and the input limit rises to about 2.6 TCUPS. The input mover is 256 bits wide towards the kernel and 512 bits towards memory.}
+
+%==================================================================
+\section{The result collector}\label{sec:collector}
+\prob{The first NW builds closed 291 and 303 MHz and measured 970.7 and 916.5 GCUPS kernel only. From PEs $\times$ clock $\times$ 0.9 we expected about 1.7 TCUPS, and the card gave about half. In simulation, with 128 arrays and 1,000 pairs of 200$\times$195, a result left the design every 13.8 cycles, however many arrays were running. The first 100 results were out after 2,841 cycles and the last of 1,000 after 15,332.}
+
+At the top of the design a collector gathers the results of the groups of arrays. A result is 4 beats of 256 bits on a shared bus. The collector took one result at a time and waited until all of its beats had arrived before it asked the next group. That takes 12 to 13 cycles per result and limits the kernel to
+\[
+\frac{f}{12.7} \text{ pairs per second} \;\approx\; 1.05 \text{ TCUPS at 333 MHz for 200$\times$200 pairs},
+\]
+for any number of arrays. The SW design of Part 1 had the same limit, and Section~12 there applies the same fix.
+
+\idea{The collector asks for a new result every 4 cycles. The beats of consecutive results then follow each other on the bus without gaps or overlap, because each result is exactly 4 beats long.}
+
+\begin{center}
+\begin{tikzpicture}[x=0.42cm,y=0.6cm]
+\node[font=\footnotesize\bfseries,anchor=east] at (-0.4,2.4) {before};
+\foreach \s/\n in {0/1,13/2} {
+  \draw[fill=orange!30] (\s,2) rectangle (\s+1,2.8);
+  \draw[fill=blue!15] (\s+1,2) rectangle (\s+5,2.8) node[midway,font=\scriptsize] {result \n};
+  \draw[fill=white] (\s+5,2) rectangle (\s+13,2.8);
+}
+\node[font=\scriptsize] at (9,2.4) {wait};
+\node[font=\footnotesize\bfseries,anchor=east] at (-0.4,0.6) {after};
+\foreach \s in {0,4,8,12,16,20} { \draw[fill=orange!30] (\s,1.0) rectangle (\s+1,1.5); }
+\foreach \s/\n/\c in {1/1/blue!15,5/2/blue!25,9/3/blue!15,13/4/blue!25,17/5/blue!15,21/6/blue!25} {
+  \draw[fill=\c] (\s,0) rectangle (\s+4,0.8) node[midway,font=\scriptsize] {result \n};
+}
+\node[font=\scriptsize,anchor=west] at (22,1.25) {request};
+\draw[->] (-0.2,-0.6)--(26,-0.6) node[right,font=\footnotesize] {cycles};
+\end{tikzpicture}
+\end{center}
+A group is never asked twice for the same result, because its ``full'' flag is already low when the next request is allowed. The 17 groups of 8 arrays can supply results fast enough: a group needs 45 to 60 cycles to receive one result over its 32-bit bus and produces 8 results per 830 cycles. The queue at the output now has 16 entries instead of 8, and its ``ready'' signal, which tells the collector it can send more, now goes low while 7 entries are still free instead of 3. Results that were already on their way when it went low still find room.
+
+\res{With the same 128 arrays and 1,000 pairs the simulation ends after 8,178 cycles instead of 15,332. After the first 100 results each pair takes 6.5 cycles, which is the 830 cycles an array needs for a pair divided by 128 arrays. The collector no longer limits the kernel.}
+
+%==================================================================
+\section{Timing at 350 MHz}
+\prob{The first two builds closed 291 and 303 MHz although 350 MHz was requested (worst slack $-0.574$ and $-0.467$ ns). Of the 40 worst paths of the 128-array build, 28 ran from the traceback memory to the walker's current-cell register or from that register to the enable of the column word, 9 ended at the reset pin of a PE register (\code{xreg} and \code{p\_o}, as in Part 1, Section~10) and 3 were control paths of the array.}
+
+\idea{The walker paths are shortened and the reset logic is moved as in Part 1. The PE arithmetic is unchanged.}
+\begin{itemize}
+\item The output of the URAM goes through one more register, so a read takes 2 cycles, as it already did for the block RAM arrays.
+\item Reads are tagged with the column plus 1, so the walker compares tags for equality and does not need a subtraction first. The test for the border also needs no subtraction.
+\item The value $\text{krow} - 1$ is kept in a register, and the enable of the column word has three terms.
+\item \code{extract\_reset = "no"} is set on \code{xreg} and \code{p\_o} in the PE and on the two row registers of the walker.
+\end{itemize}
+A walker step now takes 3 cycles instead of 2, which raises the walker's busy time from 46\% to 73\% and does not slow the arrays. One array with its input and result path, routed alone at 2.857 ns, gained slack:
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+unit at 2.857 ns & before & after\\
+\midrule
+URAM array & $+0.262$ ns & $+0.525$ ns\\
+BRAM array & $+0.144$ ns & $+0.228$ ns\\
+\bottomrule
+\end{tabular}
+\end{center}
+\res{The 134-array build closes 350 MHz: worst slack $+0.014$ ns, no failing endpoint (TNS 0, hold slack $+0.009$ ns), built in 2 h 55 min. After placement the estimate was $+0.006$ ns. During routing the worst slack went from $-0.176$ to $-0.018$ ns, and the post-route step closed it.}
+
+%==================================================================
+\section{Results}
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+134 arrays, 350 MHz, 260,000 pairs & kernel only & overlapped end to end\\
+\midrule
+one pass (R = 1) & 2,306.7 -- 2,307.0 & 2,208.6 / 2,209.0 / 2,210.6\\
+four times the batch (R = 4) & 2,329.2 -- 2,330.0 & 2,241.6 / 2,242.4 / 2,242.5\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Verification.} The output of the R = 1 run has 260,000 records (65,000 pairs, each four times). The tool \code{checkbinx} compares every record with the C reference: 0 score mismatches, 0 path mismatches, 0 tag errors, and every tag comes back exactly four times. The card's gate drops the 133 MB output of the R = 4 batches, so that output is not checked; its rates are listed for completeness.
+
+\textbf{Limits.} The chip can do at most $6{,}700 \times 350$ MHz = 2.345 TCUPS, and the kernel alone reaches 98.5\% of it. The overlapped rate is 4.2\% below the kernel-only rate (3.7\% with R = 4). The chip is 97\% full in CLBs, so more arrays do not fit. A host-only test of the PCIe link moved 14.0 GB/s with both directions running together (10.1 GB/s in and 9.2 GB/s out when each runs alone). The 2.2 TCUPS run needs 8.8 GB/s in and 7.1 GB/s out, and the card delivered it.
+
+\textbf{Memory movers.} Both movers now read and write bursts of 64 words with 32 requests in flight (before: 16 and 4). We changed them together with the collector, so their share of the gain is not measured separately.
+
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+ & arrays $\times$ PEs & clock & kernel only & overlapped & CLB\\
+\midrule
+SW (Part 1) & $140 \times 25$ & 333 MHz & 1,123.1 & 1,096.5 & 97.4\%\\
+NW (this part) & $134 \times 50$ & 350 MHz & 2,309 & 2,211 & 97.0\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The NW PE has about half the area of the SW PE, so the same chip holds 6,700 PEs instead of 3,500. Both designs now use the pipelined collector, and NW is 2.0 times faster than SW. The final RTL passes 50 simulation runs with 2 to 134 arrays and sets of up to 4,096 pairs, including the whole 38,672-pair edge set: query lengths from 1 to 200, short, edge, random and mutated pairs, stalled output, and URAM and BRAM arrays. Every score and path is compared with the C reference.
+
+\end{document}

@@ -1,0 +1,67 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Fri Nov 27 21:40:01 2026
+| Host         : node06.local running 64-bit Rocky Linux release 8.9 (Green Obsidian)
+| Command      : report_utilization -hierarchical -hierarchical_depth 4 -file hier_util.rpt
+| Design       : level0_wrapper
+| Device       : xcu50-fsvh2104-2-e
+| Speed File   : -2
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------------------------------+------------------------------------------------------------------+----------------+--------------+------------+------------+---------+-------+--------+--------+--------+------+------------+
+|              Instance             |                              Module                              |  PR Attribute  | Total PPLOCs | Total LUTs | Logic LUTs | LUTRAMs |  SRLs |   FFs  | RAMB36 | RAMB18 | URAM | DSP Blocks |
++-----------------------------------+------------------------------------------------------------------+----------------+--------------+------------+------------+---------+-------+--------+--------+--------+------+------------+
+| level0_wrapper                    |                                                            (top) |              - |          162 |     567919 |     504044 |   46426 | 17449 | 662602 |    186 |    206 |  268 |          4 |
+|   (level0_wrapper)                |                                                            (top) |              - |            - |          0 |          0 |       0 |     0 |      0 |      0 |      0 |    0 |          0 |
+|   level0_i                        |                                                           level0 |              - |            - |     567919 |     504044 |   46426 | 17449 | 662602 |    186 |    206 |  268 |          4 |
+|     blp                           |                                                      blp_wrapper |         Static |            - |     111324 |     102927 |    4560 |  3837 | 136906 |    177 |      5 |    4 |          4 |
+|       blp_i                       |                                                              blp |         Static |            - |     111324 |     102927 |    4560 |  3837 | 136906 |    177 |      5 |    4 |          4 |
+|         ss_hif                    |                                                     blp_ss_hif_0 |         Static |            - |      21825 |      20252 |     444 |  1129 |  41174 |     33 |      2 |    0 |          0 |
+|         PLP                       |                                                   PLP_imp_C7SKPB |         Static |            - |      83045 |      76444 |    4000 |  2601 |  86682 |    110 |      1 |    4 |          0 |
+|         blp_axi                   |                                              blp_axi_imp_1WCF4OF |         Static |            - |        395 |        395 |       0 |     0 |    951 |      0 |      0 |    0 |          0 |
+|         ss_cmc                    |                                                     blp_ss_cmc_0 |         Static |            - |       3864 |       3669 |      96 |    99 |   3913 |     34 |      0 |    0 |          4 |
+|         ss_cmp                    |                                                     blp_ss_cmp_0 |         Static |            - |       2202 |       2174 |      20 |     8 |   4186 |      0 |      2 |    0 |          0 |
+|     ii_level0_pipe                |                                          level0_ii_level0_pipe_0 |         Static |            - |       1436 |       1436 |       0 |     0 |   5969 |      0 |      0 |    0 |          0 |
+|       inst                        |                           level0_ii_level0_pipe_0_ii_level0_pipe |         Static |            - |       1436 |       1436 |       0 |     0 |   5969 |      0 |      0 |    0 |          0 |
+|         pxi_ii_core               |             level0_ii_level0_pipe_0_ii_level0_pipe_pxi_ii_core_0 |         Static |            - |       1436 |       1436 |       0 |     0 |   5969 |      0 |      0 |    0 |          0 |
+|     ulp                           |                                                              ulp | Reconfigurable |          162 |     455159 |     399681 |   41866 | 13612 | 519727 |      9 |    201 |  264 |          0 |
+|       (ulp)                       |                                                              ulp | Reconfigurable |            - |       1376 |       1376 |       0 |     0 |      0 |      0 |      0 |    0 |          0 |
+|       SLR0                        |                                              ulp_SLR0_imp_NYMDU0 | Reconfigurable |            - |        466 |        466 |       0 |     0 |   1763 |      0 |      0 |    0 |          0 |
+|         regslice_control_userpf   |                                    ulp_regslice_control_userpf_0 | Reconfigurable |            - |         17 |         17 |       0 |     0 |    124 |      0 |      0 |    0 |          0 |
+|         axi_gpio_null             |                                              ulp_axi_gpio_null_0 | Reconfigurable |            - |        128 |        128 |       0 |     0 |    382 |      0 |      0 |    0 |          0 |
+|         interconnect_axilite_user |                                  ulp_interconnect_axilite_user_0 | Reconfigurable |            - |        321 |        321 |       0 |     0 |   1257 |      0 |      0 |    0 |          0 |
+|       SLR1                        |                                             ulp_SLR1_imp_1UA2LF1 | Reconfigurable |            - |        204 |        204 |       0 |     0 |    795 |      0 |      0 |    0 |          0 |
+|         regslice_control_userpf   |                                    ulp_regslice_control_userpf_1 | Reconfigurable |            - |         16 |         16 |       0 |     0 |     86 |      0 |      0 |    0 |          0 |
+|         axi_gpio_null             |                                              ulp_axi_gpio_null_1 | Reconfigurable |            - |        128 |        128 |       0 |     0 |    382 |      0 |      0 |    0 |          0 |
+|         interconnect_axilite_user |                                  ulp_interconnect_axilite_user_1 | Reconfigurable |            - |         60 |         60 |       0 |     0 |    327 |      0 |      0 |    0 |          0 |
+|       axi_ic_ctrl_mgmt_slr1       |                                      ulp_axi_ic_ctrl_mgmt_slr1_0 | Reconfigurable |            - |        105 |        105 |       0 |     0 |    121 |      0 |      0 |    0 |          0 |
+|         xbar                      |                ulp_axi_ic_ctrl_mgmt_slr1_upgraded_ipi_imp_xbar_0 | Reconfigurable |            - |        105 |        105 |       0 |     0 |    121 |      0 |      0 |    0 |          0 |
+|       axi_regslice                |                                               ulp_axi_regslice_0 | Reconfigurable |            - |        624 |        624 |       0 |     0 |   2454 |      0 |      0 |    0 |          0 |
+|         inst                      | ulp_axi_regslice_0_axi_register_slice_v2_1_35_axi_register_slice | Reconfigurable |            - |        624 |        624 |       0 |     0 |   2454 |      0 |      0 |    0 |          0 |
+|       hmss_0                      |                                                     ulp_hmss_0_0 | Reconfigurable |            - |       5296 |       3812 |    1440 |    44 |   8521 |      2 |      0 |    0 |          0 |
+|         inst                      |                                             ulp_hmss_0_0_bd_85ad | Reconfigurable |            - |       5296 |       3812 |    1440 |    44 |   8521 |      2 |      0 |    0 |          0 |
+|       mm2s_1                      |                                                     ulp_mm2s_1_0 | Reconfigurable |            - |       2003 |       1774 |       0 |   229 |   2883 |      7 |      1 |    0 |          0 |
+|         inst                      |                                             ulp_mm2s_1_0_nw_mm2s | Reconfigurable |            - |       2003 |       1774 |       0 |   229 |   2883 |      7 |      1 |    0 |          0 |
+|       s2mm_1                      |                                                     ulp_s2mm_1_0 | Reconfigurable |            - |       2206 |       1360 |       0 |   846 |   3907 |      0 |      0 |    0 |          0 |
+|         inst                      |                                             ulp_s2mm_1_0_nw_s2mm | Reconfigurable |            - |       2206 |       1360 |       0 |   846 |   3907 |      0 |      0 |    0 |          0 |
+|       sw_kernel_1                 |                                                ulp_sw_kernel_1_0 | Reconfigurable |            - |     437965 |     385069 |   40426 | 12470 | 491154 |      0 |    200 |  264 |          0 |
+|         inst                      |                                      ulp_sw_kernel_1_0_sw_kernel | Reconfigurable |            - |     437965 |     385069 |   40426 | 12470 | 491154 |      0 |    200 |  264 |          0 |
+|       ulp_cmp                     |                                                    ulp_ulp_cmp_0 | Reconfigurable |            - |        485 |        485 |       0 |     0 |    670 |      0 |      0 |    0 |          0 |
+|         inst                      |                                            ulp_ulp_cmp_0_bd_097b | Reconfigurable |            - |        485 |        485 |       0 |     0 |    670 |      0 |      0 |    0 |          0 |
+|       ulp_ucs                     |                                                    ulp_ulp_ucs_0 | Reconfigurable |            - |       4524 |       4504 |       0 |    20 |   7360 |      0 |      0 |    0 |          0 |
+|         inst                      |                                            ulp_ulp_ucs_0_bd_22c0 | Reconfigurable |            - |       4524 |       4504 |       0 |    20 |   7360 |      0 |      0 |    0 |          0 |
++-----------------------------------+------------------------------------------------------------------+----------------+--------------+------------+------------+---------+-------+--------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,32 @@
+== x317 sim200 completed
+host: 65000 pairs, 2599999600 cells, 844006 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.003500 s, mean 0.003603 s, 742.78 GCUPS best, 721.60 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.005823 s, mean 0.005977 s, 446.49 GCUPS best, 435.02 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.177339 s, 0.004433 s per batch, 586.45 GCUPS
+out_x317_sim200.bin: PASS
+out_x317_sim200.bin.ov: PASS
+folder fpga-results-20261119-214011-057706756b4ba85977b5ce884b3a643f
+== x317 unrel200 completed
+host: 65000 pairs, 2600000000 cells, 845000 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.003502 s, mean 0.003543 s, 742.42 GCUPS best, 733.89 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.005616 s, mean 0.005691 s, 462.99 GCUPS best, 456.84 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.173814 s, 0.004345 s per batch, 598.34 GCUPS
+out_x317_unrel200.bin: PASS
+out_x317_unrel200.bin.ov: PASS
+folder fpga-results-20261119-214207-4d32e79acee0f589c4ac23945af576b5
+== x300 sim200 completed
+host: 65000 pairs, 2599999600 cells, 844006 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.003692 s, mean 0.003761 s, 704.18 GCUPS best, 691.33 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.005806 s, mean 0.005909 s, 447.84 GCUPS best, 440.02 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.183304 s, 0.004583 s per batch, 567.36 GCUPS
+out_x300_sim200.bin: PASS
+out_x300_sim200.bin.ov: PASS
+folder fpga-results-20261119-214411-13976995cbdc2e201013597ad7a16ab5
+ALLDONE
+
+NOTES (2026-11-19)
+Design: SW with traceback, URAM traceback memory, short-loop PE (sw_uram/rtl), 100 arrays x 25 PEs, 65,000 pairs of about 200x200, 40 iterations, host_ov2, checkbin PASS on every output.
+x317 = build a100_f333_v5 (target 333, tool scaled kernel clock to 317 MHz). x300 = build a100_f300_v5 (closed at 300 MHz).
+xclbins and inputs on RCE: ~/uram/card5 (x317.xclbin, x300.xclbin); builds ~/uram/sw5/out.
+
+QUEUE-AHEAD HOST TEST (2026-11-19, x317, unrel200, host_ov3 = nw_fast/host/nw_xrt_host_ov3.cpp, checkbin PASS on .bin, .ov and .q)

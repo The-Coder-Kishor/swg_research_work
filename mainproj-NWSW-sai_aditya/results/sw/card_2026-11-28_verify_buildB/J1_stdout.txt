@@ -1,0 +1,17 @@
+host: set s_sq100.bin: 260000 pairs, 2600000000 cells, input 20.8 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: set s_sq100.bin run 0 kernel only, queued: 0.010067 s per batch, 258.28 GCUPS
+host: set s_sq100.bin run 1 kernel only, queued: 0.010064 s per batch, 258.35 GCUPS
+host: set s_sq100.bin run 2 kernel only, queued: 0.010065 s per batch, 258.31 GCUPS
+host: set s_sq100.bin run 0 overlapped end to end (input and output DMA every batch): 0.010222 s per batch, 254.36 GCUPS
+host: set s_sq100.bin run 1 overlapped end to end (input and output DMA every batch): 0.010225 s per batch, 254.28 GCUPS
+host: set s_sq100.bin run 2 overlapped end to end (input and output DMA every batch): 0.010217 s per batch, 254.48 GCUPS
+host: set s_sq100.bin: wrote outB_sq100.bin (33.3 MB)
+host: set s_sq150.bin: 260000 pairs, 5850000000 cells, input 29.1 MB, output 33.3 MB, 40 batches per run, 3 runs
+host: set s_sq150.bin run 0 kernel only, queued: 0.010909 s per batch, 536.25 GCUPS
+host: set s_sq150.bin run 1 kernel only, queued: 0.010901 s per batch, 536.63 GCUPS
+host: set s_sq150.bin run 2 kernel only, queued: 0.010900 s per batch, 536.71 GCUPS
+host: set s_sq150.bin run 0 overlapped end to end (input and output DMA every batch): 0.011086 s per batch, 527.70 GCUPS
+host: set s_sq150.bin run 1 overlapped end to end (input and output DMA every batch): 0.011081 s per batch, 527.91 GCUPS
+host: set s_sq150.bin run 2 overlapped end to end (input and output DMA every batch): 0.011080 s per batch, 527.97 GCUPS
+host: set s_sq150.bin: wrote outB_sq150.bin (33.3 MB)
+host: all sets done

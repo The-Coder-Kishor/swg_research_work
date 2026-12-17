@@ -1,0 +1,4 @@
+host: 65000 pairs, 2600000000 cells, 845000 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.004229 s, mean 0.004279 s, 614.79 GCUPS best, 607.63 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.006640 s, mean 0.006764 s, 391.56 GCUPS best, 384.37 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.197385 s, 0.004935 s per batch, 526.89 GCUPS

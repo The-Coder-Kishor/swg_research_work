@@ -1,0 +1,23 @@
+SW URAM, 120 arrays, rtl_v11 (narrow result path), U50 card run 2026-11-24
+Build: job 135070, target 333 MHz, auto-scaled to 329.1 MHz
+  WNS pre re-route -0.155 (TNS -31.723, 1,142 failing), post re-route -0.038 (TNS -3.183, 254 failing), WHS +0.009
+  xclbin: ~/uram/sw11/out/a120_f333_r11/sw_a120_f333.xclbin, card copy ~/uram/card5/x329_a120.xclbin
+Run: ~/uram/card5/runall329.sh (same as runall333.sh), host_ov2, 40 iterations, log ~/uram/card5/runall329.log
+
+== x329_a120 sim200 completed
+host: 65000 pairs, 2599999600 cells, 844006 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.002943 s, mean 0.003024 s, 883.38 GCUPS best, 859.76 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.005325 s, mean 0.005568 s, 488.28 GCUPS best, 466.92 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.156045 s, 0.003901 s per batch, 666.47 GCUPS
+out_x329_a120_sim200.bin: PASS
+out_x329_a120_sim200.bin.ov: PASS
+folder fpga-results-20261124-105112-80dd9ef4f6a0d9d92a5735831bb65af6
+== x329_a120 unrel200 completed
+host: 65000 pairs, 2600000000 cells, 845000 input beats, 130000 result beats, 40 iterations
+host: kernel only (both movers, device buffers already resident): best 0.002898 s, mean 0.002950 s, 897.13 GCUPS best, 881.24 GCUPS mean
+host: end to end (host-to-device sync, kernels, device-to-host sync): best 0.005209 s, mean 0.005421 s, 499.10 GCUPS best, 479.62 GCUPS mean
+host: overlapped end to end (double-buffered, output copy on a second thread, host copy in and out included, 40 batches): total 0.154342 s, 0.003859 s per batch, 673.83 GCUPS
+out_x329_a120_unrel200.bin: PASS
+out_x329_a120_unrel200.bin.ov: PASS
+folder fpga-results-20261124-105307-d231ac8fe664a983dfa8f9bca50ef8e9
+ALLDONE

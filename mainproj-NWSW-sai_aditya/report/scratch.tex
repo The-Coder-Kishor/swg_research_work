@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\idea}[1]{\textbf{Idea.} #1}
+\newcommand{\prob}[1]{\textbf{Problem.} #1}
+\newcommand{\res}[1]{\textbf{Result.} #1}
+\tikzset{
+  box/.style={draw,rounded corners=2pt,minimum height=7mm,align=center,font=\small,inner sep=3pt},
+  blue/.style={box,fill=blue!8},
+  orange/.style={box,fill=orange!15},
+  green/.style={box,fill=green!12},
+  red/.style={box,fill=red!10},
+  grey/.style={box,fill=black!6},
+  reg/.style={draw,fill=blue!8,minimum width=4mm,minimum height=6mm,inner sep=0pt},
+  st/.style={box,font=\scriptsize,text width=1.75cm,minimum height=10mm},
+  >=Stealth
+}
+
+\title{What did not make it\\[2pt]\large The earlier tries kept in \code{scratch/}, and why they are not in the final designs}
+\author{Sai Aditya (2023101096) \and Neha Murthy (2023115018)}
+\date{}
+
+\begin{document}
+\maketitle
+
+This is the record that goes with the \code{scratch/} folder. Part 1 (SW, 1,096.5 GCUPS) and Part 2 (NW, 2,211 GCUPS) tell the story of what worked. This report lists what was tried and left behind, where it is kept, and the number that made us leave it. Numbers are measured unless marked derived. The final designs are in \code{SW/} and \code{NW/}.
+
+%==================================================================
+\section{What is in \code{scratch/}}
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{5.2cm}}
+\toprule
+folder & what it is & why it is not final\\
+\midrule
+\code{src/hls}, \code{hls\_diff}, \code{hls\_diff2} & HLS kernels of the NW PE chain: 16-bit, 4-bit difference, tight difference & 8 times the area of the hand-written PE and a slower clock (Section~2)\\
+\code{src/} (the rest) and \code{nw\_fast/} & the first NW design: C reference and models, RTL, host, link and mover files; \code{nw\_fast/v0} to \code{v4} are the successive PE and chain versions & BRAM-only, 25 PEs per array, stopped at 80 arrays (Section~3). The \code{v4} PE is the one the final NW design uses\\
+\code{sw\_v0/} & the first SW design (BRAM traceback memory, the build of the first report) & superseded by URAM traceback memory (Part 1, Section~1)\\
+\code{sw\_uram/rtl\_v1} & the first URAM design and the 317 MHz short-loop PE (\code{sw\_pe\_v5.v}) & superseded by the next steps\\
+\code{sw\_uram/rtl\_v7}, \code{v8}, \code{v9} & PE variants: all arithmetic as lookup tables, duplicated high-fanout outputs, adders moved across the loop registers & no gain (Section~4)\\
+\code{sw\_uram/rtl\_v10}, \code{v11} & relay and register trees (333 MHz), narrow result path (120 arrays) & ideas kept in the final design; the versions themselves are superseded by \code{rtl\_v12}\\
+\code{sw\_uram/rtl\_v12}, \code{v13} & the final SW infrastructure and PE & copied into \code{SW/rtl}, original directories kept for the history\\
+\code{sw\_uram/rtl\_prof} & \code{rtl\_v12} with cycle counters (simulation only) used to find where array time goes & a measuring tool, not a build\\
+\code{sw\_uram/ana} & scripts and data of the placement analysis: crowding, per-array boxes, the search for repeated placements & the experiments of Section~5\\
+\code{nw\_uram/rtl\_all\_versions} & every version of the NW sources, including the ones the first two NW builds were made from (\code{*\_v3\_build1.v}) & the final NW RTL is in \code{NW/rtl}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%==================================================================
+\section{HLS processing elements}
+\prob{The first plan was to write the PE chain in HLS and let the tool do the pipelining.}
+\idea{Three HLS kernels of the same recurrence (global alignment, affine gaps), measured with C synthesis for 25, 50 and 75 PEs:}
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+HLS kernel & LUTs per PE & estimated clock & iteration latency\\
+\midrule
+16-bit scores & 557 & 3.593 ns & 4 cycles\\
+4-bit differences & 498 & 5.457 ns & $P + 3$ cycles (28 / 53 / 78)\\
+tight differences & 508 & 5.312 ns & $P + 3$ cycles\\
+\bottomrule
+\end{tabular}
+\end{center}
+\res{Difference encoding did not shrink the PE in HLS, and it made the estimated clock worse, because the tool skewed the chain by one cycle per PE. The hand-written Verilog PE of the same recurrence took 62 LUTs and 25 flip-flops (measured), about 8 times smaller. We wrote the PE chain by hand from then on.}
+
+%==================================================================
+\section{The first design: block RAM only}
+The first NW design had a PE per row, 25 PEs per array, one RAMB18 of traceback memory per PE, and arrays that each hold a pair at a time. It was checked bit by bit against the C reference in simulation (random sets, a 208-pair edge-case set, the 80-array top) and in hardware emulation (4 arrays, 8 of 8 pairs).
+\begin{itemize}
+\item \textbf{80 arrays closed 300 MHz} on the card's shell: worst slack $+0.023$ ns, no failing endpoint, link time 1 h 54 min. A later build with 86 arrays is the one in the first report (about 600 GCUPS).
+\item \textbf{90 arrays did not place.} The design needed 2,251 RAMB18 and the region left for the kernel (the shell keeps about 17\% of the device's block RAM) has 2,232. The design-rule check stopped it before placement. This was the limit that led to URAM traceback memory (Part 1, Section~1), then to the URAM/BRAM mix (Section~6).
+\item \textbf{Input was a second limit.} The core takes one 128-bit beat per cycle and a pair costs $1 + \lceil m/25 \rceil + \lceil n/64 \rceil$ beats, so the cells per cycle cannot exceed $mn$ divided by that: 1,429 at 100$\times$100 and 819 at 64$\times$64 (derived). It led to the packed input of Part 1, Section~5.
+\end{itemize}
+
+%==================================================================
+\section{Variants that did not help, with the numbers}
+The table is the same as in Part 1, with the folder where each is kept and the tries added during the 140-array and the NW work.
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.3cm}>{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+idea & what we did & result\\
+\midrule
+URAM with the old PE & 96, 100, 105, 110 arrays at 300 MHz & all missed by 0.65 to 0.8 ns; 105 did not route. Most likely the unregistered URAM read mux and URAM-column wiring; the PE alone does not explain it (Appendix~A)\\
+ROM-table PE (v7) & PE functions written as ROM tables & more logic levels, no gain\\
+Parallel-clamp PE (v6) & compute both outcomes of the SW floor and select at the end & 286 MHz, below the 317 MHz PE\\
+Retimed PE (v9) & move the two adders across the loop registers & 8 to 9 levels instead of 6 to 8, 0.04 ns gain on one chain; dropped\\
+Duplicated PE outputs (v8) & second copies of the high-fanout PE outputs, kept with \code{dont\_touch} & no gain on one chain ($-0.017$ vs $+0.012$ ns); full build with directives 312 MHz\\
+Tool directives & ExtraTimingOpt, AggressiveExplore, NoTimingRelaxation & 306 and 312 MHz, both below the default 317 MHz\\
+Post-route phys\_opt & critical-cell optimisation on the routed design & $-0.145 \to -0.143$ ns\\
+Per-array placement boxes & one $24 \times 28$ slice box per array, 100 arrays & $-0.348$ ns, worse than $-0.145$ without boxes\\
+Stamping (one placed array, copied) & search the chip for copies of the column pattern under one array & not possible on the U50: the pattern occurs at no other horizontal offset, and the few vertical shifts are all taken\\
+350 MHz at 100 arrays & relay build at a 350 MHz target & $-0.143$ ns, 736 failing endpoints; we moved to more arrays instead\\
+120 arrays, wide result path & relay build, 120 arrays & 165 MHz ($-3.06$ ns); led to the narrow result path\\
+Queue-ahead host loop (alone) & submit the next run before the current one ends & overlapped 595 $\to$ 604 GCUPS only; the gap is not launch time (it was the host copies and the shared input bank, Part 1, Sections~8 and~9)\\
+Chunked or paced copies & split the 37 MB and 33 MB copies into 256 KB to 4 MB pieces spread over 5 to 10 ms & 11.45 ms per batch at best, against 11.56 ms unchunked; no gain\\
+Re-route of near-critical nets (140-array flow) & kept from the 120-array build & worst slack $-0.373 \to -0.406$ ns; replaced by post-route \code{phys\_opt}\\
+Incremental checkpoint reuse & reuse the earlier placement in the next build & the checkpoint could not be opened in this flow\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item The PE variants \code{rtl\_v7} (lookup tables), \code{rtl\_v8} (duplicated outputs) and \code{rtl\_v9} (retimed adders) are in \code{scratch/sw\_uram/rtl\_v7} to \code{v9}.
+\item Two lessons came out of them. Logic depth was not the limit (4 arrays close the same PE at 400 MHz, and removing logic from the loop did not change the chain clock), so the loss comes from wire as arrays are added. And the failing paths outside the PE were distance and fanout problems, which registers fixed where tool settings did not.
+\end{itemize}
+
+%==================================================================
+\section{Placement experiments}
+At 100 to 140 arrays the worst paths were wire. We tried to fix placement directly. The scripts and data are in \code{scratch/sw\_uram/ana}.
+\begin{itemize}
+\item \textbf{Crowding analysis} of the routed 120- and 136-array builds (\code{crowding.py}, \code{geo/}): the logic is the same per array but the placer spreads every array over more of the chip, so the wire on the worst PE paths grows from 1.81 ns to 2.20 ns. That is a property of the chip's fullness, not of one place.
+\item \textbf{Per-array boxes} (\code{gen\_pblocks.tcl}, \code{alloc\_pblocks.tcl}): one $24 \times 28$ slice box per array at 100 arrays gave $-0.348$ ns, worse than $-0.145$ ns without boxes.
+\item \textbf{Stamping} (\code{stamp\_scan.py}, \code{stamp\_s1.tcl}, \code{stamp\_s2.tcl}): place one array well and copy the placement to the others. The column pattern of one array occurs at no other horizontal offset of the U50, and the few vertical shifts that fit are all taken.
+\end{itemize}
+Only a single placement region survived into the final designs: the box for the BRAM arrays (\code{pblk.tcl}), which keeps them in the clock regions that have the block RAM.
+
+%==================================================================
+\section{Mistakes in the process, and what we do now}
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{10.4cm}}
+\toprule
+what happened & what we do now\\
+\midrule
+The simulator accepted a register driven from two \code{always} blocks and ignored delays; Vivado's design-rule check rejects the first and timing exposes the second & check that no register has two drivers and that nothing divides or multiplies by a constant in one cycle before a build\\
+Script files copied from Windows carried carriage returns and failed on the cluster & strip them after every copy (\code{sed -i 's/\textbackslash r\$//'})\\
+A 90-array link waited 30 minutes for a packaged kernel that had most likely been deleted when the source folder was copied over, then gave up & generated folders (\code{pack\_*}, \code{syn\_*}) are rebuilt after every copy of the sources\\
+Estimated numbers were quoted next to measured ones & every number is labelled measured, derived or estimated, and only checked card output is quoted\\
+The first NW builds were projected from PEs $\times$ clock alone; the card gave half (Part 2, Section~6) & the projection takes the lowest of the compute, input and result limits, and a simulation with many arrays is run before a build\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

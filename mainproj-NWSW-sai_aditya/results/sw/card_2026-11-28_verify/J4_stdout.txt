@@ -1,0 +1,16 @@
+host: set s_sq200.bin: 520000 pairs, 20800000000 cells, input 74.9 MB, output 66.6 MB, 40 batches per run, 3 runs
+host: set s_sq200.bin run 0 kernel only, queued: 0.018450 s per batch, 1127.37 GCUPS
+host: set s_sq200.bin run 1 kernel only, queued: 0.018451 s per batch, 1127.30 GCUPS
+host: set s_sq200.bin run 2 kernel only, queued: 0.018447 s per batch, 1127.53 GCUPS
+host: set s_sq200.bin run 0 overlapped end to end (input and output DMA every batch): 0.018839 s per batch, 1104.09 GCUPS
+host: set s_sq200.bin run 1 overlapped end to end (input and output DMA every batch): 0.018837 s per batch, 1104.22 GCUPS
+host: set s_sq200.bin run 2 overlapped end to end (input and output DMA every batch): 0.018837 s per batch, 1104.24 GCUPS
+host: set s_sq200.bin: wrote outC_sq200_R8.bin (66.6 MB)
+host: set in_x4.bin: 520000 pairs, 20799996800 cells, input 74.8 MB, output 66.6 MB, 40 batches per run, 3 runs
+host: set in_x4.bin run 0 kernel only, queued: 0.018463 s per batch, 1126.57 GCUPS
+host: set in_x4.bin run 1 kernel only, queued: 0.018459 s per batch, 1126.84 GCUPS
+host: set in_x4.bin run 2 kernel only, queued: 0.018461 s per batch, 1126.70 GCUPS
+host: set in_x4.bin run 0 overlapped end to end (input and output DMA every batch): 0.018861 s per batch, 1102.81 GCUPS
+host: set in_x4.bin run 1 overlapped end to end (input and output DMA every batch): 0.018861 s per batch, 1102.78 GCUPS
+host: set in_x4.bin run 2 overlapped end to end (input and output DMA every batch): 0.018861 s per batch, 1102.79 GCUPS
+host: all sets done
